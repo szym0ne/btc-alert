@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English (default). Polish translation: values-pl/strings.xml -->
+<resources>
+    <string name="app_name" translatable="false">BTC Alert</string>
+    <string name="language_pl" translatable="false">Polski</string>
+    <string name="language_en" translatable="false">English</string>
+
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Main screen -->
+    <string name="main_current_price">Current price</string>
+    <string name="main_source">Source: %1$s · %2$s</string>
+    <string name="main_next_check">Next check around %1$s</string>
+    <string name="main_source_converted">Based on %1$s from %2$s · %3$s</string>
+    <string name="main_fx_converted">converted at the NBP rate (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_loading">Fetching the NBP exchange rate…</string>
+    <string name="main_refresh">Refresh now</string>
+    <string name="main_currency">Currency</string>
+    <string name="main_min_label">Alert when the price drops to (min)</string>
+    <string name="main_max_label">Alert when the price rises to (max)</string>
+    <string name="main_min_placeholder">e.g. 90,000</string>
+    <string name="main_max_placeholder">e.g. 100,000</string>
+    <string name="main_save_start">Save and start monitoring</string>
+    <string name="main_save_changes">Save changes</string>
+    <string name="main_stop">Stop monitoring</string>
+    <string name="main_active_alerts">Active alerts: %1$s</string>
+    <string name="main_language">Language</string>
+    <string name="main_wizard">Permission guide</string>
+    <string name="main_missing_title">⚠️ Missing permissions – alerts may not arrive</string>
+    <string name="main_fix">Fix</string>
+    <string name="language_system_with">System default (%1$s)</string>
+    <string name="main_theme">Appearance</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="main_status_notif">Ongoing notification</string>
+    <string name="main_status_notif_on">Shown while monitoring is on</string>
+    <string name="main_status_notif_off">Off</string>
+    <string name="main_status_notif_live_note">In real-time mode Android requires this notification and the app can\'t hide it on its own. It won\'t come back after you swipe it away, and you can minimize it in Android\'s notification settings.</string>
+    <string name="main_status_notif_open">Notification settings</string>
+    <string name="range_min">min %1$s</string>
+    <string name="range_max">max %1$s</string>
+
+    <!-- Check frequency -->
+    <string name="interval_title">Price checks</string>
+    <string name="interval_live">Real time (WebSocket)</string>
+    <string name="interval_live_sub">Price about every second · fastest alerts · higher battery use</string>
+    <string name="interval_group_periodic">Periodically</string>
+    <string name="interval_1m">Every minute</string>
+    <string name="interval_5m">Every 5 minutes</string>
+    <string name="interval_10m">Every 10 minutes</string>
+    <string name="interval_30m">Every 30 minutes</string>
+    <string name="interval_1h">Every hour</string>
+    <string name="interval_2h">Every 2 hours</string>
+    <string name="interval_4h">Every 4 hours</string>
+    <string name="interval_8h">Every 8 hours</string>
+    <string name="interval_24h">Once a day</string>
+    <string name="interval_desc_live">The app keeps a permanent connection to Binance and gets the price as it changes. If the connection drops (network switch, no signal, Binance\'s 24-hour limit), it reconnects automatically and checks the price over REST in the meantime.</string>
+    <string name="interval_desc_polling">The app wakes up at the chosen interval, checks the price with a single request (REST) and goes back to sleep. Uses less battery, but an alert can be delayed by up to the chosen interval.</string>
+    <string name="interval_desc_no_exact">The “Alarms &amp; reminders” permission is off, so Android may delay the checks. You can turn it on in the permission guide.</string>
+
+    <!-- Connection status -->
+    <string name="status_stopped">Monitoring off</string>
+    <string name="status_connecting">Connecting to Binance…</string>
+    <string name="status_live">Live (WebSocket)</string>
+    <string name="status_reconnecting">Reconnecting…</string>
+    <string name="status_reconnecting_attempt">Reconnecting… (attempt %1$d)</string>
+    <string name="status_no_network">No network – will reconnect automatically</string>
+    <string name="status_polling">Periodic – %1$s</string>
+
+    <!-- Errors and toasts -->
+    <string name="error_invalid_min">Invalid minimum value</string>
+    <string name="error_invalid_max">Invalid maximum value</string>
+    <string name="error_no_threshold">Enter at least one threshold</string>
+    <string name="error_min_ge_max">The minimum must be lower than the maximum</string>
+    <string name="error_fetch">Couldn\'t fetch the price: %1$s</string>
+    <string name="error_no_fx">No NBP exchange rate – can\'t convert the price to %1$s</string>
+    <string name="toast_saved">Saved</string>
+    <string name="toast_notifications_denied">Without notification permission, alerts won\'t be visible</string>
+
+    <!-- Notifications -->
+    <string name="channel_monitor_name">Price monitoring</string>
+    <string name="channel_monitor_desc">Silent ongoing notification while monitoring is on</string>
+    <string name="channel_alert_name">Price alerts</string>
+    <string name="channel_alert_desc">Alert when the BTC price reaches your minimum or maximum</string>
+    <string name="notif_ongoing_title">BTC Alert active</string>
+    <string name="notif_price_line">BTC: %1$s · %2$s</string>
+    <string name="notif_mode_live">Real time (about every 1 s)</string>
+    <string name="notif_last_check">Last check %1$s</string>
+    <string name="notif_next_check">next around %1$s</string>
+    <string name="notif_fetching">Fetching the price…</string>
+    <string name="action_stop">Stop</string>
+    <string name="alert_low_title">📉 BTC dropped to your minimum!</string>
+    <string name="alert_high_title">📈 BTC reached your maximum!</string>
+    <string name="alert_text">Price: %1$s (threshold: %2$s)</string>
+
+    <!-- Permission guide -->
+    <string name="wizard_language_title" translatable="false">Język · Language</string>
+    <string name="wizard_language_text" translatable="false">Wybierz język aplikacji.\nChoose the app language.</string>
+    <string name="wizard_step">Step %1$d of %2$d</string>
+    <string name="wizard_start">Get started</string>
+    <string name="wizard_next">Next</string>
+    <string name="wizard_skip">Skip</string>
+    <string name="wizard_back">← Back</string>
+    <string name="wizard_finish">Go to the app</string>
+    <string name="status_granted">✓ Enabled</string>
+    <string name="status_not_granted">✗ Not enabled yet</string>
+
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_battery">Unrestricted background use</string>
+    <string name="perm_exact_alarms">Alarms &amp; reminders</string>
+
+    <string name="wizard_welcome_title">Welcome to BTC Alert</string>
+    <string name="wizard_welcome_text">BTC Alert tracks the Bitcoin price and notifies you when it drops to your minimum or rises to your maximum.\n\nTo get alerts with the screen off too, a few settings are needed. This guide walks you through them step by step.</string>
+
+    <string name="wizard_notif_title">Notifications</string>
+    <string name="wizard_notif_text">Without this permission the app can\'t show price alerts or the monitoring status.</string>
+    <string name="wizard_notif_button">Allow notifications</string>
+
+    <string name="wizard_battery_title">Unrestricted background use</string>
+    <string name="wizard_battery_text">Android puts background apps to sleep to save battery. The price would then stop being checked, and an alert could arrive late or not at all.\n\nIn the dialog that appears, choose “Allow”.</string>
+    <string name="wizard_battery_button">Allow background use</string>
+    <string name="wizard_battery_xiaomi">On Xiaomi phones, also set Battery saver → “No restrictions” in the app settings.</string>
+    <string name="wizard_battery_xiaomi_button">Open Xiaomi battery settings</string>
+
+    <string name="wizard_exact_title">Alarms &amp; reminders</string>
+    <string name="wizard_exact_text">This permission lets the app wake up exactly on time when you choose periodic price checks (for example every minute). Without it, Android may delay the checks.\n\nTurn on the switch next to “BTC Alert”.</string>
+    <string name="wizard_exact_button">Allow exact alarms</string>
+
+    <!-- Background settings by phone brand -->
+    <string name="wizard_guide_open">Open settings</string>
+    <string name="wizard_guide_link">Step-by-step guide (dontkillmyapp.com)</string>
+    <string name="wizard_guide_hint">Option names differ between system versions. If a different screen opens, use the step-by-step guide.</string>
+    <string name="wizard_guide_confirm">Done – the setting is on</string>
+
+    <string name="guide_xiaomi_title">Autostart</string>
+    <string name="guide_xiaomi_text">Xiaomi phones block apps from starting in the background unless “Autostart” is on. Without it, monitoring won\'t resume after a restart and may be stopped by the system.\n\nFind “BTC Alert” in the list and turn the switch on.</string>
+    <string name="guide_huawei_title">App launch</string>
+    <string name="guide_huawei_text">Huawei and Honor phones decide on their own which apps may run in the background and often close long-running ones.\n\nFind “BTC Alert” in the list, turn off “Manage automatically” and turn on all switches: auto-launch, secondary launch and run in background.</string>
+    <string name="guide_oppo_title">Auto-launch</string>
+    <string name="guide_oppo_text">Oppo, Realme and OnePlus phones block apps from starting in the background unless auto-launch is allowed.\n\nFind “BTC Alert” in the list and turn on auto-launch. If the app\'s battery settings have “Allow background activity”, turn it on too.</string>
+    <string name="guide_vivo_title">Background auto-start</string>
+    <string name="guide_vivo_text">Vivo phones close background apps that aren\'t allowed to auto-start.\n\nFind “BTC Alert” in the list and turn on auto-start. In the battery settings, also allow high background power use.</string>
+    <string name="guide_samsung_title">Never sleeping apps</string>
+    <string name="guide_samsung_text">Samsung phones put apps you haven\'t used for a while to sleep, and then alerts stop working.\n\nIn the battery settings, open “Background usage limits” → “Never sleeping apps” and add “BTC Alert”.</string>
+
+    <string name="wizard_done_title_ok">All set</string>
+    <string name="wizard_done_title_partial">Almost done</string>
+    <string name="wizard_done_partial_text">Some settings are off, so alerts may not be reliable. You can come back to this guide from the main screen.</string>
+</resources>

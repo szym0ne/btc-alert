@@ -1,0 +1,169 @@
+package pl.btcalert
+
+import android.content.Context
+import android.content.SharedPreferences
+import java.util.Locale
+
+/** Ustawienia i ostatni stan aplikacji zapisywane w SharedPreferences. */
+class Prefs(context: Context) {
+    private val sp: SharedPreferences =
+        context.applicationContext.getSharedPreferences("btc_alert", Context.MODE_PRIVATE)
+
+    // --- Progi alertów ---
+
+    var minPrice: Double?
+        get() = getDouble(KEY_MIN)
+        set(v) = putDouble(KEY_MIN, v)
+
+    var maxPrice: Double?
+        get() = getDouble(KEY_MAX)
+        set(v) = putDouble(KEY_MAX, v)
+
+    /** Kod waluty: usd, eur, pln. Domyślnie PLN dla telefonów po polsku. */
+    var currency: String
+        get() = sp.getString(KEY_CURRENCY, null)
+            ?: if (Locale.getDefault().language == "pl") "pln" else "usd"
+        set(v) = sp.edit().putString(KEY_CURRENCY, v).apply()
+
+    var checkInterval: CheckInterval
+        get() = CheckInterval.fromMinutes(sp.getInt(KEY_INTERVAL, CheckInterval.LIVE.minutes))
+        set(v) = sp.edit().putInt(KEY_INTERVAL, v.minutes).apply()
+
+    /** Czy użytkownik włączył monitoring (używane m.in. po restarcie telefonu). */
+    var monitoring: Boolean
+        get() = sp.getBoolean(KEY_MONITORING, false)
+        set(v) = sp.edit().putBoolean(KEY_MONITORING, v).apply()
+
+    /** Po wysłaniu alertu nie powtarzamy go, dopóki cena nie wróci do zakresu. */
+    var lowArmed: Boolean
+        get() = sp.getBoolean(KEY_LOW_ARMED, true)
+        set(v) = sp.edit().putBoolean(KEY_LOW_ARMED, v).apply()
+
+    var highArmed: Boolean
+        get() = sp.getBoolean(KEY_HIGH_ARMED, true)
+        set(v) = sp.edit().putBoolean(KEY_HIGH_ARMED, v).apply()
+
+    // --- Kreator i język ---
+
+    var onboardingDone: Boolean
+        get() = sp.getBoolean(KEY_ONBOARDING, false)
+        set(v) = sp.edit().putBoolean(KEY_ONBOARDING, v).apply()
+
+    /** Czy systemowe okno zgody na powiadomienia było już pokazane. */
+    var notifPermissionAsked: Boolean
+        get() = sp.getBoolean(KEY_NOTIF_ASKED, false)
+        set(v) = sp.edit().putBoolean(KEY_NOTIF_ASKED, v).apply()
+
+    var autostartConfirmed: Boolean
+        get() = sp.getBoolean(KEY_AUTOSTART, false)
+        set(v) = sp.edit().putBoolean(KEY_AUTOSTART, v).apply()
+
+    /** "system", "pl" albo "en". */
+    var language: String
+        get() = sp.getString(KEY_LANGUAGE, AppLanguage.SYSTEM) ?: AppLanguage.SYSTEM
+        set(v) = sp.edit().putString(KEY_LANGUAGE, v).apply()
+
+    // --- Ostatnia znana cena (pokazywana po ponownym otwarciu aplikacji) ---
+
+    /** Ostatnia cena w USD (BTC/USDT) – z niej przeliczamy PLN po kursie NBP. */
+    val lastPriceUsd: Double? get() = getDouble(KEY_LAST_USD)
+    val lastUpdatedAt: Long get() = sp.getLong(KEY_LAST_AT, 0L)
+    val lastSource: PriceSource? get() = PriceSource.fromStored(sp.getString(KEY_LAST_SOURCE, null))
+
+    /** Ostatnia cena z pary BTC/EUR. */
+    val lastPriceEur: Double? get() = getDouble(KEY_LAST_EUR)
+    val lastEurUpdatedAt: Long get() = sp.getLong(KEY_LAST_EUR_AT, 0L)
+    val lastEurSource: PriceSource? get() = PriceSource.fromStored(sp.getString(KEY_LAST_EUR_SOURCE, null))
+
+    /** Ostatnia cena w zapisanej walucie. */
+    val lastPrice: Double? get() = getDouble(KEY_LAST_PRICE)
+    val lastPriceCurrency: String? get() = sp.getString(KEY_LAST_CURRENCY, null)
+
+    fun saveLastState(s: PriceState.Snapshot) {
+        // putString(klucz, null) usuwa wartość.
+        sp.edit()
+            .putString(KEY_LAST_USD, s.priceUsd?.toString())
+            .putLong(KEY_LAST_AT, s.updatedAt ?: 0L)
+            .putString(KEY_LAST_SOURCE, s.source?.name)
+            .putString(KEY_LAST_EUR, s.priceEur?.toString())
+            .putLong(KEY_LAST_EUR_AT, s.eurUpdatedAt ?: 0L)
+            .putString(KEY_LAST_EUR_SOURCE, s.eurSource?.name)
+            .putString(KEY_LAST_PRICE, s.price?.toString())
+            .putString(KEY_LAST_CURRENCY, s.currency)
+            .apply()
+    }
+
+    // --- Wygląd i stałe powiadomienie ---
+
+    /** "system", "light" albo "dark". */
+    var themeMode: String
+        get() = sp.getString(KEY_THEME, AppTheme.SYSTEM) ?: AppTheme.SYSTEM
+        set(v) = sp.edit().putString(KEY_THEME, v).apply()
+
+    /** Czy pokazywać stałe ciche powiadomienie „BTC Alert aktywny”. */
+    var statusNotificationEnabled: Boolean
+        get() = sp.getBoolean(KEY_STATUS_NOTIFICATION, true)
+        set(v) = sp.edit().putBoolean(KEY_STATUS_NOTIFICATION, v).apply()
+
+    /** Planowany czas następnego sprawdzenia w trybie okresowym (System.currentTimeMillis), 0 = brak. */
+    var nextCheckAt: Long
+        get() = sp.getLong(KEY_NEXT_CHECK, 0L)
+        set(v) = sp.edit().putLong(KEY_NEXT_CHECK, v).apply()
+
+    // --- Kurs NBP ---
+
+    var fxRates: NbpRates.Rates?
+        get() {
+            val usd = getDouble(KEY_FX_USD) ?: return null
+            val eur = getDouble(KEY_FX_EUR) ?: return null
+            val date = sp.getString(KEY_FX_DATE, null) ?: return null
+            return NbpRates.Rates(usd, eur, date, sp.getLong(KEY_FX_AT, 0L))
+        }
+        set(v) {
+            val e = sp.edit()
+            if (v == null) {
+                e.remove(KEY_FX_USD).remove(KEY_FX_EUR).remove(KEY_FX_DATE).remove(KEY_FX_AT)
+            } else {
+                e.putString(KEY_FX_USD, v.usdPln.toString())
+                    .putString(KEY_FX_EUR, v.eurPln.toString())
+                    .putString(KEY_FX_DATE, v.date)
+                    .putLong(KEY_FX_AT, v.fetchedAt)
+            }
+            e.apply()
+        }
+
+    private fun getDouble(key: String): Double? = sp.getString(key, null)?.toDoubleOrNull()
+
+    private fun putDouble(key: String, v: Double?) {
+        sp.edit().apply { if (v == null) remove(key) else putString(key, v.toString()) }.apply()
+    }
+
+    companion object {
+        private const val KEY_MIN = "min"
+        private const val KEY_MAX = "max"
+        private const val KEY_CURRENCY = "currency"
+        private const val KEY_INTERVAL = "check_interval_min"
+        private const val KEY_MONITORING = "monitoring"
+        private const val KEY_LOW_ARMED = "low_armed"
+        private const val KEY_HIGH_ARMED = "high_armed"
+        private const val KEY_ONBOARDING = "onboarding_done"
+        private const val KEY_NOTIF_ASKED = "notif_asked"
+        private const val KEY_AUTOSTART = "autostart_confirmed"
+        private const val KEY_LANGUAGE = "language"
+        private const val KEY_THEME = "theme_mode"
+        private const val KEY_STATUS_NOTIFICATION = "status_notification"
+        private const val KEY_LAST_EUR = "last_price_eur"
+        private const val KEY_LAST_EUR_AT = "last_eur_at"
+        private const val KEY_LAST_EUR_SOURCE = "last_eur_source"
+        private const val KEY_LAST_USD = "last_price_usd"
+        private const val KEY_LAST_PRICE = "last_price"
+        private const val KEY_LAST_CURRENCY = "last_currency"
+        private const val KEY_LAST_SOURCE = "last_source"
+        private const val KEY_LAST_AT = "last_at"
+        private const val KEY_NEXT_CHECK = "next_check_at"
+        private const val KEY_FX_USD = "fx_usd_pln"
+        private const val KEY_FX_EUR = "fx_eur_pln"
+        private const val KEY_FX_DATE = "fx_date"
+        private const val KEY_FX_AT = "fx_fetched_at"
+    }
+}

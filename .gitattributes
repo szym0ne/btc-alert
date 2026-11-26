@@ -1,0 +1,6 @@
+* text=auto
+# Skrypt dla Linuksa i macOS musi mieć końce linii LF, a skrypty Windows CRLF.
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.apk binary

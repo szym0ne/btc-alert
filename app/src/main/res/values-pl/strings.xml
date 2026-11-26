@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Polski -->
+<resources>
+    <string name="ok">OK</string>
+    <string name="cancel">Anuluj</string>
+
+    <!-- Ekran główny -->
+    <string name="main_current_price">Aktualna cena</string>
+    <string name="main_source">Źródło: %1$s · %2$s</string>
+    <string name="main_next_check">Następne sprawdzenie ok. %1$s</string>
+    <string name="main_source_converted">Na podstawie %1$s z %2$s · %3$s</string>
+    <string name="main_fx_converted">przeliczone po kursie NBP (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_loading">Pobieranie kursu NBP…</string>
+    <string name="main_refresh">Odśwież teraz</string>
+    <string name="main_currency">Waluta</string>
+    <string name="main_min_label">Alert przy spadku do (min)</string>
+    <string name="main_max_label">Alert przy wzroście do (max)</string>
+    <string name="main_min_placeholder">np. 350 000</string>
+    <string name="main_max_placeholder">np. 400 000</string>
+    <string name="main_save_start">Zapisz i uruchom monitoring</string>
+    <string name="main_save_changes">Zapisz zmiany</string>
+    <string name="main_stop">Zatrzymaj monitoring</string>
+    <string name="main_active_alerts">Aktywne alerty: %1$s</string>
+    <string name="main_language">Język</string>
+    <string name="main_wizard">Kreator uprawnień</string>
+    <string name="main_missing_title">⚠️ Brakuje uprawnień – alerty mogą nie docierać</string>
+    <string name="main_fix">Napraw</string>
+    <string name="language_system_with">Systemowy (%1$s)</string>
+    <string name="main_theme">Wygląd</string>
+    <string name="theme_system">Systemowy</string>
+    <string name="theme_light">Jasny</string>
+    <string name="theme_dark">Ciemny</string>
+    <string name="main_status_notif">Stałe powiadomienie</string>
+    <string name="main_status_notif_on">Widoczne, gdy monitoring jest włączony</string>
+    <string name="main_status_notif_off">Wyłączone</string>
+    <string name="main_status_notif_live_note">W trybie na żywo Android wymaga tego powiadomienia i aplikacja nie może go sama ukryć. Po przesunięciu już nie wróci, a zminimalizować je możesz w ustawieniach powiadomień Androida.</string>
+    <string name="main_status_notif_open">Ustawienia powiadomienia</string>
+    <string name="range_min">min %1$s</string>
+    <string name="range_max">max %1$s</string>
+
+    <!-- Częstotliwość sprawdzania -->
+    <string name="interval_title">Sprawdzanie ceny</string>
+    <string name="interval_live">Na żywo (WebSocket)</string>
+    <string name="interval_live_sub">Cena mniej więcej co sekundę · najszybsze alerty · większe zużycie baterii</string>
+    <string name="interval_group_periodic">Okresowo</string>
+    <string name="interval_1m">Co minutę</string>
+    <string name="interval_5m">Co 5 minut</string>
+    <string name="interval_10m">Co 10 minut</string>
+    <string name="interval_30m">Co 30 minut</string>
+    <string name="interval_1h">Co godzinę</string>
+    <string name="interval_2h">Co 2 godziny</string>
+    <string name="interval_4h">Co 4 godziny</string>
+    <string name="interval_8h">Co 8 godzin</string>
+    <string name="interval_24h">Raz na dobę</string>
+    <string name="interval_desc_live">Aplikacja utrzymuje stałe połączenie z Binance i dostaje cenę na bieżąco. Gdy połączenie zostanie zerwane (zmiana sieci, brak zasięgu, 24-godzinny limit Binance), łączy się ponownie automatycznie, a w międzyczasie sprawdza cenę przez REST.</string>
+    <string name="interval_desc_polling">Aplikacja budzi się w wybranych odstępach, sprawdza cenę jednym zapytaniem (REST) i znowu usypia. Mniejsze zużycie baterii, ale alert może przyjść z opóźnieniem do wybranego czasu.</string>
+    <string name="interval_desc_no_exact">Uprawnienie „Alarmy i przypomnienia” jest wyłączone, więc Android może opóźniać sprawdzenia. Możesz je włączyć w kreatorze uprawnień.</string>
+
+    <!-- Stan połączenia -->
+    <string name="status_stopped">Monitoring wyłączony</string>
+    <string name="status_connecting">Łączenie z Binance…</string>
+    <string name="status_live">Na żywo (WebSocket)</string>
+    <string name="status_reconnecting">Ponowne łączenie…</string>
+    <string name="status_reconnecting_attempt">Ponowne łączenie… (próba %1$d)</string>
+    <string name="status_no_network">Brak sieci – połączenie wróci automatycznie</string>
+    <string name="status_polling">Okresowo – %1$s</string>
+
+    <!-- Błędy i komunikaty -->
+    <string name="error_invalid_min">Niepoprawna wartość minimum</string>
+    <string name="error_invalid_max">Niepoprawna wartość maksimum</string>
+    <string name="error_no_threshold">Podaj przynajmniej jeden próg</string>
+    <string name="error_min_ge_max">Minimum musi być mniejsze od maksimum</string>
+    <string name="error_fetch">Błąd pobierania ceny: %1$s</string>
+    <string name="error_no_fx">Brak kursu NBP – nie można przeliczyć ceny na %1$s</string>
+    <string name="toast_saved">Zapisano</string>
+    <string name="toast_notifications_denied">Bez zgody na powiadomienia alerty nie będą widoczne</string>
+
+    <!-- Powiadomienia -->
+    <string name="channel_monitor_name">Monitoring ceny</string>
+    <string name="channel_monitor_desc">Stałe, ciche powiadomienie, gdy monitoring jest włączony</string>
+    <string name="channel_alert_name">Alerty cenowe</string>
+    <string name="channel_alert_desc">Alert, gdy cena BTC osiągnie ustawione minimum lub maksimum</string>
+    <string name="notif_ongoing_title">BTC Alert aktywny</string>
+    <string name="notif_price_line">BTC: %1$s · %2$s</string>
+    <string name="notif_mode_live">Na żywo (ok. co 1 s)</string>
+    <string name="notif_last_check">Ostatnie sprawdzenie %1$s</string>
+    <string name="notif_next_check">następne ok. %1$s</string>
+    <string name="notif_fetching">Pobieranie ceny…</string>
+    <string name="action_stop">Zatrzymaj</string>
+    <string name="alert_low_title">📉 BTC spadł do minimum!</string>
+    <string name="alert_high_title">📈 BTC osiągnął maksimum!</string>
+    <string name="alert_text">Cena: %1$s (próg: %2$s)</string>
+
+    <!-- Kreator uprawnień -->
+    <string name="wizard_step">Krok %1$d z %2$d</string>
+    <string name="wizard_start">Zaczynamy</string>
+    <string name="wizard_next">Dalej</string>
+    <string name="wizard_skip">Pomiń</string>
+    <string name="wizard_back">← Wstecz</string>
+    <string name="wizard_finish">Przejdź do aplikacji</string>
+    <string name="status_granted">✓ Włączone</string>
+    <string name="status_not_granted">✗ Jeszcze nie włączone</string>
+
+    <string name="perm_notifications">Powiadomienia</string>
+    <string name="perm_battery">Działanie w tle bez ograniczeń</string>
+    <string name="perm_exact_alarms">Alarmy i przypomnienia</string>
+
+    <string name="wizard_welcome_title">Witaj w BTC Alert</string>
+    <string name="wizard_welcome_text">Aplikacja śledzi cenę Bitcoina i powiadomi Cię, gdy spadnie do ustawionego minimum albo wzrośnie do maksimum.\n\nŻeby alerty docierały także przy wygaszonym ekranie, potrzebnych jest kilka ustawień. Kreator przeprowadzi Cię przez nie krok po kroku.</string>
+
+    <string name="wizard_notif_title">Powiadomienia</string>
+    <string name="wizard_notif_text">Bez tej zgody aplikacja nie pokaże alertu o cenie ani informacji, że monitoring działa.</string>
+    <string name="wizard_notif_button">Zezwól na powiadomienia</string>
+
+    <string name="wizard_battery_title">Działanie w tle bez ograniczeń</string>
+    <string name="wizard_battery_text">Android usypia aplikacje w tle, żeby oszczędzać baterię. Wtedy cena nie byłaby sprawdzana, a alert mógłby przyjść za późno albo wcale.\n\nW oknie, które się pojawi, wybierz „Zezwól”.</string>
+    <string name="wizard_battery_button">Zezwól na działanie w tle</string>
+    <string name="wizard_battery_xiaomi">Na telefonach Xiaomi ustaw też w ustawieniach aplikacji: Oszczędzanie baterii → „Bez ograniczeń”.</string>
+    <string name="wizard_battery_xiaomi_button">Otwórz ustawienia baterii Xiaomi</string>
+
+    <string name="wizard_exact_title">Alarmy i przypomnienia</string>
+    <string name="wizard_exact_text">To uprawnienie pozwala budzić aplikację dokładnie o czasie, gdy wybierzesz okresowe sprawdzanie ceny (np. co minutę). Bez niego Android może opóźniać sprawdzenia.\n\nWłącz przełącznik przy „BTC Alert”.</string>
+    <string name="wizard_exact_button">Zezwól na dokładne alarmy</string>
+
+    <!-- Ustawienia działania w tle zależne od marki telefonu -->
+    <string name="wizard_guide_open">Otwórz ustawienia</string>
+    <string name="wizard_guide_link">Instrukcja krok po kroku (dontkillmyapp.com)</string>
+    <string name="wizard_guide_hint">Nazwy opcji różnią się między wersjami systemu. Jeśli otworzy się inny ekran, skorzystaj z instrukcji krok po kroku.</string>
+    <string name="wizard_guide_confirm">Gotowe – ustawienie jest włączone</string>
+
+    <string name="guide_xiaomi_title">Autostart</string>
+    <string name="guide_xiaomi_text">Telefony Xiaomi blokują uruchamianie aplikacji w tle, jeśli nie mają włączonego „Autostartu”. Bez tego monitoring nie wznowi się po restarcie telefonu i może zostać zatrzymany przez system.\n\nNa liście znajdź „BTC Alert” i włącz przełącznik.</string>
+    <string name="guide_huawei_title">Uruchamianie aplikacji</string>
+    <string name="guide_huawei_text">Telefony Huawei i Honor same decydują, które aplikacje mogą działać w tle, i często zamykają te, które działają długo.\n\nNa liście znajdź „BTC Alert”, wyłącz „Zarządzaj automatycznie” i włącz wszystkie przełączniki: automatyczne uruchamianie, uruchamianie przez inne aplikacje i działanie w tle.</string>
+    <string name="guide_oppo_title">Autostart</string>
+    <string name="guide_oppo_text">Telefony Oppo, Realme i OnePlus blokują uruchamianie aplikacji w tle, jeśli nie mają zgody na autostart.\n\nNa liście znajdź „BTC Alert” i włącz autostart. Jeśli w ustawieniach baterii aplikacji jest opcja „Zezwalaj na działanie w tle”, włącz ją także.</string>
+    <string name="guide_vivo_title">Autostart w tle</string>
+    <string name="guide_vivo_text">Telefony Vivo zamykają aplikacje w tle, które nie mają zgody na autostart.\n\nNa liście znajdź „BTC Alert” i włącz autostart. W ustawieniach baterii zezwól też na wysokie zużycie energii w tle.</string>
+    <string name="guide_samsung_title">Aplikacje nigdy nieusypiane</string>
+    <string name="guide_samsung_text">Telefony Samsung usypiają aplikacje, z których dawno nie korzystano – wtedy alerty przestają działać.\n\nW ustawieniach baterii otwórz „Limity użycia w tle” → „Aplikacje nigdy nieusypiane” i dodaj „BTC Alert”.</string>
+
+    <string name="wizard_done_title_ok">Wszystko gotowe</string>
+    <string name="wizard_done_title_partial">Prawie gotowe</string>
+    <string name="wizard_done_partial_text">Część ustawień nie jest włączona, więc alerty mogą nie działać niezawodnie. Możesz wrócić do kreatora z ekranu głównego.</string>
+</resources>
