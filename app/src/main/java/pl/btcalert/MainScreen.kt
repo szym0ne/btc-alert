@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +63,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -82,10 +90,29 @@ fun MainScreen(
         ThousandsSeparatorTransformation(groupingSep, decimalSep)
     }
     val snap by PriceState.state.collectAsState()
+    val scope = rememberCoroutineScope()
 
-    var minText by remember { mutableStateOf(prefs.minPrice?.let { AmountInput.toRaw(it, decimalSep) } ?: "") }
-    var maxText by remember { mutableStateOf(prefs.maxPrice?.let { AmountInput.toRaw(it, decimalSep) } ?: "") }
+    /** Waluta zaznaczona na ekranie (zapisuje się dopiero po „Zapisz”). */
     var currency by remember { mutableStateOf(prefs.currency) }
+
+    /** Waluta, w której są wpisane kwoty min i max – po przeliczeniu równa [currency]. */
+    var fieldsCurrency by remember { mutableStateOf(prefs.currency) }
+    val fieldDigits = Currencies.of(fieldsCurrency)?.fractionDigits ?: 2
+    var minText by remember {
+        mutableStateOf(prefs.minPrice?.let { AmountInput.toRaw(it, decimalSep, fieldDigits) } ?: "")
+    }
+    var maxText by remember {
+        mutableStateOf(prefs.maxPrice?.let { AmountInput.toRaw(it, decimalSep, fieldDigits) } ?: "")
+    }
+    var converting by remember { mutableStateOf(false) }
+    var conversionFailed by remember { mutableStateOf(false) }
+    var conversionJob by remember { mutableStateOf<Job?>(null) }
+
+    /** Numer ostatniego przeliczenia – tylko ono zdejmuje blokadę przycisku „Zapisz”. */
+    var conversionSeq by remember { mutableIntStateOf(0) }
+    var recentCurrency by remember { mutableStateOf(prefs.recentCurrency) }
+    val localCurrency = remember { Currencies.local(context) }
+
     var interval by remember { mutableStateOf(prefs.checkInterval) }
     var statusNotification by remember { mutableStateOf(prefs.statusNotificationEnabled) }
     var errorRes by remember { mutableStateOf<Int?>(null) }
@@ -93,12 +120,13 @@ fun MainScreen(
     var showIntervalDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
-    var fxLoading by remember { mutableStateOf(false) }
+    var showCurrencyDialog by remember { mutableStateOf(false) }
 
     val liveRunning = snap.monitoring && prefs.checkInterval.isLive
     val missing = resumeTick.let { PermissionHelper.missingPermissions(context, needExactAlarms = !interval.isLive) }
     val exactAllowed = resumeTick.let { PermissionHelper.exactAlarmsAllowed(context) }
     val activeSummary = remember(saveTick, snap.monitoring) { activeAlertsSummary(context, prefs, locale) }
+    val shownPrice = snap.priceIn(currency, snap.fx)?.value
 
     // Pola min i max nie dostają kursora przy otwarciu aplikacji: fokus trzyma cały ekran,
     // a pole dostaje go dopiero po kliknięciu.
@@ -110,20 +138,54 @@ fun MainScreen(
     }
     LaunchedEffect(Unit) { screenFocus.requestFocus() }
 
-    // Po otwarciu aplikacji pokaż świeżą cenę (w trybie na żywo dostarcza ją usługa).
-    LaunchedEffect(Unit) {
-        if (!liveRunning) MonitorController.refreshNow(context)
+    // Przy każdym otwarciu aplikacji, także po powrocie do niej, świeża cena – najwyżej raz na minutę
+    // (w trybie na żywo dostarcza ją usługa). W trybie okresowym następne sprawdzenie liczy się od niej.
+    LaunchedEffect(resumeTick) {
+        if (!liveRunning) MonitorController.refreshOnOpen(context)
     }
 
-    // Kliknięcie waluty od razu zmienia „Aktualną cenę”. Kurs NBP jest potrzebny dla PLN
-    // i jako zapas dla EUR (gdy nie ma ceny z pary BTC/EUR).
-    LaunchedEffect(currency) {
-        if (currency != "usd") {
-            fxLoading = true
+    /**
+     * Zmiana waluty: „Aktualna cena” od razu w nowej walucie, a kwoty min i max przeliczone
+     * proporcjonalnie – przez stosunek aktualnych cen BTC w obu walutach, z tych samych źródeł
+     * co cena na ekranie (np. USD → PLN po kursie NBP, USD → EUR wg BTC/EUR ÷ BTC/USDT z Binance).
+     */
+    val selectCurrency: (String) -> Unit = select@{ newCurrency ->
+        if (newCurrency == currency) return@select
+        if (newCurrency !in setOf("usd", "eur", localCurrency)) {
+            recentCurrency = newCurrency
+            prefs.recentCurrency = newCurrency
+        }
+        currency = newCurrency
+        // Trwające przeliczenie przerywamy – kwoty zostają wtedy w walucie [fieldsCurrency].
+        conversionJob?.cancel()
+        val seq = ++conversionSeq
+        val from = fieldsCurrency
+        conversionFailed = false
+        if (from == newCurrency) {
+            // Powrót do waluty, w której już są kwoty (np. szybkie USD → EUR → USD) – bez przeliczania.
+            converting = false
+            conversionJob = null
+            return@select
+        }
+        converting = true
+        conversionJob = scope.launch {
             try {
-                PriceState.setFx(NbpRates.refreshIfStale(context))
+                PriceProcessor.refreshForDisplay(context, listOf(from, newCurrency))
+                ensureActive() // w międzyczasie wybrano inną walutę – przeliczy kolejne zadanie
+                val s = PriceState.state.value
+                val oldPrice = s.priceIn(from, s.fx)?.value
+                val newPrice = s.priceIn(newCurrency, s.fx)?.value
+                if (oldPrice != null && newPrice != null && oldPrice > 0) {
+                    val ratio = newPrice / oldPrice
+                    minText = AmountInput.convert(minText, ratio, decimalSep)
+                    maxText = AmountInput.convert(maxText, ratio, decimalSep)
+                } else if (minText.isNotBlank() || maxText.isNotBlank()) {
+                    conversionFailed = true
+                }
+                fieldsCurrency = newCurrency
             } finally {
-                fxLoading = false
+                // Zadanie przerwane kolejnym wyborem waluty nie odblokowuje „Zapisz” w trakcie nowego przeliczenia.
+                if (seq == conversionSeq) converting = false
             }
         }
     }
@@ -147,24 +209,30 @@ fun MainScreen(
             snap = snap,
             currency = currency,
             locale = locale,
-            fxLoading = fxLoading,
+            loading = converting,
             showRefresh = !liveRunning,
             onRefresh = { MonitorController.refreshNow(context) },
         )
 
+        // Przyciski: USD, EUR, waluta kraju telefonu, ostatnio wybrana z listy; reszta pod „Więcej”.
         Text(stringResource(R.string.main_currency), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("usd", "eur", "pln").forEach { c ->
-                FilterChip(selected = currency == c, onClick = { currency = c }, label = { Text(c.uppercase()) })
+            quickCurrencies(localCurrency, recentCurrency, currency).forEach { c ->
+                FilterChip(selected = currency == c, onClick = { selectCurrency(c) }, label = { Text(c.uppercase()) })
             }
+            FilterChip(
+                selected = false,
+                onClick = { showCurrencyDialog = true },
+                label = { Text(stringResource(R.string.main_currency_more) + " ▾") },
+            )
         }
 
         OutlinedTextField(
             value = minText,
-            onValueChange = { minText = AmountInput.sanitize(it, groupingSep, decimalSep) },
+            onValueChange = { minText = AmountInput.sanitize(it, groupingSep, decimalSep, fieldDigits) },
             label = { Text(stringResource(R.string.main_min_label)) },
-            placeholder = { Text(stringResource(R.string.main_min_placeholder)) },
-            suffix = { Text(currency.uppercase()) },
+            placeholder = examplePlaceholder(shownPrice?.times(0.9), locale),
+            suffix = { Text(fieldsCurrency.uppercase()) },
             singleLine = true,
             visualTransformation = amountTransformation,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
@@ -173,16 +241,26 @@ fun MainScreen(
         )
         OutlinedTextField(
             value = maxText,
-            onValueChange = { maxText = AmountInput.sanitize(it, groupingSep, decimalSep) },
+            onValueChange = { maxText = AmountInput.sanitize(it, groupingSep, decimalSep, fieldDigits) },
             label = { Text(stringResource(R.string.main_max_label)) },
-            placeholder = { Text(stringResource(R.string.main_max_placeholder)) },
-            suffix = { Text(currency.uppercase()) },
+            placeholder = examplePlaceholder(shownPrice?.times(1.1), locale),
+            suffix = { Text(fieldsCurrency.uppercase()) },
             singleLine = true,
             visualTransformation = amountTransformation,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { leaveFields() }),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (converting && (minText.isNotBlank() || maxText.isNotBlank())) {
+            Text(stringResource(R.string.main_thresholds_converting), style = MaterialTheme.typography.bodySmall)
+        }
+        if (conversionFailed) {
+            Text(
+                stringResource(R.string.error_convert_thresholds),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
 
         SettingRow(
             title = stringResource(R.string.interval_title),
@@ -193,6 +271,7 @@ fun MainScreen(
         errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
 
         Button(
+            enabled = !converting,
             onClick = {
                 leaveFields()
                 val min = if (minText.isBlank()) null else AmountInput.parse(minText)
@@ -213,8 +292,10 @@ fun MainScreen(
                     prefs.checkInterval = interval
                     prefs.lowArmed = true
                     prefs.highArmed = true
-                    minText = min?.let { AmountInput.toRaw(it, decimalSep) } ?: ""
-                    maxText = max?.let { AmountInput.toRaw(it, decimalSep) } ?: ""
+                    val digits = Currencies.of(currency)?.fractionDigits ?: 2
+                    minText = min?.let { AmountInput.toRaw(it, decimalSep, digits) } ?: ""
+                    maxText = max?.let { AmountInput.toRaw(it, decimalSep, digits) } ?: ""
+                    conversionFailed = false
                     saveTick++
                     MonitorController.start(context)
                     Toast.makeText(context, R.string.toast_saved, Toast.LENGTH_SHORT).show()
@@ -254,8 +335,26 @@ fun MainScreen(
             onClick = { showLanguageDialog = true },
         )
         TextButton(onClick = onOpenWizard) { Text(stringResource(R.string.main_wizard)) }
+        // Numer wersji – przy testach na kilku telefonach od razu widać, która jest zainstalowana.
+        Text(
+            "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 
+    if (showCurrencyDialog) {
+        CurrencyDialog(
+            current = currency,
+            locale = locale,
+            onDismiss = { showCurrencyDialog = false },
+            onSelect = {
+                showCurrencyDialog = false
+                selectCurrency(it)
+            },
+        )
+    }
     if (showIntervalDialog) {
         IntervalDialog(
             current = interval,
@@ -289,19 +388,38 @@ fun MainScreen(
     }
 }
 
+/** USD, EUR, waluta kraju telefonu i (jeśli jest) ostatnio wybrana z listy albo aktualnie zaznaczona. */
+private fun quickCurrencies(local: String, recent: String?, selected: String): List<String> {
+    val list = mutableListOf("usd", "eur")
+    if (local !in list) list += local
+    val extra = selected.takeIf { it !in list } ?: recent?.takeIf { it !in list }
+    if (extra != null) list += extra
+    return list
+}
+
+/** Podpowiedź w polu z kwotą, np. „np. 350 000” – ok. ±10% od aktualnej ceny, zaokrąglone. */
+@Composable
+private fun examplePlaceholder(value: Double?, locale: Locale): (@Composable () -> Unit)? {
+    if (value == null || value <= 0) return null
+    val step = 10.0.pow(floor(log10(value)) - 1) // dwie cyfry znaczące
+    val rounded = Math.round(value / step) * step
+    val text = stringResource(R.string.main_amount_placeholder, NumberFormat.getIntegerInstance(locale).format(rounded))
+    return { Text(text) }
+}
+
 @Composable
 private fun PriceCard(
     snap: PriceState.Snapshot,
     currency: String,
     locale: Locale,
-    fxLoading: Boolean,
+    loading: Boolean,
     showRefresh: Boolean,
     onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
     // Cena w walucie zaznaczonej na ekranie (także przed zapisaniem).
     val shown = snap.priceIn(currency, snap.fx)
-    val noFxMessage = stringResource(R.string.error_no_fx, currency.uppercase())
+    val noPriceMessage = PriceProcessor.noPriceMessage(context, currency)
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -328,10 +446,10 @@ private fun PriceCard(
                 )
             }
             if (shown == null && currency != "usd") {
-                if (fxLoading) {
+                if (loading) {
                     Text(stringResource(R.string.main_fx_loading), style = MaterialTheme.typography.bodySmall)
-                } else if (snap.priceUsd != null && snap.fx == null && snap.error != noFxMessage) {
-                    Text(noFxMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                } else if (snap.priceUsd != null && snap.error != noPriceMessage) {
+                    Text(noPriceMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
             snap.error?.let {
@@ -346,7 +464,7 @@ private fun PriceCard(
 
 /**
  * Skąd jest cena:
- *  - prosto z giełdy: „Źródło: Binance BTC/USDT (REST) · 14:05:12”,
+ *  - prosto z giełdy: „Źródło: Binance BTC/USDT (REST) · 14:05:12”, „Źródło: Binance BTC/JPY (WebSocket) · …”,
  *  - przeliczona przez NBP: „Na podstawie BTC/USDT z Binance WebSocket · 14:05:12”
  *    i „przeliczone po kursie NBP (2026-11-25): 1 USD = 3,6512 PLN”.
  */
@@ -355,7 +473,7 @@ private fun SourceLines(shown: DisplayPrice, currency: String, fx: NbpRates.Rate
     val time = formatTime(shown.at, locale)
     val source = shown.source
     if (shown.direct) {
-        val pair = if (currency == "eur") "BTC/EUR" else source.usdPair
+        val pair = if (currency == "usd") source.usdPair else Currencies.of(currency)?.pair ?: "BTC/${currency.uppercase()}"
         val label = "${source.provider} $pair" + (source.channel?.let { " ($it)" } ?: "")
         Text(stringResource(R.string.main_source, label, time), style = MaterialTheme.typography.bodySmall)
     } else {
@@ -363,14 +481,48 @@ private fun SourceLines(shown: DisplayPrice, currency: String, fx: NbpRates.Rate
             stringResource(R.string.main_source_converted, source.usdPair, source.label, time),
             style = MaterialTheme.typography.bodySmall,
         )
-        if (fx != null) {
-            val rate = if (currency == "eur") fx.usdPln / fx.eurPln else fx.usdPln
+        val rate = NbpRates.usdRate(currency, fx)
+        if (fx != null && rate != null) {
             Text(
                 stringResource(R.string.main_fx_converted, fx.date, formatRate(rate, locale), currency.uppercase()),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
     }
+}
+
+/** Lista wszystkich walut (w kolejności według renomy) z nazwą i źródłem ceny. */
+@Composable
+private fun CurrencyDialog(current: String, locale: Locale, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.main_currency)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Currencies.all.forEach { c ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = c.code == current, role = Role.RadioButton, onClick = { onSelect(c.code) })
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = c.code == current, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("${c.upper} – ${c.displayName(locale)}")
+                            Text(
+                                c.pair?.let { stringResource(R.string.currency_source_binance, it) }
+                                    ?: stringResource(R.string.currency_source_nbp),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable
@@ -435,11 +587,11 @@ private fun SettingRow(title: String, value: String, onClick: () -> Unit) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
         }
-        Text("▾", style = MaterialTheme.typography.titleMedium)
+        Text("▾", fontSize = 19.sp) // ok. 20% większy niż wcześniej (16 sp)
     }
 }
 
-/** Rozbudowany wybór częstotliwości: tryb na żywo albo jeden z 9 interwałów. */
+/** Rozbudowany wybór częstotliwości: tryb na żywo albo jeden z interwałów okresowych. */
 @Composable
 private fun IntervalDialog(
     current: CheckInterval,
@@ -512,7 +664,7 @@ private fun LanguageDialog(current: String, onDismiss: () -> Unit, onSelect: (St
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.main_language)) },
-        text = { LanguageOptions(current = current, onSelect = onSelect) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { LanguageOptions(current = current, onSelect = onSelect) } },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -17,7 +18,10 @@ object Notifications {
     /** Stałe powiadomienie trybu na żywo – należy do usługi pierwszoplanowej. */
     const val ID_LIVE = 1
 
-    /** Stałe powiadomienie trybów okresowych – zwykłe powiadomienie, bez usługi w tle. */
+    /**
+     * Stałe powiadomienie trybów okresowych – należy do [StatusService], która tylko je trzyma.
+     * Gdy Android nie pozwala uruchomić usługi, to samo powiadomienie jest zwykłym powiadomieniem.
+     */
     const val ID_PERIODIC = 2
 
     const val ID_ALERT_LOW = 100
@@ -87,10 +91,11 @@ object Notifications {
 
     /**
      * Treść stałego powiadomienia, np.:
-     *  BTC: 385 412,35 PLN · Na żywo (ok. co 1 s)
-     *  BTC: 385 412,35 PLN · Co 5 minut
+     *  BTC: 385 412 PLN · Na żywo (ok. co 1 s)
+     *  BTC: 385 412 PLN · Co 5 minut
      *  Ostatnie sprawdzenie 14:05 · następne ok. 14:10
-     *  min 350 000,00 PLN · max 400 000,00 PLN
+     *  min 350 000 PLN · max 400 000 PLN
+     * Kwoty bez części dziesiętnej – czytelniej (na ekranie aplikacji są z groszami).
      */
     fun statusText(context: Context): String {
         val prefs = Prefs(context)
@@ -104,7 +109,7 @@ object Notifications {
             prefs.lastPriceCurrency == currency -> prefs.lastPrice
             else -> null
         }
-        val priceText = price?.let { formatPrice(it, currency, locale) } ?: "—"
+        val priceText = price?.let { formatPrice(it, currency, locale, wholeUnits = true) } ?: "—"
         val mode = when {
             !interval.isLive -> context.getString(interval.label)
             s.status.state == ConnState.LIVE -> context.getString(R.string.notif_mode_live)
@@ -123,8 +128,8 @@ object Notifications {
         }
 
         val range = listOfNotNull(
-            prefs.minPrice?.let { context.getString(R.string.range_min, formatPrice(it, currency, locale)) },
-            prefs.maxPrice?.let { context.getString(R.string.range_max, formatPrice(it, currency, locale)) },
+            prefs.minPrice?.let { context.getString(R.string.range_min, formatPrice(it, currency, locale, wholeUnits = true)) },
+            prefs.maxPrice?.let { context.getString(R.string.range_max, formatPrice(it, currency, locale, wholeUnits = true)) },
         ).joinToString(" · ")
         if (range.isNotEmpty()) lines += range
         return lines.joinToString("\n")
@@ -138,12 +143,38 @@ object Notifications {
     var liveDismissed = false
 
     /**
+     * Kiedy ostatnio wysłano stałe powiadomienie trybu okresowego ([SystemClock.elapsedRealtime],
+     * ms). `null` – jeszcze nie w tym procesie.
+     */
+    @Volatile
+    var periodicPostedAt: Long? = null
+        private set
+
+    fun markPeriodicPosted() {
+        periodicPostedAt = SystemClock.elapsedRealtime()
+    }
+
+    /**
+     * Czy wysłać stałe powiadomienie ponownie, bez zmiany treści. HyperOS 3 (Xiaomi) po odblokowaniu
+     * zwija do „nieistotnych” powiadomienia niezmienione od ponad 6 godzin – także powiadomienia
+     * usług. Przy rzadkich sprawdzeniach nasze bywa starsze, więc [StatusService] odświeża je przy
+     * włączeniu ekranu i odblokowaniu, jeśli od ostatniego wysłania minęła co najmniej godzina.
+     */
+    fun statusRefreshDue(now: Long, postedAt: Long?): Boolean =
+        postedAt == null || now - postedAt !in 0 until STATUS_REFRESH_AFTER_MS
+
+    const val STATUS_REFRESH_AFTER_MS = 60 * 60_000L
+
+    /**
      * Pokazuje / odświeża stałe powiadomienie właściwe dla bieżącego trybu (albo usuwa je,
      * gdy monitoring jest wyłączony).
      *
-     * Wyłączone w ustawieniach: w trybach okresowych nie ma go wcale. W trybie na żywo Android
-     * wymaga powiadomienia dla usługi działającej w tle – zostaje, ale po przesunięciu nie wraca.
-     * Zminimalizować je może tylko użytkownik w ustawieniach kanału (system podnosi ważność
+     * W trybach okresowych powiadomienie przejmuje [StatusService] (uruchamiana tu, jeśli nie
+     * działa), więc system nie usunie go razem z zamknięciem aplikacji w tle.
+     *
+     * Wyłączone w ustawieniach: w trybach okresowych nie ma go wcale (ani usługi). W trybie na żywo
+     * Android wymaga powiadomienia dla usługi działającej w tle – zostaje, ale po przesunięciu nie
+     * wraca. Zminimalizować je może tylko użytkownik w ustawieniach kanału (system podnosi ważność
      * powiadomień usług ustawioną przez aplikację na „minimalną”).
      */
     @SuppressLint("MissingPermission")
@@ -154,15 +185,27 @@ object Notifications {
             return
         }
         val nm = NotificationManagerCompat.from(context)
-        if (!nm.areNotificationsEnabled()) return
+        if (!nm.areNotificationsEnabled()) {
+            StatusService.stop(context) // powiadomień i tak nie widać
+            return
+        }
         ensureChannels(context)
         val enabled = prefs.statusNotificationEnabled
         if (prefs.checkInterval.isLive) {
+            StatusService.stop(context) // powiadomienie trybu na żywo należy do jego usługi
             nm.cancel(ID_PERIODIC)
             if (enabled || !liveDismissed) nm.notify(ID_LIVE, status(context))
         } else {
             nm.cancel(ID_LIVE)
-            if (enabled) nm.notify(ID_PERIODIC, status(context)) else nm.cancel(ID_PERIODIC)
+            if (enabled) {
+                // Aktualna treść od razu. Działająca usługa zachowuje je jako swoje (ten sam identyfikator).
+                nm.notify(ID_PERIODIC, status(context))
+                markPeriodicPosted()
+                StatusService.ensureStarted(context)
+            } else {
+                StatusService.stop(context)
+                nm.cancel(ID_PERIODIC)
+            }
         }
     }
 
@@ -182,6 +225,7 @@ object Notifications {
     }
 
     fun cancelStatus(context: Context) {
+        StatusService.stop(context) // powiadomienia usługi nie da się usunąć samym cancel()
         val nm = NotificationManagerCompat.from(context)
         nm.cancel(ID_LIVE)
         nm.cancel(ID_PERIODIC)

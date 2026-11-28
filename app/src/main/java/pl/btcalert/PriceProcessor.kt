@@ -1,11 +1,13 @@
 package pl.btcalert
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 
 /**
  * Wspólna ścieżka dla każdej nowej ceny (z WebSocketu i z REST):
- * zapis ceny w USD / EUR → cena w walucie użytkownika (EUR z BTC/EUR, PLN przez NBP) →
+ * zapis ceny w USD i z par giełdowych → cena w walucie użytkownika (z pary albo przez NBP) →
  * sprawdzenie progów alertów.
  */
 object PriceProcessor {
@@ -20,27 +22,58 @@ object PriceProcessor {
         val fx = NbpRates.current(context)
         val snapshot = PriceState.applyQuote(quote, fx)
         val price = snapshot.priceIn(currency, fx)?.value
-        val error = if (price == null && currency != "usd") {
-            context.getString(R.string.error_no_fx, currency.uppercase())
-        } else null
+        val error = if (price == null && currency != "usd") noPriceMessage(context, currency) else null
         val updated = PriceState.setPrice(price, currency, error)
         if (persist) prefs.saveLastState(updated)
         if (price != null && checkAlerts) AlertChecker.check(context, prefs, price, currency)
         return price
     }
 
-    /** Jedno sprawdzenie ceny przez REST (tryb okresowy, odświeżenie ręczne, zapas). @return true, gdy się udało. */
+    /** „Brak kursu NBP…” albo – dla waluty bez przeliczania przez NBP (ARS) – „Brak aktualnej ceny…”. */
+    fun noPriceMessage(context: Context, currency: String): String {
+        val code = currency.uppercase()
+        return if (Currencies.needsNbp(currency)) context.getString(R.string.error_no_fx, code)
+        else context.getString(R.string.error_no_price, code)
+    }
+
+    /** Jedno sprawdzenie ceny przez REST (tryb okresowy, odświeżenie, zapas). @return true, gdy się udało. */
     suspend fun checkOnce(context: Context, checkAlerts: Boolean): Boolean = try {
         withTimeout(CHECK_TIMEOUT_MS) {
-            if (Prefs(context).currency != "usd") {
-                PriceState.setFx(NbpRates.refreshIfStale(context))
-            }
-            val quote = PriceSources.fetchRest()
+            val currency = Prefs(context).currency
+            if (Currencies.needsNbp(currency)) PriceState.setFx(NbpRates.refreshIfStale(context))
+            val quote = PriceSources.fetchRest(listOf(currency))
             process(context, quote, persist = true, checkAlerts = checkAlerts) != null
         }
     } catch (e: Exception) {
         // Także TimeoutCancellationException – limit czasu ustawiamy sami.
         PriceState.setError(context.getString(R.string.error_fetch, e.message ?: e.javaClass.simpleName))
+        false
+    }
+
+    /**
+     * Świeże ceny dla walut wybieranych na ekranie (pokazanie ceny i przeliczenie progów min/max),
+     * także tych jeszcze niezapisanych. Nie wysyła alertów, gdy monitoring jest wyłączony.
+     */
+    suspend fun refreshForDisplay(context: Context, currencies: Collection<String>): Boolean = try {
+        withTimeout(CHECK_TIMEOUT_MS) {
+            val prefs = Prefs(context)
+            val all = (currencies + prefs.currency).distinct()
+            if (all.any { Currencies.needsNbp(it) }) PriceState.setFx(NbpRates.refreshIfStale(context))
+            val quote = PriceSources.fetchRest(all)
+            process(context, quote, persist = true, checkAlerts = prefs.monitoring)
+            // To też sprawdzenie (z alertami): w trybie okresowym następne liczy się od tej chwili,
+            // tak jak po każdym innym – „Ostatnie sprawdzenie” i „następne” w powiadomieniu się zgadzają.
+            if (prefs.monitoring && !prefs.checkInterval.isLive) {
+                AlarmScheduler.schedulePoll(context, prefs.checkInterval.nextDelayMs())
+                Notifications.showStatus(context)
+            }
+            true
+        }
+    } catch (e: TimeoutCancellationException) {
+        false // za długo – przeliczymy z cen, które już mamy
+    } catch (e: CancellationException) {
+        throw e // użytkownik wybrał już inną walutę
+    } catch (e: Exception) {
         false
     }
 }
@@ -62,7 +95,8 @@ object AlertChecker {
                         context.getString(R.string.alert_low_title),
                         context.getString(
                             R.string.alert_text,
-                            formatPrice(price, currency, locale), formatPrice(min, currency, locale),
+                            formatPrice(price, currency, locale, wholeUnits = true),
+                            formatPrice(min, currency, locale, wholeUnits = true),
                         ),
                     )
                     prefs.lowArmed = false
@@ -79,7 +113,8 @@ object AlertChecker {
                         context.getString(R.string.alert_high_title),
                         context.getString(
                             R.string.alert_text,
-                            formatPrice(price, currency, locale), formatPrice(max, currency, locale),
+                            formatPrice(price, currency, locale, wholeUnits = true),
+                            formatPrice(max, currency, locale, wholeUnits = true),
                         ),
                     )
                     prefs.highArmed = false

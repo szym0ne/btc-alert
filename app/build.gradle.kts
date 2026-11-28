@@ -12,13 +12,23 @@ android {
         applicationId = "pl.btcalert"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 5
+        versionName = "1.1.3"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 usuwa nieużywany kod bibliotek (głównie Compose) i skraca nazwy, a potem
+            // usuwane są nieużywane zasoby – APK jest kilka razy mniejszy niż wersja debug.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Próbna wersja release do testów na telefonach: .\gradlew.bat assembleRelease -PtestRelease
+            // podpisuje ją kluczem debug z tego komputera. Bez tego APK nie jest podpisany
+            // (tak buduje F-Droid, który podpisuje go sam). Do publikacji potrzebny własny klucz wydań.
+            if (project.hasProperty("testRelease")) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
     compileOptions {
@@ -30,6 +40,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // BuildConfig.VERSION_NAME – numer wersji na dole ekranu głównego.
+        buildConfig = true
     }
     // Język można zmienić w aplikacji, więc paczka AAB (Google Play) musi zawierać
     // wszystkie tłumaczenia – bez dzielenia na osobne pliki dla każdego języka.

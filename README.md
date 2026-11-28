@@ -1,11 +1,12 @@
 # BTC Alert (Android)
 
 Aplikacja śledzi cenę Bitcoina i wysyła powiadomienie, gdy cena spadnie do
-ustawionego minimum lub wzrośnie do maksimum. Dostępna po polsku i po angielsku.
+ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Aktualna wersja: **1.0** (26.11.2026). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
+Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.3** (gałąź
+`wersja-1.1`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
 - Kod każdej wersji jest oznaczony w Git tagiem, np. `v1.0`.
   Podgląd wersji 1.0: `git checkout v1.0`. Zmiany od wersji 1.0 na osobnej gałęzi:
@@ -13,7 +14,10 @@ Aktualna wersja: **1.0** (26.11.2026). Historia zmian: [CHANGELOG.md](CHANGELOG.
 - Pliki APK wydanych wersji są w folderze `releases/`, np. `BTC-Alert-v1.0.apk`, razem
   z kopią kodu (`BTC-Alert-v1.0-source.zip`).
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (następna: 2 i 1.1). Zainstalowaną wersję widać w telefonie w Ustawieniach → Aplikacje → BTC Alert.
+  (1.1.3 ma 5 i 1.1.3), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
+  Aplikacje → BTC Alert.
+- Wersja dostaje tag i trafia do `releases/` dopiero po potwierdzeniu, że działa stabilnie.
 
 ## Tryby sprawdzania ceny
 
@@ -22,7 +26,23 @@ Użytkownik wybiera częstotliwość w ustawieniu „Sprawdzanie ceny”:
 | Tryb | Jak działa | Bateria | Opóźnienie alertu |
 |---|---|---|---|
 | **Na żywo (WebSocket)** – domyślny | Stałe połączenie z Binance, cena ok. co 1 s. | większe zużycie | ok. 1 s |
-| **Co minutę, co 5, 10, 30 minut, co godzinę, co 2, 4, 8 godzin, raz na dobę** | Alarm budzi aplikację, jedno zapytanie REST, aplikacja znowu usypia. | mniejsze zużycie | do wybranego interwału |
+| **Co minutę, co 5, 10, 30 minut, co godzinę, co 2, 4, 8 godzin, raz na dobę, co 3 dni, co tydzień, co 2 tygodnie, co miesiąc** | Alarm budzi aplikację, jedno zapytanie REST, aplikacja znowu usypia. | mniejsze zużycie | do wybranego interwału |
+
+- „Co miesiąc” to ten sam dzień w następnym miesiącu (np. 26.11 → 26.12, a 31.01 → ostatni
+  dzień lutego).
+- Każde sprawdzenie liczy następne od chwili, w której się odbyło (np. 13:45 + 2 h = 15:45):
+  z harmonogramu, przyciskiem „Odśwież teraz”, przy otwarciu aplikacji i przy wyborze innej
+  waluty na ekranie. Dlatego w powiadomieniu między „Ostatnie sprawdzenie” a „następne” jest
+  zawsze wybrany interwał. Gdy sprawdzenie się nie uda (np. brak internetu), kolejna próba jest
+  za 5 minut.
+- Aplikacja sprawdza cenę przy każdym otwarciu, także po powrocie do niej, ale najwyżej raz na
+  minutę: nie, gdy ostatnie sprawdzenie albo poprzednia taka próba były mniej niż minutę temu
+  (np. obrócenie ekranu, szybkie przełączanie aplikacji). Tak samo przy wyłączonym monitoringu,
+  tylko bez harmonogramu. W trybie na żywo cenę dostarcza usługa.
+- Sprawdzenie przy otwarciu nie zostawia luki: to pełne sprawdzenie (także z alertami), więc
+  częste otwieranie aplikacji tylko zagęszcza sprawdzenia.
+- Po restarcie telefonu Android kasuje alarmy, więc aplikacja sprawdza cenę od razu i od tej
+  chwili liczy interwał od nowa.
 
 Tryby okresowe korzystają z `AlarmManager` (alarmy „WAKEUP”, działają też w trybie Doze).
 Zwykłe timery w aplikacji zatrzymują się, gdy telefon głęboko śpi, więc nie nadają się do tego.
@@ -36,52 +56,108 @@ Gdy monitoring jest włączony, w każdym trybie widać ciche powiadomienie, bez
 
 ```
 BTC Alert aktywny
-BTC: 385 412,35 PLN · Na żywo (ok. co 1 s)
-min 350 000,00 PLN · max 400 000,00 PLN
+BTC: 385 412 PLN · Na żywo (ok. co 1 s)
+min 350 000 PLN · max 400 000 PLN
 ```
 
 ```
 BTC Alert aktywny
-BTC: 385 412,35 PLN · Co 5 minut
+BTC: 385 412 PLN · Co 5 minut
 Ostatnie sprawdzenie 14:05 · następne ok. 14:10
-min 350 000,00 PLN · max 400 000,00 PLN
+min 350 000 PLN · max 400 000 PLN
 ```
 
-- W trybie na żywo należy do usługi działającej w tle i odświeża się co ok. 15 s. W trybach
-  okresowych to zwykłe powiadomienie, odświeżane po każdym sprawdzeniu.
+- Kwoty w powiadomieniach (także w alertach) są bez części dziesiętnej, zaokrąglone
+  matematycznie (,50 w górę), żeby łatwiej je było przeczytać. Na ekranie aplikacji są z groszami.
+
+- W każdym trybie należy do usługi pierwszoplanowej (foreground service). W trybie na żywo to
+  usługa z WebSocketem, a powiadomienie odświeża się co ok. 15 s. W trybach okresowych to osobna
+  usługa `StatusService`, która tylko trzyma powiadomienie i między sprawdzeniami nic nie robi
+  (nie ma wątków ani połączeń, cenę sprawdzają alarmy). Powiadomienie odświeża się wtedy po
+  każdym sprawdzeniu.
+- Dlaczego usługa także w trybach okresowych: zwykłe powiadomienie nie chroni procesu aplikacji,
+  a Xiaomi (HyperOS) potrafi zamknąć aplikację w tle tak jak „Wymuś zatrzymanie”. Android usuwa
+  wtedy powiadomienia i alarmy aplikacji, więc do jej otwarcia stawałyby też sprawdzenia ceny.
+  Proces z usługą pierwszoplanową system zamyka znacznie rzadziej, a gdy to zrobi, uruchamia
+  usługę ponownie (`START_STICKY`). Tak samo działa np. Screen Time.
+- HyperOS 3 po odblokowaniu zwija do „nieistotnych” powiadomienia niezmienione od ponad
+  6 godzin, także powiadomienia usług. Przy rzadkich sprawdzeniach stałe powiadomienie wyglądało
+  więc, jakby znikało po 6–10 godzinach (test na Xiaomi Pad Mini 28.11.2026: aplikacja i usługa
+  działały całą noc). Dlatego przy włączeniu ekranu i odblokowaniu usługa wysyła powiadomienie
+  ponownie, bez zmiany treści, jeśli ma ono ponad godzinę.
+- Powiadomienie jest ciche, więc telefony, które ukrywają ciche powiadomienia na ekranie blokady
+  (na testowanym tablecie Xiaomi tak jest domyślnie), pokazują je dopiero po odblokowaniu.
+- Usługa startuje przy włączeniu monitoringu, po restarcie telefonu, przy otwarciu aplikacji
+  i przy każdym sprawdzeniu ceny, jeśli akurat nie działa. Gdy Android nie pozwoli uruchomić jej
+  z tła (np. po cofnięciu „działania w tle bez ograniczeń”), zostaje samo zwykłe powiadomienie.
+- Na Androidzie 13+ aplikacja jest wtedy także na liście aktywnych aplikacji w szybkich
+  ustawieniach, tak jak w trybie na żywo.
 - Przycisk „Zatrzymaj” wyłącza monitoring w każdym trybie, a powiadomienie wtedy znika.
 - Od Androida 14 każde powiadomienie da się przesunąć. Dopóki monitoring działa, aplikacja
   od razu pokazuje je ponownie.
 - Po restarcie telefonu pojawia się znowu razem ze wznowieniem monitoringu.
 
 Powiadomienie można wyłączyć przełącznikiem „Stałe powiadomienie” na ekranie głównym:
-- **Tryby okresowe:** powiadomienia nie ma wcale.
+- **Tryby okresowe:** powiadomienia nie ma wcale i nie działa żadna usługa.
 - **Tryb na żywo:** Android wymaga powiadomienia od usługi, która stale działa w tle, i nie
   pozwala aplikacji samej go ukryć ani zminimalizować. Gdy ustawienie jest wyłączone,
   powiadomienie po przesunięciu już nie wraca. Zminimalizować je można w ustawieniach
   powiadomień Androida (przycisk „Ustawienia powiadomienia”).
-- Alerty o cenie działają tak samo niezależnie od tego ustawienia.
+- Alerty o cenie działają tak samo przy obu ustawieniach. W trybach okresowych bez usługi
+  telefony, które agresywnie zamykają aplikacje w tle (np. Xiaomi), mogą jednak łatwiej zamknąć
+  aplikację, a wtedy do jej otwarcia nie ma sprawdzeń ani alertów.
 
 ## Źródła ceny
 
-1. **Binance WebSocket** (tryb na żywo): jedno połączenie, dwa strumienie naraz,
-   `btcusdt@miniTicker` (cena w USD) i `btceur@miniTicker` (cena w EUR).
-2. **Binance REST** (tryby okresowe i zapas, gdy WebSocket jest rozłączony): jedno zapytanie
-   o obie pary, `GET /api/v3/ticker/price?symbols=["BTCUSDT","BTCEUR"]`. Po błędzie aplikacja
-   próbuje serwera `data-api.binance.vision`, który udostępnia tylko dane rynkowe, a potem
-   samej pary BTC/USDT.
-3. **CoinGecko** (ostatnia deska ratunku): cena w USD i EUR.
+1. **Binance WebSocket** (tryb na żywo): jedno połączenie, kilka strumieni naraz – zawsze
+   `btcusdt@miniTicker` (cena w USD) i para zapisanej waluty, jeśli ją ma (np. `btcjpy@miniTicker`).
+2. **Binance REST** (tryby okresowe, odświeżanie i zapas, gdy WebSocket jest rozłączony): jedno
+   zapytanie o potrzebne pary, np. `GET /api/v3/ticker/price?symbols=["BTCUSDT","BTCJPY"]`.
+   Po błędzie aplikacja próbuje serwera `data-api.binance.vision`, który udostępnia tylko dane
+   rynkowe, a potem samej pary BTC/USDT.
+3. **CoinGecko** (ostatnia deska ratunku): cena w USD i w walutach z parą na Binance.
 
 Binance podaje cenę w dolarach w parze **BTC/USDT**. USDT to stablecoin powiązany z dolarem
 (≈ 1 USD), dlatego aplikacja traktuje tę cenę jako cenę w USD.
 
-## Waluty: USD, EUR i PLN
+## Waluty
 
-| Waluta | Skąd cena |
-|---|---|
-| USD | Binance BTC/USDT (zapas: CoinGecko BTC/USD) |
-| EUR | Binance BTC/EUR, bez przeliczania (zapas: CoinGecko, a gdy i tego brak – przeliczenie z USD po kursie NBP) |
-| PLN | Zawsze przeliczenie z USD po kursie NBP |
+Kolejność według światowej renomy waluty. Pary sprawdzone na Binance 26.11.2026.
+
+| # | Waluta | Skąd cena |
+|---|---|---|
+| 1 | USD – dolar amerykański | Binance BTC/USDT |
+| 2 | EUR – euro | Binance BTC/EUR (zapas: kurs NBP) |
+| 3 | JPY – jen (bez części dziesiętnej) | Binance BTC/JPY (zapas: kurs NBP) |
+| 4 | GBP – funt szterling | kurs NBP (para BTC/GBP na Binance jest wstrzymana) |
+| 5 | CHF – frank szwajcarski | kurs NBP |
+| 6 | CNY – juan | kurs NBP |
+| 7 | CAD – dolar kanadyjski | kurs NBP |
+| 8 | AUD – dolar australijski | kurs NBP |
+| 9 | MXN – peso meksykańskie | Binance BTC/MXN (zapas: kurs NBP) |
+| 10 | BRL – real brazylijski | Binance BTC/BRL (zapas: kurs NBP) |
+| 11 | PLN – złoty | kurs NBP |
+| 12 | CZK – korona czeska | kurs NBP |
+| 13 | TRY – lira turecka | Binance BTC/TRY (zapas: kurs NBP) |
+| 14 | ARS – peso argentyńskie | Binance BTC/ARS, **bez zapasu NBP** |
+
+- **ARS bez zapasu NBP:** cena BTC/ARS na Binance odzwierciedla rynkowy kurs peso. Oficjalny
+  kurs NBP (tabela B, raz w tygodniu) różnił się od niego 26.11.2026 o 10,6%, więc przeliczenie
+  mogłoby dawać fałszywe alerty. Gdy ceny z Binance brak, aplikacja pokazuje „Brak aktualnej ceny”.
+- **Mało płynne pary (BTC/MXN, BTC/ARS):** potrafią nie mieć transakcji przez ponad godzinę
+  (26.11.2026 najdłuższa przerwa: MXN 171 min, ARS 76 min), a WebSocket nic wtedy nie wysyła.
+  W trybie na żywo, gdy z pary nie było wiadomości przez 5 minut, aplikacja pobiera jej ostatnią
+  cenę przez REST. Cena z pary starsza o ponad 15 minut od ceny w USD (np. gdy Binance REST jest
+  niedostępny) jest zastępowana przeliczeniem po kursie NBP, a w ARS – komunikatem o braku ceny.
+- **Wybór waluty:** przyciski USD, EUR, waluty kraju telefonu i ostatnio wybranej z listy, a pod
+  przyciskiem „Więcej” lista wszystkich walut z nazwą i źródłem ceny.
+- **Domyślna waluta** to waluta kraju ustawionego w telefonie (np. Polska → PLN, Niemcy → EUR),
+  a gdy jej nie ma w aplikacji – USD. Kraj pochodzi z ustawień telefonu, a nie z języka
+  wybranego w aplikacji, więc np. polski telefon z aplikacją po turecku nadal ma przycisk PLN.
+- **Przeliczanie progów:** przy zmianie waluty kwoty min i max zmieniają się proporcjonalnie do
+  aktualnych cen BTC w obu walutach, z tych samych źródeł co „Aktualna cena” (np. USD → PLN po
+  kursie NBP, USD → EUR według BTC/EUR ÷ BTC/USDT z Binance). Wynik jest zaokrąglany do pełnych
+  jednostek. Gdy brakuje ceny, kwoty zostają bez zmian i pojawia się komunikat.
 
 Pod ceną w karcie „Aktualna cena” widać, skąd pochodzi:
 
@@ -96,27 +172,28 @@ przeliczone po kursie NBP (2026-11-25): 1 USD = 3,6512 PLN
 
 ### Przeliczanie przez kurs NBP
 
-Cena w PLN (i w EUR tylko w zapasie) jest obliczana z ceny w USD po **średnim kursie NBP (tabela A)**:
+Ceny walut bez pary na Binance (i pozostałych w zapasie) są obliczane z ceny w USD po
+**średnim kursie NBP (tabela A)**, przez złotówki:
 
 ```
 cena_PLN = cena_USD × kurs_USD/PLN
-cena_EUR = cena_USD × kurs_USD/PLN ÷ kurs_EUR/PLN
+cena_X   = cena_USD × kurs_USD/PLN ÷ kurs_X/PLN     (np. X = GBP, CHF, CZK)
 ```
 
 - Źródło: darmowe API Narodowego Banku Polskiego, bez klucza:
   `https://api.nbp.pl/api/exchangerates/tables/A/?format=json`
-  (pole `rates[].mid` dla kodów `USD` i `EUR`, data tabeli w `effectiveDate`).
+  (pole `rates[].mid` – ile PLN kosztuje 1 jednostka waluty, data tabeli w `effectiveDate`).
 - NBP publikuje tabelę A **w dni robocze, ok. 12:00**. W weekendy i święta API zwraca
   ostatnią opublikowaną tabelę, więc używany jest kurs z ostatniego dnia roboczego.
 - Aplikacja pobiera kurs **najwyżej raz na godzinę** i zapamiętuje go. Gdy NBP jest chwilowo
   niedostępne, używa ostatniego zapamiętanego kursu.
-- Jeśli kursu nie ma wcale (pierwsze uruchomienie bez dostępu do NBP), cena w PLN/EUR nie jest
-  wyświetlana, a alerty dla PLN/EUR są wstrzymane do czasu pobrania kursu. Aplikacja nie
-  porównuje progów w PLN z ceną w USD.
-- Przy cenie przeliczonej widać użyty kurs i datę tabeli. Dla EUR jest to kurs krzyżowy
-  z tabeli NBP (USD/PLN ÷ EUR/PLN), np. `1 USD = 0,9123 EUR`.
-- Kliknięcie waluty (USD / EUR / PLN) od razu zmienia „Aktualną cenę”, jeszcze przed
-  zapisaniem. Progi alertów przechodzą na nową walutę dopiero po „Zapisz”.
+- Jeśli kursu nie ma wcale (pierwsze uruchomienie bez dostępu do NBP), przeliczona cena nie jest
+  wyświetlana, a alerty w tej walucie są wstrzymane do czasu pobrania kursu. Aplikacja nie
+  porównuje progów np. w PLN z ceną w USD.
+- Przy cenie przeliczonej widać użyty kurs i datę tabeli. Dla walut innych niż PLN jest to kurs
+  krzyżowy z tabeli NBP (USD/PLN ÷ X/PLN), np. `1 USD = 0,9123 EUR`.
+- Kliknięcie waluty od razu zmienia „Aktualną cenę”, jeszcze przed zapisaniem. Progi alertów
+  przechodzą na nową walutę dopiero po „Zapisz”.
 - Kurs średni NBP to kurs referencyjny, a nie kurs, po którym realnie wymienisz pieniądze.
   Cena w PLN jest więc przybliżeniem ceny rynkowej.
 
@@ -146,8 +223,9 @@ liczbę nowych połączeń do 300 na 5 minut z jednego IP.
 - Po otwarciu aplikacji pola min i max służą tylko do podglądu. Kursor i klawiatura
   pojawiają się po kliknięciu w pole i znikają po „Zapisz”, „Gotowe” na klawiaturze albo
   dotknięciu poza polem.
-- W polach z kwotą separatory tysięcy pojawiają się same w trakcie pisania: po polsku
-  `1 000 000` i `96 412,50`, po angielsku `1,000,000` i `96,412.50`. Zapisywana jest sama
+- W polach z kwotą separatory tysięcy pojawiają się same w trakcie pisania, w zapisie danego
+  języka (patrz [Zapis liczb](#zapis-liczb)): po polsku `1 000 000` i `96 412,50`, po niemiecku
+  `1.000.000` i `96.412,50`, po angielsku `1,000,000` i `96,412.50`. Zapisywana jest sama
   liczba, a wklejona kwota z innymi separatorami (np. `96,412.50`) też zostanie rozpoznana.
 
 ## Wygląd
@@ -158,12 +236,41 @@ Dzięki temu okno już przy otwieraniu ma właściwe tło, bez białego błysku.
 
 ## Języki
 
-- Polski (`res/values-pl/strings.xml`) i angielski (`res/values/strings.xml`, domyślny).
+- 12 języków, na liście alfabetycznie według nazwy w danym języku (najpierw alfabet łaciński,
+  potem cyrylica, japoński i chiński): Čeština, Deutsch, English, Español, Français, Italiano,
+  Polski, Português (Brasil), Türkçe, Українська, 日本語, 中文（简体）.
+  Teksty są w `res/values-<język>/strings.xml`, angielski (`res/values`) jest domyślny.
+- Tłumaczenia poza polskim i angielskim nie zostały sprawdzone przez osoby, dla których to
+  język ojczysty – warto to zrobić przed publikacją.
 - Język wybiera się w pierwszym kroku kreatora, a później w ustawieniu „Język” na ekranie
-  głównym: Polski, English albo Systemowy. Systemowy oznacza język telefonu, jeśli to polski
-  lub angielski, a w przeciwnym razie angielski.
+  głównym. „Systemowy” oznacza język telefonu, jeśli aplikacja go ma, a w przeciwnym razie
+  angielski. W nawiasie widać język telefonu, np. „Systemowy (Polski)”, także gdy w aplikacji
+  wybrany jest inny język.
 - Android 13+: wybór działa przez systemowy mechanizm języka aplikacji. Ten sam wybór jest w
-  Ustawieniach → Aplikacje → BTC Alert → Język.
+  Ustawieniach → Aplikacje → BTC Alert → Język. `Resources.getSystem()` i `Locale.getDefault()`
+  pokazują wtedy w aplikacji już jej język, dlatego język i kraj telefonu aplikacja czyta
+  z `LocaleManager.getSystemLocales()` (`AppLanguage.systemLocales`).
+
+### Zapis liczb
+
+Separatory są takie, jak w danym języku w Androidzie (dane CLDR), w „Aktualnej cenie”,
+powiadomieniach, alertach i polach min i max:
+
+| Język | Zapis |
+|---|---|
+| Polski, Čeština, Français, Українська | `1 234 567,89` (po francusku węższa spacja) |
+| Deutsch, Español, Italiano, Português (Brasil), Türkçe | `1.234.567,89` |
+| English, 日本語, 中文（简体） | `1,234,567.89` |
+
+- „Systemowy”: zapis według języka i regionu telefonu.
+- Język wybrany z listy dostaje region telefonu, jeśli w ustawieniach telefonu jest ten sam język,
+  np. Español w Meksyku: `1,234,567.89` zamiast hiszpańskiego `1.234.567,89`, a Italiano
+  w Szwajcarii: `1’234’567.89`. W przeciwnym razie obowiązuje wzorcowy zapis języka, np. English
+  na polskim telefonie: `1,234,567.89`.
+- JPY zawsze bez części dziesiętnej.
+- W polach min i max separator tysięcy wpisany ręcznie jest pomijany, bo aplikacja dokłada go
+  sama (po niemiecku i włosku kropka, po angielsku przecinek). Po polsku, czesku, francusku
+  i ukraińsku część dziesiętną można oddzielić przecinkiem albo kropką.
 
 ## Kreator uprawnień (pierwsze uruchomienie)
 
@@ -190,7 +297,9 @@ nie może sprawdzić, czy ustawienie jest włączone, dlatego użytkownik zaznac
 
 ### Gotowy plik APK
 
-`BTC-Alert-debug.apk` w tym folderze to zbudowana wersja testowa (debug):
+`BTC-Alert-v1.1.3-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
+w nazwie pliku. Obok jest `BTC-Alert-v1.1.3-release-test.apk` – ta sama wersja jako release
+(opis niżej, w części „Wersja release”). Instalacja:
 1. Skopiuj plik na telefon, np. przez kabel USB, Google Drive albo e-mail do siebie.
 2. Otwórz go na telefonie i zezwól na instalację z tego źródła („Instaluj nieznane aplikacje”).
 3. Przy pierwszym uruchomieniu przejdź przez kreator uprawnień.
@@ -199,45 +308,77 @@ Wersja debug jest podpisana kluczem testowym z `%USERPROFILE%\.android\debug.key
 Kolejne wersje zbudowane na tym komputerze (także w Android Studio) zainstalują się jako
 aktualizacja. Wersja zbudowana na innym komputerze wymaga najpierw odinstalowania poprzedniej.
 
+### Narzędzia na tym komputerze
+
+| Narzędzie | Folder |
+|---|---|
+| JDK 17 (Eclipse Temurin 17.0.21.1) | `%USERPROFILE%\.jdks\jdk-17.0.21.1+2` |
+| Android SDK (platforma `android-35`, build-tools 34.0.0) | `%LOCALAPPDATA%\Android\Sdk` (wpisany w `local.properties`) |
+| Gradle 8.11.1 i pobrane biblioteki | `%USERPROFILE%\.gradle` |
+
+To domyślne miejsca Android Studio. Narzędzi nie warto trzymać w folderze `Temp`: Windows
+okresowo usuwa stamtąd starsze pliki (26.11.2026 usunął w ten sposób część JDK).
+
 ### Android Studio
 
-1. Zainstaluj [Android Studio](https://developer.android.com/studio).
-2. File → Open → wskaż ten folder. Android Studio pobierze Gradle i zależności.
+1. File → Open → wskaż ten folder.
+2. JDK wbudowany w Android Studio (wersja 25) nie działa z Gradle 8.11.1 (najwyżej Java 23),
+   więc wybierz JDK 17: Settings → Build, Execution, Deployment → Build Tools → Gradle →
+   Gradle JDK → `jdk-17.0.21.1+2`.
 3. Podłącz telefon z włączonym debugowaniem USB i kliknij ▶ Run.
    Plik APK: Build → Build App Bundle(s) / APK(s) → Build APK(s).
 
 ### Wiersz poleceń
 
-Potrzebne są JDK 17 i Android SDK (platforma `android-35`). Ścieżki ustawiasz w zmiennych
-`JAVA_HOME` i `ANDROID_HOME` albo w pliku `local.properties` (`sdk.dir=...`).
-
 ```powershell
+$env:JAVA_HOME = "$env:USERPROFILE\.jdks\jdk-17.0.21.1+2"
 .\gradlew.bat assembleDebug
 ```
 
 APK trafi do `app\build\outputs\apk\debug\app-debug.apk`. Kontrola jakości: `.\gradlew.bat lintDebug`,
-testy (pola z kwotą, wybór ceny i przeliczanie NBP): `.\gradlew.bat testDebugUnitTest`.
+testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP): `.\gradlew.bat testDebugUnitTest`.
+
+### Wersja release
+
+```powershell
+.\gradlew.bat assembleRelease -PtestRelease
+```
+
+- R8 usuwa nieużywany kod bibliotek i skraca nazwy, a potem znikają nieużywane zasoby
+  (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.3: **1,36 MB** zamiast 9,85 MB wersji
+  debug. Kod zmniejszył się z 13 820 do 2 635 klas (z 24,0 do 2,0 MB).
+- `-PtestRelease` podpisuje APK kluczem debug z tego komputera, żeby dało się go zainstalować
+  do testów, także jako aktualizację wersji debug. Bez tej opcji APK nie jest podpisany (tak
+  buduje go F-Droid, który podpisuje go sam). Do publikacji potrzebny jest własny klucz wydań.
+- APK trafi do `app\build\outputs\apk\release\app-release.apk`. Wersja release nie pozwala
+  na debugowanie.
+- Reguły R8 są w `app\proguard-rules.pro`. Gdyby w wersji release coś przestało działać,
+  trzeba dopisać tam regułę `-keep`.
+- Plik `app\build\outputs\mapping\release\mapping.txt` pozwala odczytać nazwy klas i metod
+  z błędów zgłoszonych z wersji release. Przy publikowanych wersjach warto go zachować.
 
 ## Struktura
 
 | Plik | Rola |
 |---|---|
 | `MainActivity.kt` | Aktywność: język, kreator albo ekran główny |
-| `MainScreen.kt` | Ekran główny, wybór częstotliwości i języka |
+| `MainScreen.kt` | Ekran główny: waluta, progi min i max, częstotliwość, wygląd, język |
 | `OnboardingScreen.kt` | Kreator uprawnień |
 | `LanguagePicker.kt` | Lista wyboru języka (kreator i ekran główny) |
 | `AmountInput.kt` | Pola z kwotą: separatory tysięcy w trakcie pisania |
 | `MonitorController.kt` | Włączanie / wyłączanie / przełączanie trybów |
 | `PriceMonitorService.kt` | Usługa trybu na żywo (WebSocket + zapas REST + zmiany sieci) |
+| `StatusService.kt` | Usługa trybów okresowych, która tylko trzyma stałe powiadomienie |
 | `BinanceLiveFeed.kt` | Połączenie WebSocket i logika ponownego łączenia |
 | `AlarmScheduler.kt`, `AlarmReceiver.kt` | Alarmy: okresowe sprawdzenia, strażnik, odświeżenie |
-| `PriceSources.kt` | Zapytania REST (Binance BTC/USDT i BTC/EUR, CoinGecko), źródła ceny |
-| `NbpRates.kt` | Kurs NBP i przeliczanie USD → PLN (oraz EUR w zapasie) |
+| `Currencies.kt` | Lista 14 walut: kolejność, para na Binance, zapas NBP, waluta kraju |
+| `PriceSources.kt` | Zapytania REST (Binance, CoinGecko), źródła ceny |
+| `NbpRates.kt` | Kursy NBP i przeliczanie USD → PLN i inne waluty |
 | `PriceProcessor.kt` | Przeliczenie, zapis stanu, sprawdzanie progów alertów |
 | `PriceState.kt` | Stan pokazywany na ekranie i w powiadomieniu |
 | `Notifications.kt` | Kanały, stałe powiadomienie i alerty |
 | `PermissionHelper.kt` | Uprawnienia, rozpoznawanie marki telefonu i otwieranie ustawień |
-| `AppLanguage.kt` | Wybór języka aplikacji |
+| `AppLanguage.kt` | Wybór języka aplikacji, język i kraj ustawione w telefonie |
 | `Theme.kt` | Tryb jasny / ciemny i kolory |
 | `Prefs.kt` | Zapis ustawień |
 | `BootReceiver.kt` | Wznowienie po restarcie telefonu / aktualizacji aplikacji |

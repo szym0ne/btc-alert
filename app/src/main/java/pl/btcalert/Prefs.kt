@@ -2,12 +2,12 @@ package pl.btcalert
 
 import android.content.Context
 import android.content.SharedPreferences
-import java.util.Locale
+import org.json.JSONObject
 
 /** Ustawienia i ostatni stan aplikacji zapisywane w SharedPreferences. */
 class Prefs(context: Context) {
-    private val sp: SharedPreferences =
-        context.applicationContext.getSharedPreferences("btc_alert", Context.MODE_PRIVATE)
+    private val appContext: Context = context.applicationContext
+    private val sp: SharedPreferences = appContext.getSharedPreferences("btc_alert", Context.MODE_PRIVATE)
 
     // --- Progi alertów ---
 
@@ -19,11 +19,15 @@ class Prefs(context: Context) {
         get() = getDouble(KEY_MAX)
         set(v) = putDouble(KEY_MAX, v)
 
-    /** Kod waluty: usd, eur, pln. Domyślnie PLN dla telefonów po polsku. */
+    /** Kod waluty (usd, eur, pln…). Domyślnie waluta kraju ustawionego w telefonie. */
     var currency: String
-        get() = sp.getString(KEY_CURRENCY, null)
-            ?: if (Locale.getDefault().language == "pl") "pln" else "usd"
+        get() = sp.getString(KEY_CURRENCY, null)?.takeIf { Currencies.of(it) != null } ?: Currencies.local(appContext)
         set(v) = sp.edit().putString(KEY_CURRENCY, v).apply()
+
+    /** Ostatnio wybrana z listy „Więcej” waluta – dostaje własny przycisk. */
+    var recentCurrency: String?
+        get() = sp.getString(KEY_RECENT_CURRENCY, null)?.takeIf { Currencies.of(it) != null }
+        set(v) = sp.edit().putString(KEY_RECENT_CURRENCY, v).apply()
 
     var checkInterval: CheckInterval
         get() = CheckInterval.fromMinutes(sp.getInt(KEY_INTERVAL, CheckInterval.LIVE.minutes))
@@ -58,7 +62,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_AUTOSTART, false)
         set(v) = sp.edit().putBoolean(KEY_AUTOSTART, v).apply()
 
-    /** "system", "pl" albo "en". */
+    /** "system" albo znacznik języka z [AppLanguage.tags], np. "pl", "pt-BR". */
     var language: String
         get() = sp.getString(KEY_LANGUAGE, AppLanguage.SYSTEM) ?: AppLanguage.SYSTEM
         set(v) = sp.edit().putString(KEY_LANGUAGE, v).apply()
@@ -70,24 +74,45 @@ class Prefs(context: Context) {
     val lastUpdatedAt: Long get() = sp.getLong(KEY_LAST_AT, 0L)
     val lastSource: PriceSource? get() = PriceSource.fromStored(sp.getString(KEY_LAST_SOURCE, null))
 
-    /** Ostatnia cena z pary BTC/EUR. */
-    val lastPriceEur: Double? get() = getDouble(KEY_LAST_EUR)
-    val lastEurUpdatedAt: Long get() = sp.getLong(KEY_LAST_EUR_AT, 0L)
-    val lastEurSource: PriceSource? get() = PriceSource.fromStored(sp.getString(KEY_LAST_EUR_SOURCE, null))
+    /** Ostatnie ceny z par giełdowych (BTC/EUR, BTC/JPY…). */
+    val lastDirect: Map<String, DirectPrice>
+        get() {
+            sp.getString(KEY_LAST_DIRECT, null)?.let { json ->
+                return runCatching {
+                    val all = JSONObject(json)
+                    buildMap {
+                        all.keys().forEach { code ->
+                            val item = all.getJSONObject(code)
+                            val source = PriceSource.fromStored(item.optString("source")) ?: return@forEach
+                            put(code, DirectPrice(item.getDouble("value"), item.getLong("at"), source))
+                        }
+                    }
+                }.getOrDefault(emptyMap())
+            }
+            // Zapis z wersji 1.0 – była tylko para BTC/EUR.
+            val eur = getDouble(KEY_LAST_EUR) ?: return emptyMap()
+            val source = PriceSource.fromStored(sp.getString(KEY_LAST_EUR_SOURCE, null)) ?: return emptyMap()
+            return mapOf("eur" to DirectPrice(eur, sp.getLong(KEY_LAST_EUR_AT, 0L), source))
+        }
 
     /** Ostatnia cena w zapisanej walucie. */
     val lastPrice: Double? get() = getDouble(KEY_LAST_PRICE)
     val lastPriceCurrency: String? get() = sp.getString(KEY_LAST_CURRENCY, null)
 
     fun saveLastState(s: PriceState.Snapshot) {
+        val direct = JSONObject()
+        s.direct.forEach { (code, d) ->
+            direct.put(code, JSONObject().put("value", d.value).put("at", d.at).put("source", d.source.name))
+        }
         // putString(klucz, null) usuwa wartość.
         sp.edit()
             .putString(KEY_LAST_USD, s.priceUsd?.toString())
             .putLong(KEY_LAST_AT, s.updatedAt ?: 0L)
             .putString(KEY_LAST_SOURCE, s.source?.name)
-            .putString(KEY_LAST_EUR, s.priceEur?.toString())
-            .putLong(KEY_LAST_EUR_AT, s.eurUpdatedAt ?: 0L)
-            .putString(KEY_LAST_EUR_SOURCE, s.eurSource?.name)
+            .putString(KEY_LAST_DIRECT, direct.toString())
+            .remove(KEY_LAST_EUR)
+            .remove(KEY_LAST_EUR_AT)
+            .remove(KEY_LAST_EUR_SOURCE)
             .putString(KEY_LAST_PRICE, s.price?.toString())
             .putString(KEY_LAST_CURRENCY, s.currency)
             .apply()
@@ -114,20 +139,34 @@ class Prefs(context: Context) {
 
     var fxRates: NbpRates.Rates?
         get() {
+            sp.getString(KEY_FX_JSON, null)?.let { json ->
+                return runCatching {
+                    val all = JSONObject(json)
+                    val mids = all.getJSONObject("mids")
+                    NbpRates.Rates(
+                        mids = buildMap { mids.keys().forEach { code -> put(code, mids.getDouble(code)) } },
+                        date = all.getString("date"),
+                        fetchedAt = all.getLong("fetchedAt"),
+                    )
+                }.getOrNull()
+            }
+            // Zapis z wersji 1.0 – tylko USD i EUR. fetchedAt = 0, więc przy okazji pobierze się pełna tabela.
             val usd = getDouble(KEY_FX_USD) ?: return null
             val eur = getDouble(KEY_FX_EUR) ?: return null
             val date = sp.getString(KEY_FX_DATE, null) ?: return null
-            return NbpRates.Rates(usd, eur, date, sp.getLong(KEY_FX_AT, 0L))
+            return NbpRates.Rates(mapOf("USD" to usd, "EUR" to eur), date, 0L)
         }
         set(v) {
-            val e = sp.edit()
+            val e = sp.edit().remove(KEY_FX_USD).remove(KEY_FX_EUR).remove(KEY_FX_DATE).remove(KEY_FX_AT)
             if (v == null) {
-                e.remove(KEY_FX_USD).remove(KEY_FX_EUR).remove(KEY_FX_DATE).remove(KEY_FX_AT)
+                e.remove(KEY_FX_JSON)
             } else {
-                e.putString(KEY_FX_USD, v.usdPln.toString())
-                    .putString(KEY_FX_EUR, v.eurPln.toString())
-                    .putString(KEY_FX_DATE, v.date)
-                    .putLong(KEY_FX_AT, v.fetchedAt)
+                val mids = JSONObject()
+                v.mids.forEach { (code, mid) -> mids.put(code, mid) }
+                e.putString(
+                    KEY_FX_JSON,
+                    JSONObject().put("mids", mids).put("date", v.date).put("fetchedAt", v.fetchedAt).toString(),
+                )
             }
             e.apply()
         }
@@ -150,6 +189,9 @@ class Prefs(context: Context) {
         private const val KEY_NOTIF_ASKED = "notif_asked"
         private const val KEY_AUTOSTART = "autostart_confirmed"
         private const val KEY_LANGUAGE = "language"
+        private const val KEY_RECENT_CURRENCY = "recent_currency"
+        private const val KEY_LAST_DIRECT = "last_direct_prices"
+        private const val KEY_FX_JSON = "fx_rates_json"
         private const val KEY_THEME = "theme_mode"
         private const val KEY_STATUS_NOTIFICATION = "status_notification"
         private const val KEY_LAST_EUR = "last_price_eur"

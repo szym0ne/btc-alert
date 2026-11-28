@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- English (default). Polish translation: values-pl/strings.xml -->
+<!-- English (default). Translations: values-pl, values-cs, values-de, values-es, values-fr, values-it, values-pt, values-tr, values-uk, values-ja, values-zh -->
 <resources>
     <string name="app_name" translatable="false">BTC Alert</string>
-    <string name="language_pl" translatable="false">Polski</string>
+    <!-- Language names are always shown in their own language -->
+    <string name="language_cs" translatable="false">Čeština</string>
+    <string name="language_de" translatable="false">Deutsch</string>
     <string name="language_en" translatable="false">English</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="language_fr" translatable="false">Français</string>
+    <string name="language_it" translatable="false">Italiano</string>
+    <string name="language_pl" translatable="false">Polski</string>
+    <string name="language_pt" translatable="false">Português (Brasil)</string>
+    <string name="language_tr" translatable="false">Türkçe</string>
+    <string name="language_uk" translatable="false">Українська</string>
+    <string name="language_ja" translatable="false">日本語</string>
+    <string name="language_zh" translatable="false">中文（简体）</string>
+    <string name="currency_source_binance" translatable="false">Binance %1$s</string>
 
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
@@ -14,13 +26,14 @@
     <string name="main_next_check">Next check around %1$s</string>
     <string name="main_source_converted">Based on %1$s from %2$s · %3$s</string>
     <string name="main_fx_converted">converted at the NBP rate (%1$s): 1 USD = %2$s %3$s</string>
-    <string name="main_fx_loading">Fetching the NBP exchange rate…</string>
+    <string name="main_fx_loading">Fetching the price…</string>
     <string name="main_refresh">Refresh now</string>
     <string name="main_currency">Currency</string>
+    <string name="main_currency_more">More</string>
     <string name="main_min_label">Alert when the price drops to (min)</string>
     <string name="main_max_label">Alert when the price rises to (max)</string>
-    <string name="main_min_placeholder">e.g. 90,000</string>
-    <string name="main_max_placeholder">e.g. 100,000</string>
+    <string name="main_amount_placeholder">e.g. %1$s</string>
+    <string name="main_thresholds_converting">Converting the thresholds…</string>
     <string name="main_save_start">Save and start monitoring</string>
     <string name="main_save_changes">Save changes</string>
     <string name="main_stop">Stop monitoring</string>
@@ -41,6 +54,7 @@
     <string name="main_status_notif_open">Notification settings</string>
     <string name="range_min">min %1$s</string>
     <string name="range_max">max %1$s</string>
+    <string name="currency_source_nbp">NBP exchange rate</string>
 
     <!-- Check frequency -->
     <string name="interval_title">Price checks</string>
@@ -56,6 +70,10 @@
     <string name="interval_4h">Every 4 hours</string>
     <string name="interval_8h">Every 8 hours</string>
     <string name="interval_24h">Once a day</string>
+    <string name="interval_3d">Every 3 days</string>
+    <string name="interval_1w">Every week</string>
+    <string name="interval_2w">Every 2 weeks</string>
+    <string name="interval_1mo">Every month</string>
     <string name="interval_desc_live">The app keeps a permanent connection to Binance and gets the price as it changes. If the connection drops (network switch, no signal, Binance\'s 24-hour limit), it reconnects automatically and checks the price over REST in the meantime.</string>
     <string name="interval_desc_polling">The app wakes up at the chosen interval, checks the price with a single request (REST) and goes back to sleep. Uses less battery, but an alert can be delayed by up to the chosen interval.</string>
     <string name="interval_desc_no_exact">The “Alarms &amp; reminders” permission is off, so Android may delay the checks. You can turn it on in the permission guide.</string>
@@ -76,6 +94,8 @@
     <string name="error_min_ge_max">The minimum must be lower than the maximum</string>
     <string name="error_fetch">Couldn\'t fetch the price: %1$s</string>
     <string name="error_no_fx">No NBP exchange rate – can\'t convert the price to %1$s</string>
+    <string name="error_no_price">No current price in %1$s</string>
+    <string name="error_convert_thresholds">Couldn\'t convert the thresholds – no current price. Check the amounts.</string>
     <string name="toast_saved">Saved</string>
     <string name="toast_notifications_denied">Without notification permission, alerts won\'t be visible</string>
 
@@ -96,8 +116,8 @@
     <string name="alert_text">Price: %1$s (threshold: %2$s)</string>
 
     <!-- Permission guide -->
-    <string name="wizard_language_title" translatable="false">Język · Language</string>
-    <string name="wizard_language_text" translatable="false">Wybierz język aplikacji.\nChoose the app language.</string>
+    <string name="wizard_language_title">Language</string>
+    <string name="wizard_language_text">Choose the app language.</string>
     <string name="wizard_step">Step %1$d of %2$d</string>
     <string name="wizard_start">Get started</string>
     <string name="wizard_next">Next</string>

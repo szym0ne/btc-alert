@@ -10,13 +10,14 @@
     <string name="main_next_check">Następne sprawdzenie ok. %1$s</string>
     <string name="main_source_converted">Na podstawie %1$s z %2$s · %3$s</string>
     <string name="main_fx_converted">przeliczone po kursie NBP (%1$s): 1 USD = %2$s %3$s</string>
-    <string name="main_fx_loading">Pobieranie kursu NBP…</string>
+    <string name="main_fx_loading">Pobieranie ceny…</string>
     <string name="main_refresh">Odśwież teraz</string>
     <string name="main_currency">Waluta</string>
+    <string name="main_currency_more">Więcej</string>
     <string name="main_min_label">Alert przy spadku do (min)</string>
     <string name="main_max_label">Alert przy wzroście do (max)</string>
-    <string name="main_min_placeholder">np. 350 000</string>
-    <string name="main_max_placeholder">np. 400 000</string>
+    <string name="main_amount_placeholder">np. %1$s</string>
+    <string name="main_thresholds_converting">Przeliczanie progów…</string>
     <string name="main_save_start">Zapisz i uruchom monitoring</string>
     <string name="main_save_changes">Zapisz zmiany</string>
     <string name="main_stop">Zatrzymaj monitoring</string>
@@ -37,6 +38,7 @@
     <string name="main_status_notif_open">Ustawienia powiadomienia</string>
     <string name="range_min">min %1$s</string>
     <string name="range_max">max %1$s</string>
+    <string name="currency_source_nbp">kurs NBP</string>
 
     <!-- Częstotliwość sprawdzania -->
     <string name="interval_title">Sprawdzanie ceny</string>
@@ -52,6 +54,10 @@
     <string name="interval_4h">Co 4 godziny</string>
     <string name="interval_8h">Co 8 godzin</string>
     <string name="interval_24h">Raz na dobę</string>
+    <string name="interval_3d">Co 3 dni</string>
+    <string name="interval_1w">Co tydzień</string>
+    <string name="interval_2w">Co 2 tygodnie</string>
+    <string name="interval_1mo">Co miesiąc</string>
     <string name="interval_desc_live">Aplikacja utrzymuje stałe połączenie z Binance i dostaje cenę na bieżąco. Gdy połączenie zostanie zerwane (zmiana sieci, brak zasięgu, 24-godzinny limit Binance), łączy się ponownie automatycznie, a w międzyczasie sprawdza cenę przez REST.</string>
     <string name="interval_desc_polling">Aplikacja budzi się w wybranych odstępach, sprawdza cenę jednym zapytaniem (REST) i znowu usypia. Mniejsze zużycie baterii, ale alert może przyjść z opóźnieniem do wybranego czasu.</string>
     <string name="interval_desc_no_exact">Uprawnienie „Alarmy i przypomnienia” jest wyłączone, więc Android może opóźniać sprawdzenia. Możesz je włączyć w kreatorze uprawnień.</string>
@@ -72,6 +78,8 @@
     <string name="error_min_ge_max">Minimum musi być mniejsze od maksimum</string>
     <string name="error_fetch">Błąd pobierania ceny: %1$s</string>
     <string name="error_no_fx">Brak kursu NBP – nie można przeliczyć ceny na %1$s</string>
+    <string name="error_no_price">Brak aktualnej ceny w %1$s</string>
+    <string name="error_convert_thresholds">Nie udało się przeliczyć progów – brak aktualnej ceny. Sprawdź kwoty.</string>
     <string name="toast_saved">Zapisano</string>
     <string name="toast_notifications_denied">Bez zgody na powiadomienia alerty nie będą widoczne</string>
 
@@ -92,6 +100,8 @@
     <string name="alert_text">Cena: %1$s (próg: %2$s)</string>
 
     <!-- Kreator uprawnień -->
+    <string name="wizard_language_title">Język · Language</string>
+    <string name="wizard_language_text">Wybierz język aplikacji.\nChoose the app language.</string>
     <string name="wizard_step">Krok %1$d z %2$d</string>
     <string name="wizard_start">Zaczynamy</string>
     <string name="wizard_next">Dalej</string>

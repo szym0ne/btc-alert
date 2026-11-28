@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 中文（简体） -->
+<resources>
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+
+    <string name="main_current_price">当前价格</string>
+    <string name="main_source">来源：%1$s · %2$s</string>
+    <string name="main_next_check">下次检查约在 %1$s</string>
+    <string name="main_source_converted">基于 %2$s 的 %1$s · %3$s</string>
+    <string name="main_fx_converted">按 NBP 汇率（%1$s）换算：1 USD = %2$s %3$s</string>
+    <string name="main_fx_loading">正在获取价格…</string>
+    <string name="main_refresh">立即刷新</string>
+    <string name="main_currency">货币</string>
+    <string name="main_currency_more">更多</string>
+    <string name="main_min_label">价格跌至此值时提醒（最低）</string>
+    <string name="main_max_label">价格涨至此值时提醒（最高）</string>
+    <string name="main_amount_placeholder">例如 %1$s</string>
+    <string name="main_thresholds_converting">正在换算阈值…</string>
+    <string name="main_save_start">保存并开始监控</string>
+    <string name="main_save_changes">保存更改</string>
+    <string name="main_stop">停止监控</string>
+    <string name="main_active_alerts">已启用的提醒：%1$s</string>
+    <string name="main_language">语言</string>
+    <string name="main_wizard">权限向导</string>
+    <string name="main_missing_title">⚠️ 缺少权限 – 可能收不到提醒</string>
+    <string name="main_fix">修复</string>
+    <string name="language_system_with">系统默认（%1$s）</string>
+    <string name="main_theme">外观</string>
+    <string name="theme_system">系统默认</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="main_status_notif">常驻通知</string>
+    <string name="main_status_notif_on">监控开启时显示</string>
+    <string name="main_status_notif_off">关闭</string>
+    <string name="main_status_notif_live_note">在实时模式下，Android 要求显示此通知，应用无法自行隐藏。将其划掉后不会再次出现；你可以在 Android 的通知设置中将其最小化。</string>
+    <string name="main_status_notif_open">通知设置</string>
+    <string name="range_min">最低 %1$s</string>
+    <string name="range_max">最高 %1$s</string>
+    <string name="currency_source_nbp">NBP 汇率</string>
+
+    <string name="interval_title">价格检查</string>
+    <string name="interval_live">实时（WebSocket）</string>
+    <string name="interval_live_sub">约每秒更新价格 · 提醒最快 · 耗电较多</string>
+    <string name="interval_group_periodic">定期</string>
+    <string name="interval_1m">每分钟</string>
+    <string name="interval_5m">每 5 分钟</string>
+    <string name="interval_10m">每 10 分钟</string>
+    <string name="interval_30m">每 30 分钟</string>
+    <string name="interval_1h">每小时</string>
+    <string name="interval_2h">每 2 小时</string>
+    <string name="interval_4h">每 4 小时</string>
+    <string name="interval_8h">每 8 小时</string>
+    <string name="interval_24h">每天一次</string>
+    <string name="interval_3d">每 3 天</string>
+    <string name="interval_1w">每周</string>
+    <string name="interval_2w">每 2 周</string>
+    <string name="interval_1mo">每月</string>
+    <string name="interval_desc_live">应用与 Binance 保持常连接，实时接收价格。如果连接中断（切换网络、没有信号、Binance 的 24 小时限制），会自动重新连接，并在此期间通过 REST 检查价格。</string>
+    <string name="interval_desc_polling">应用按所选间隔唤醒，通过一次请求（REST）检查价格后再次休眠。耗电更少，但提醒最多可能延迟一个所选间隔。</string>
+    <string name="interval_desc_no_exact">“闹钟和提醒”权限已关闭，因此 Android 可能会推迟检查。你可以在权限向导中开启。</string>
+
+    <string name="status_stopped">监控已关闭</string>
+    <string name="status_connecting">正在连接 Binance…</string>
+    <string name="status_live">实时（WebSocket）</string>
+    <string name="status_reconnecting">正在重新连接…</string>
+    <string name="status_reconnecting_attempt">正在重新连接…（第 %1$d 次）</string>
+    <string name="status_no_network">无网络 – 将自动重新连接</string>
+    <string name="status_polling">定期 – %1$s</string>
+
+    <string name="error_invalid_min">最低值无效</string>
+    <string name="error_invalid_max">最高值无效</string>
+    <string name="error_no_threshold">请至少输入一个阈值</string>
+    <string name="error_min_ge_max">最低值必须小于最高值</string>
+    <string name="error_fetch">无法获取价格：%1$s</string>
+    <string name="error_no_fx">没有 NBP 汇率 – 无法将价格换算为 %1$s</string>
+    <string name="error_no_price">没有 %1$s 的当前价格</string>
+    <string name="error_convert_thresholds">无法换算阈值 – 没有当前价格。请检查金额。</string>
+    <string name="toast_saved">已保存</string>
+    <string name="toast_notifications_denied">没有通知权限，将无法看到提醒</string>
+
+    <string name="channel_monitor_name">价格监控</string>
+    <string name="channel_monitor_desc">监控开启时的静音常驻通知</string>
+    <string name="channel_alert_name">价格提醒</string>
+    <string name="channel_alert_desc">当 BTC 价格达到你设置的最低值或最高值时提醒</string>
+    <string name="notif_ongoing_title">BTC Alert 已启用</string>
+    <string name="notif_price_line">BTC：%1$s · %2$s</string>
+    <string name="notif_mode_live">实时（约每秒）</string>
+    <string name="notif_last_check">上次检查 %1$s</string>
+    <string name="notif_next_check">下次约 %1$s</string>
+    <string name="notif_fetching">正在获取价格…</string>
+    <string name="action_stop">停止</string>
+    <string name="alert_low_title">📉 BTC 已跌至你的最低值！</string>
+    <string name="alert_high_title">📈 BTC 已达到你的最高值！</string>
+    <string name="alert_text">价格：%1$s（阈值：%2$s）</string>
+
+    <string name="wizard_language_title">语言 · Language</string>
+    <string name="wizard_language_text">请选择应用语言。\nChoose the app language.</string>
+    <string name="wizard_step">第 %1$d 步，共 %2$d 步</string>
+    <string name="wizard_start">开始</string>
+    <string name="wizard_next">下一步</string>
+    <string name="wizard_skip">跳过</string>
+    <string name="wizard_back">← 返回</string>
+    <string name="wizard_finish">进入应用</string>
+    <string name="status_granted">✓ 已开启</string>
+    <string name="status_not_granted">✗ 尚未开启</string>
+
+    <string name="perm_notifications">通知</string>
+    <string name="perm_battery">后台使用不受限制</string>
+    <string name="perm_exact_alarms">闹钟和提醒</string>
+
+    <string name="wizard_welcome_title">欢迎使用 BTC Alert</string>
+    <string name="wizard_welcome_text">BTC Alert 会跟踪比特币价格，在价格跌至你设置的最低值或涨至最高值时提醒你。\n\n要在屏幕关闭时也能收到提醒，需要进行几项设置。本向导会一步步引导你完成。</string>
+
+    <string name="wizard_notif_title">通知</string>
+    <string name="wizard_notif_text">没有此权限，应用将无法显示价格提醒和监控状态。</string>
+    <string name="wizard_notif_button">允许通知</string>
+
+    <string name="wizard_battery_title">后台使用不受限制</string>
+    <string name="wizard_battery_text">为了省电，Android 会让后台应用休眠。这样价格就不会再被检查，提醒可能会延迟甚至收不到。\n\n在弹出的对话框中选择“允许”。</string>
+    <string name="wizard_battery_button">允许后台运行</string>
+    <string name="wizard_battery_xiaomi">在小米手机上，还请在应用设置中将“省电策略”设为“无限制”。</string>
+    <string name="wizard_battery_xiaomi_button">打开小米电池设置</string>
+
+    <string name="wizard_exact_title">闹钟和提醒</string>
+    <string name="wizard_exact_text">当你选择定期检查价格（例如每分钟）时，此权限可让应用准时唤醒。没有此权限，Android 可能会推迟检查。\n\n请打开“BTC Alert”旁边的开关。</string>
+    <string name="wizard_exact_button">允许精确闹钟</string>
+
+    <string name="wizard_guide_open">打开设置</string>
+    <string name="wizard_guide_link">分步指南（dontkillmyapp.com）</string>
+    <string name="wizard_guide_hint">选项名称因系统版本而异。如果打开的是其他页面，请参考分步指南。</string>
+    <string name="wizard_guide_confirm">完成 – 该设置已开启</string>
+
+    <string name="guide_xiaomi_title">自启动</string>
+    <string name="guide_xiaomi_text">小米手机会阻止未开启“自启动”的应用在后台启动。不开启的话，手机重启后监控不会恢复，还可能被系统停止。\n\n在列表中找到“BTC Alert”并打开开关。</string>
+    <string name="guide_huawei_title">应用启动管理</string>
+    <string name="guide_huawei_text">华为和荣耀手机会自行决定哪些应用可以在后台运行，并经常关闭长时间运行的应用。\n\n在列表中找到“BTC Alert”，关闭“自动管理”，然后打开所有开关：允许自启动、允许关联启动和允许后台活动。</string>
+    <string name="guide_oppo_title">自启动</string>
+    <string name="guide_oppo_text">OPPO、realme 和一加手机会阻止未获准自启动的应用在后台启动。\n\n在列表中找到“BTC Alert”并开启自启动。如果应用的电池设置中有“允许后台活动”，也请开启。</string>
+    <string name="guide_vivo_title">后台自启动</string>
+    <string name="guide_vivo_text">vivo 手机会关闭未获准自启动的后台应用。\n\n在列表中找到“BTC Alert”并开启自启动。还请在电池设置中允许后台高耗电。</string>
+    <string name="guide_samsung_title">永不休眠的应用</string>
+    <string name="guide_samsung_text">三星手机会让一段时间未使用的应用进入休眠，这时提醒就会失效。\n\n在电池设置中打开“后台使用限制”→“永不休眠的应用”，并添加“BTC Alert”。</string>
+
+    <string name="wizard_done_title_ok">一切就绪</string>
+    <string name="wizard_done_title_partial">快完成了</string>
+    <string name="wizard_done_partial_text">部分设置未开启，因此提醒可能不可靠。你可以随时从主屏幕返回本向导。</string>
+</resources>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Türkçe. Typos: „adım adım”, „sık sık” to poprawne tureckie podwojenia, nie literówki. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="Typos">
+    <string name="ok">Tamam</string>
+    <string name="cancel">İptal</string>
+
+    <string name="main_current_price">Güncel fiyat</string>
+    <string name="main_source">Kaynak: %1$s · %2$s</string>
+    <string name="main_next_check">Sonraki kontrol yaklaşık %1$s</string>
+    <string name="main_source_converted">%2$s kaynağından %1$s baz alınarak · %3$s</string>
+    <string name="main_fx_converted">NBP kuruyla çevrildi (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_loading">Fiyat alınıyor…</string>
+    <string name="main_refresh">Şimdi yenile</string>
+    <string name="main_currency">Para birimi</string>
+    <string name="main_currency_more">Diğer</string>
+    <string name="main_min_label">Fiyat şu seviyeye düşünce uyar (min.)</string>
+    <string name="main_max_label">Fiyat şu seviyeye çıkınca uyar (maks.)</string>
+    <string name="main_amount_placeholder">ör. %1$s</string>
+    <string name="main_thresholds_converting">Eşikler çevriliyor…</string>
+    <string name="main_save_start">Kaydet ve izlemeyi başlat</string>
+    <string name="main_save_changes">Değişiklikleri kaydet</string>
+    <string name="main_stop">İzlemeyi durdur</string>
+    <string name="main_active_alerts">Etkin uyarılar: %1$s</string>
+    <string name="main_language">Dil</string>
+    <string name="main_wizard">İzin sihirbazı</string>
+    <string name="main_missing_title">⚠️ Eksik izinler – uyarılar gelmeyebilir</string>
+    <string name="main_fix">Düzelt</string>
+    <string name="language_system_with">Sistem varsayılanı (%1$s)</string>
+    <string name="main_theme">Görünüm</string>
+    <string name="theme_system">Sistem varsayılanı</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="main_status_notif">Kalıcı bildirim</string>
+    <string name="main_status_notif_on">İzleme açıkken gösterilir</string>
+    <string name="main_status_notif_off">Kapalı</string>
+    <string name="main_status_notif_live_note">Gerçek zamanlı modda Android bu bildirimi zorunlu tutar ve uygulama onu kendi başına gizleyemez. Kaydırarak kapattığınızda tekrar görünmez; Android bildirim ayarlarından küçültebilirsiniz.</string>
+    <string name="main_status_notif_open">Bildirim ayarları</string>
+    <string name="range_min">min. %1$s</string>
+    <string name="range_max">maks. %1$s</string>
+    <string name="currency_source_nbp">NBP kuru</string>
+
+    <string name="interval_title">Fiyat kontrolü</string>
+    <string name="interval_live">Gerçek zamanlı (WebSocket)</string>
+    <string name="interval_live_sub">Yaklaşık her saniye fiyat · en hızlı uyarılar · daha yüksek pil tüketimi</string>
+    <string name="interval_group_periodic">Düzenli aralıklarla</string>
+    <string name="interval_1m">Her dakika</string>
+    <string name="interval_5m">5 dakikada bir</string>
+    <string name="interval_10m">10 dakikada bir</string>
+    <string name="interval_30m">30 dakikada bir</string>
+    <string name="interval_1h">Saatte bir</string>
+    <string name="interval_2h">2 saatte bir</string>
+    <string name="interval_4h">4 saatte bir</string>
+    <string name="interval_8h">8 saatte bir</string>
+    <string name="interval_24h">Günde bir</string>
+    <string name="interval_3d">3 günde bir</string>
+    <string name="interval_1w">Haftada bir</string>
+    <string name="interval_2w">2 haftada bir</string>
+    <string name="interval_1mo">Ayda bir</string>
+    <string name="interval_desc_live">Uygulama Binance ile kalıcı bir bağlantı kurar ve fiyatı anlık olarak alır. Bağlantı koparsa (ağ değişikliği, sinyal yok, Binance’in 24 saat sınırı) otomatik olarak yeniden bağlanır ve bu sırada fiyatı REST ile kontrol eder.</string>
+    <string name="interval_desc_polling">Uygulama seçilen aralıkta uyanır, fiyatı tek bir istekle (REST) kontrol eder ve yeniden uykuya geçer. Daha az pil tüketir ancak bir uyarı seçilen aralık kadar gecikebilir.</string>
+    <string name="interval_desc_no_exact">“Alarmlar ve hatırlatıcılar” izni kapalı olduğundan Android kontrolleri geciktirebilir. Bu izni izin sihirbazından açabilirsiniz.</string>
+
+    <string name="status_stopped">İzleme kapalı</string>
+    <string name="status_connecting">Binance’e bağlanılıyor…</string>
+    <string name="status_live">Canlı (WebSocket)</string>
+    <string name="status_reconnecting">Yeniden bağlanılıyor…</string>
+    <string name="status_reconnecting_attempt">Yeniden bağlanılıyor… (%1$d. deneme)</string>
+    <string name="status_no_network">Ağ yok – bağlantı otomatik olarak geri gelecek</string>
+    <string name="status_polling">Düzenli – %1$s</string>
+
+    <string name="error_invalid_min">Geçersiz minimum değer</string>
+    <string name="error_invalid_max">Geçersiz maksimum değer</string>
+    <string name="error_no_threshold">En az bir eşik girin</string>
+    <string name="error_min_ge_max">Minimum, maksimumdan küçük olmalıdır</string>
+    <string name="error_fetch">Fiyat alınamadı: %1$s</string>
+    <string name="error_no_fx">NBP kuru yok – fiyat %1$s cinsine çevrilemiyor</string>
+    <string name="error_no_price">%1$s cinsinden güncel fiyat yok</string>
+    <string name="error_convert_thresholds">Eşikler çevrilemedi – güncel fiyat yok. Tutarları kontrol edin.</string>
+    <string name="toast_saved">Kaydedildi</string>
+    <string name="toast_notifications_denied">Bildirim izni olmadan uyarılar görünmez</string>
+
+    <string name="channel_monitor_name">Fiyat izleme</string>
+    <string name="channel_monitor_desc">İzleme açıkken sessiz kalıcı bildirim</string>
+    <string name="channel_alert_name">Fiyat uyarıları</string>
+    <string name="channel_alert_desc">BTC fiyatı minimum veya maksimum değerinize ulaştığında uyarı</string>
+    <string name="notif_ongoing_title">BTC Alert etkin</string>
+    <string name="notif_price_line">BTC: %1$s · %2$s</string>
+    <string name="notif_mode_live">Gerçek zamanlı (yaklaşık her saniye)</string>
+    <string name="notif_last_check">Son kontrol %1$s</string>
+    <string name="notif_next_check">sonraki yaklaşık %1$s</string>
+    <string name="notif_fetching">Fiyat alınıyor…</string>
+    <string name="action_stop">Durdur</string>
+    <string name="alert_low_title">📉 BTC minimum değerinize düştü!</string>
+    <string name="alert_high_title">📈 BTC maksimum değerinize ulaştı!</string>
+    <string name="alert_text">Fiyat: %1$s (eşik: %2$s)</string>
+
+    <string name="wizard_language_title">Dil · Language</string>
+    <string name="wizard_language_text">Uygulama dilini seçin.\nChoose the app language.</string>
+    <string name="wizard_step">Adım %1$d / %2$d</string>
+    <string name="wizard_start">Başlayalım</string>
+    <string name="wizard_next">İleri</string>
+    <string name="wizard_skip">Atla</string>
+    <string name="wizard_back">← Geri</string>
+    <string name="wizard_finish">Uygulamaya git</string>
+    <string name="status_granted">✓ Açık</string>
+    <string name="status_not_granted">✗ Henüz açılmadı</string>
+
+    <string name="perm_notifications">Bildirimler</string>
+    <string name="perm_battery">Arka planda kısıtlamasız kullanım</string>
+    <string name="perm_exact_alarms">Alarmlar ve hatırlatıcılar</string>
+
+    <string name="wizard_welcome_title">BTC Alert’e hoş geldiniz</string>
+    <string name="wizard_welcome_text">BTC Alert, Bitcoin fiyatını takip eder ve fiyat belirlediğiniz minimuma düştüğünde veya maksimuma çıktığında sizi uyarır.\n\nUyarıların ekran kapalıyken de gelmesi için birkaç ayar gerekir. Bu sihirbaz size adım adım yol gösterir.</string>
+
+    <string name="wizard_notif_title">Bildirimler</string>
+    <string name="wizard_notif_text">Bu izin olmadan uygulama fiyat uyarılarını ve izleme durumunu gösteremez.</string>
+    <string name="wizard_notif_button">Bildirimlere izin ver</string>
+
+    <string name="wizard_battery_title">Arka planda kısıtlamasız kullanım</string>
+    <string name="wizard_battery_text">Android, pil tasarrufu için arka plandaki uygulamaları uyutur. Bu durumda fiyat kontrol edilmez ve bir uyarı geç gelebilir ya da hiç gelmeyebilir.\n\nAçılan pencerede “İzin ver” seçeneğini seçin.</string>
+    <string name="wizard_battery_button">Arka planda çalışmaya izin ver</string>
+    <string name="wizard_battery_xiaomi">Xiaomi telefonlarda uygulama ayarlarından Pil tasarrufu → “Kısıtlama yok” seçeneğini de ayarlayın.</string>
+    <string name="wizard_battery_xiaomi_button">Xiaomi pil ayarlarını aç</string>
+
+    <string name="wizard_exact_title">Alarmlar ve hatırlatıcılar</string>
+    <string name="wizard_exact_text">Bu izin, düzenli fiyat kontrolü seçtiğinizde (örneğin her dakika) uygulamanın tam zamanında uyanmasını sağlar. Bu izin olmadan Android kontrolleri geciktirebilir.\n\n“BTC Alert” yanındaki anahtarı açın.</string>
+    <string name="wizard_exact_button">Tam zamanlı alarmlara izin ver</string>
+
+    <string name="wizard_guide_open">Ayarları aç</string>
+    <string name="wizard_guide_link">Adım adım kılavuz (dontkillmyapp.com)</string>
+    <string name="wizard_guide_hint">Seçeneklerin adları sistem sürümüne göre değişir. Farklı bir ekran açılırsa adım adım kılavuzu kullanın.</string>
+    <string name="wizard_guide_confirm">Tamam – ayar açık</string>
+
+    <string name="guide_xiaomi_title">Otomatik başlatma</string>
+    <string name="guide_xiaomi_text">Xiaomi telefonlar, “Otomatik başlatma” açık değilse uygulamaların arka planda başlamasını engeller. Bu ayar olmadan izleme telefon yeniden başlatıldıktan sonra devam etmez ve sistem tarafından durdurulabilir.\n\nListede “BTC Alert” uygulamasını bulun ve anahtarı açın.</string>
+    <string name="guide_huawei_title">Uygulama başlatma</string>
+    <string name="guide_huawei_text">Huawei ve Honor telefonlar hangi uygulamaların arka planda çalışabileceğine kendileri karar verir ve uzun süre çalışanları sık sık kapatır.\n\nListede “BTC Alert” uygulamasını bulun, “Otomatik olarak yönet” seçeneğini kapatın ve tüm anahtarları açın: otomatik başlatma, ikincil başlatma ve arka planda çalışma.</string>
+    <string name="guide_oppo_title">Otomatik başlatma</string>
+    <string name="guide_oppo_text">Oppo, Realme ve OnePlus telefonlar, otomatik başlatma izni olmayan uygulamaların arka planda başlamasını engeller.\n\nListede “BTC Alert” uygulamasını bulun ve otomatik başlatmayı açın. Uygulamanın pil ayarlarında “Arka plan etkinliğine izin ver” seçeneği varsa onu da açın.</string>
+    <string name="guide_vivo_title">Arka planda otomatik başlatma</string>
+    <string name="guide_vivo_text">Vivo telefonlar, otomatik başlatma izni olmayan arka plan uygulamalarını kapatır.\n\nListede “BTC Alert” uygulamasını bulun ve otomatik başlatmayı açın. Pil ayarlarında arka planda yüksek güç kullanımına da izin verin.</string>
+    <string name="guide_samsung_title">Hiç uyutulmayan uygulamalar</string>
+    <string name="guide_samsung_text">Samsung telefonlar bir süredir kullanmadığınız uygulamaları uyutur ve bu durumda uyarılar çalışmaz.\n\nPil ayarlarında “Arka plan kullanım sınırları” → “Hiç uyutulmayan uygulamalar” bölümünü açın ve “BTC Alert” uygulamasını ekleyin.</string>
+
+    <string name="wizard_done_title_ok">Her şey hazır</string>
+    <string name="wizard_done_title_partial">Neredeyse hazır</string>
+    <string name="wizard_done_partial_text">Bazı ayarlar kapalı olduğundan uyarılar güvenilir olmayabilir. Bu sihirbaza ana ekrandan geri dönebilirsiniz.</string>
+</resources>

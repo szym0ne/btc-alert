@@ -2,18 +2,45 @@ package pl.btcalert
 
 import android.content.Context
 import android.text.format.DateUtils
+import java.math.RoundingMode
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 
-/** Język, w którym aplikacja aktualnie wyświetla teksty (uwzględnia wybór w aplikacji). */
-fun Context.appLocale(): Locale = resources.configuration.locales.get(0)
+/**
+ * Język do formatowania liczb i dat: ten, w którym aplikacja wyświetla teksty (uwzględnia wybór
+ * w aplikacji), a jeśli wybrano go bez regionu – z regionem telefonu (patrz [formatLocale]).
+ */
+fun Context.appLocale(): Locale {
+    val app = resources.configuration.locales.get(0)
+    if (app.country.isNotEmpty()) return app // „Systemowy”, pt-BR, zh-CN – region już jest
+    val system = AppLanguage.systemLocales(this)
+    return formatLocale(app, List(system.size()) { system.get(it) })
+}
 
-fun formatPrice(value: Double, currency: String, locale: Locale): String {
+/**
+ * Język wybrany w aplikacji bez regionu (np. „es”) dostaje region z ustawień telefonu,
+ * jeśli jest tam ten sam język: Español w Meksyku to 1,234,567.89, a nie hiszpańskie 1.234.567,89.
+ * Gdy telefon nie ma tego języka, zostaje wzorcowy zapis języka (np. English → 1,234,567.89).
+ */
+fun formatLocale(app: Locale, system: List<Locale>): Locale {
+    if (app.country.isNotEmpty()) return app
+    val region = system.firstOrNull { it.language == app.language && it.country.isNotEmpty() }?.country ?: return app
+    return runCatching { Locale.Builder().setLanguage(app.language).setRegion(region).build() }.getOrDefault(app)
+}
+
+/**
+ * Cena z kodem waluty, np. „385 412,35 PLN”, „9 649 799 JPY” (jen nie ma części dziesiętnej).
+ * [wholeUnits] – w powiadomieniach: bez części dziesiętnej, zaokrąglone matematycznie
+ * (,50 w górę), np. „385 412 PLN”.
+ */
+fun formatPrice(value: Double, currency: String, locale: Locale, wholeUnits: Boolean = false): String {
+    val digits = if (wholeUnits) 0 else Currencies.of(currency)?.fractionDigits ?: 2
     val nf = NumberFormat.getNumberInstance(locale).apply {
-        minimumFractionDigits = 2
-        maximumFractionDigits = 2
+        minimumFractionDigits = digits
+        maximumFractionDigits = digits
+        if (wholeUnits) roundingMode = RoundingMode.HALF_UP
     }
     return "${nf.format(value)} ${currency.uppercase(Locale.ROOT)}"
 }

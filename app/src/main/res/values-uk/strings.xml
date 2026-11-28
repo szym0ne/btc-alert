@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Українська -->
+<resources>
+    <string name="ok">OK</string>
+    <string name="cancel">Скасувати</string>
+
+    <string name="main_current_price">Поточна ціна</string>
+    <string name="main_source">Джерело: %1$s · %2$s</string>
+    <string name="main_next_check">Наступна перевірка близько %1$s</string>
+    <string name="main_source_converted">На основі %1$s з %2$s · %3$s</string>
+    <string name="main_fx_converted">перераховано за курсом NBP (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_loading">Отримання ціни…</string>
+    <string name="main_refresh">Оновити зараз</string>
+    <string name="main_currency">Валюта</string>
+    <string name="main_currency_more">Більше</string>
+    <string name="main_min_label">Сповістити, коли ціна впаде до (мін.)</string>
+    <string name="main_max_label">Сповістити, коли ціна зросте до (макс.)</string>
+    <string name="main_amount_placeholder">напр. %1$s</string>
+    <string name="main_thresholds_converting">Перерахунок порогів…</string>
+    <string name="main_save_start">Зберегти й почати моніторинг</string>
+    <string name="main_save_changes">Зберегти зміни</string>
+    <string name="main_stop">Зупинити моніторинг</string>
+    <string name="main_active_alerts">Активні сповіщення: %1$s</string>
+    <string name="main_language">Мова</string>
+    <string name="main_wizard">Посібник із дозволів</string>
+    <string name="main_missing_title">⚠️ Бракує дозволів – сповіщення можуть не надходити</string>
+    <string name="main_fix">Виправити</string>
+    <string name="language_system_with">Мова системи (%1$s)</string>
+    <string name="main_theme">Вигляд</string>
+    <string name="theme_system">Як у системі</string>
+    <string name="theme_light">Світлий</string>
+    <string name="theme_dark">Темний</string>
+    <string name="main_status_notif">Постійне сповіщення</string>
+    <string name="main_status_notif_on">Показується, поки моніторинг увімкнено</string>
+    <string name="main_status_notif_off">Вимкнено</string>
+    <string name="main_status_notif_live_note">У режимі реального часу Android вимагає цього сповіщення, і додаток не може сам його приховати. Якщо змахнути його, воно вже не повернеться, а згорнути його можна в налаштуваннях сповіщень Android.</string>
+    <string name="main_status_notif_open">Налаштування сповіщення</string>
+    <string name="range_min">мін. %1$s</string>
+    <string name="range_max">макс. %1$s</string>
+    <string name="currency_source_nbp">курс NBP</string>
+
+    <string name="interval_title">Перевірка ціни</string>
+    <string name="interval_live">Реальний час (WebSocket)</string>
+    <string name="interval_live_sub">Ціна приблизно щосекунди · найшвидші сповіщення · більша витрата заряду</string>
+    <string name="interval_group_periodic">Періодично</string>
+    <string name="interval_1m">Щохвилини</string>
+    <string name="interval_5m">Кожні 5 хвилин</string>
+    <string name="interval_10m">Кожні 10 хвилин</string>
+    <string name="interval_30m">Кожні 30 хвилин</string>
+    <string name="interval_1h">Щогодини</string>
+    <string name="interval_2h">Кожні 2 години</string>
+    <string name="interval_4h">Кожні 4 години</string>
+    <string name="interval_8h">Кожні 8 годин</string>
+    <string name="interval_24h">Раз на добу</string>
+    <string name="interval_3d">Кожні 3 дні</string>
+    <string name="interval_1w">Щотижня</string>
+    <string name="interval_2w">Кожні 2 тижні</string>
+    <string name="interval_1mo">Щомісяця</string>
+    <string name="interval_desc_live">Додаток підтримує постійне з’єднання з Binance й отримує ціну, щойно вона змінюється. Якщо з’єднання обірветься (зміна мережі, немає сигналу, 24-годинний ліміт Binance), він автоматично під’єднається знову, а тим часом перевірятиме ціну через REST.</string>
+    <string name="interval_desc_polling">Додаток прокидається з вибраним інтервалом, перевіряє ціну одним запитом (REST) і знову засинає. Витрачає менше заряду, але сповіщення може запізнитися щонайбільше на вибраний інтервал.</string>
+    <string name="interval_desc_no_exact">Дозвіл «Будильники й нагадування» вимкнено, тож Android може відкладати перевірки. Увімкнути його можна в посібнику з дозволів.</string>
+
+    <string name="status_stopped">Моніторинг вимкнено</string>
+    <string name="status_connecting">Під’єднання до Binance…</string>
+    <string name="status_live">Наживо (WebSocket)</string>
+    <string name="status_reconnecting">Повторне під’єднання…</string>
+    <string name="status_reconnecting_attempt">Повторне під’єднання… (спроба %1$d)</string>
+    <string name="status_no_network">Немає мережі – під’єднається автоматично</string>
+    <string name="status_polling">Періодично – %1$s</string>
+
+    <string name="error_invalid_min">Неправильне мінімальне значення</string>
+    <string name="error_invalid_max">Неправильне максимальне значення</string>
+    <string name="error_no_threshold">Введіть принаймні один поріг</string>
+    <string name="error_min_ge_max">Мінімум має бути меншим за максимум</string>
+    <string name="error_fetch">Не вдалося отримати ціну: %1$s</string>
+    <string name="error_no_fx">Немає курсу NBP – не вдається перерахувати ціну в %1$s</string>
+    <string name="error_no_price">Немає поточної ціни в %1$s</string>
+    <string name="error_convert_thresholds">Не вдалося перерахувати пороги – немає поточної ціни. Перевірте суми.</string>
+    <string name="toast_saved">Збережено</string>
+    <string name="toast_notifications_denied">Без дозволу на сповіщення ви не побачите сповіщень про ціну</string>
+
+    <string name="channel_monitor_name">Моніторинг ціни</string>
+    <string name="channel_monitor_desc">Тихе постійне сповіщення, поки моніторинг увімкнено</string>
+    <string name="channel_alert_name">Сповіщення про ціну</string>
+    <string name="channel_alert_desc">Сповіщення, коли ціна BTC досягне вашого мінімуму або максимуму</string>
+    <string name="notif_ongoing_title">BTC Alert активний</string>
+    <string name="notif_price_line">BTC: %1$s · %2$s</string>
+    <string name="notif_mode_live">Реальний час (приблизно щосекунди)</string>
+    <string name="notif_last_check">Остання перевірка %1$s</string>
+    <string name="notif_next_check">наступна близько %1$s</string>
+    <string name="notif_fetching">Отримання ціни…</string>
+    <string name="action_stop">Зупинити</string>
+    <string name="alert_low_title">📉 BTC впав до вашого мінімуму!</string>
+    <string name="alert_high_title">📈 BTC досяг вашого максимуму!</string>
+    <string name="alert_text">Ціна: %1$s (поріг: %2$s)</string>
+
+    <string name="wizard_language_title">Мова · Language</string>
+    <string name="wizard_language_text">Виберіть мову додатка.\nChoose the app language.</string>
+    <string name="wizard_step">Крок %1$d з %2$d</string>
+    <string name="wizard_start">Почати</string>
+    <string name="wizard_next">Далі</string>
+    <string name="wizard_skip">Пропустити</string>
+    <string name="wizard_back">← Назад</string>
+    <string name="wizard_finish">Перейти до додатка</string>
+    <string name="status_granted">✓ Увімкнено</string>
+    <string name="status_not_granted">✗ Ще не ввімкнено</string>
+
+    <string name="perm_notifications">Сповіщення</string>
+    <string name="perm_battery">Робота у фоні без обмежень</string>
+    <string name="perm_exact_alarms">Будильники й нагадування</string>
+
+    <string name="wizard_welcome_title">Вітаємо в BTC Alert</string>
+    <string name="wizard_welcome_text">BTC Alert стежить за ціною біткоїна й сповістить вас, коли вона впаде до вашого мінімуму або зросте до максимуму.\n\nЩоб сповіщення надходили й при вимкненому екрані, потрібно кілька налаштувань. Цей посібник проведе вас через них крок за кроком.</string>
+
+    <string name="wizard_notif_title">Сповіщення</string>
+    <string name="wizard_notif_text">Без цього дозволу додаток не зможе показувати сповіщення про ціну й стан моніторингу.</string>
+    <string name="wizard_notif_button">Дозволити сповіщення</string>
+
+    <string name="wizard_battery_title">Робота у фоні без обмежень</string>
+    <string name="wizard_battery_text">Android присипляє додатки у фоні, щоб заощаджувати заряд. Тоді ціна не перевірялася б, а сповіщення могло б надійти із запізненням або не надійти зовсім.\n\nУ вікні, що з’явиться, виберіть «Дозволити».</string>
+    <string name="wizard_battery_button">Дозволити роботу у фоні</string>
+    <string name="wizard_battery_xiaomi">На телефонах Xiaomi також установіть у налаштуваннях додатка: Економія заряду → «Без обмежень».</string>
+    <string name="wizard_battery_xiaomi_button">Відкрити налаштування батареї Xiaomi</string>
+
+    <string name="wizard_exact_title">Будильники й нагадування</string>
+    <string name="wizard_exact_text">Цей дозвіл дає змогу будити додаток точно вчасно, коли ви вибираєте періодичну перевірку ціни (наприклад, щохвилини). Без нього Android може відкладати перевірки.\n\nУвімкніть перемикач біля «BTC Alert».</string>
+    <string name="wizard_exact_button">Дозволити точні будильники</string>
+
+    <string name="wizard_guide_open">Відкрити налаштування</string>
+    <string name="wizard_guide_link">Покрокова інструкція (dontkillmyapp.com)</string>
+    <string name="wizard_guide_hint">Назви параметрів відрізняються в різних версіях системи. Якщо відкриється інший екран, скористайтеся покроковою інструкцією.</string>
+    <string name="wizard_guide_confirm">Готово – налаштування ввімкнено</string>
+
+    <string name="guide_xiaomi_title">Автозапуск</string>
+    <string name="guide_xiaomi_text">Телефони Xiaomi блокують запуск додатків у фоні, якщо не ввімкнено «Автозапуск». Без нього моніторинг не відновиться після перезавантаження телефона, а система може його зупинити.\n\nЗнайдіть у списку «BTC Alert» і ввімкніть перемикач.</string>
+    <string name="guide_huawei_title">Запуск додатків</string>
+    <string name="guide_huawei_text">Телефони Huawei та Honor самі вирішують, яким додаткам можна працювати у фоні, і часто закривають ті, що працюють довго.\n\nЗнайдіть у списку «BTC Alert», вимкніть «Керувати автоматично» й увімкніть усі перемикачі: автозапуск, вторинний запуск і роботу у фоні.</string>
+    <string name="guide_oppo_title">Автозапуск</string>
+    <string name="guide_oppo_text">Телефони Oppo, Realme та OnePlus блокують запуск додатків у фоні, якщо автозапуск не дозволено.\n\nЗнайдіть у списку «BTC Alert» і ввімкніть автозапуск. Якщо в налаштуваннях батареї додатка є «Дозволити фонову активність», увімкніть і її.</string>
+    <string name="guide_vivo_title">Автозапуск у фоні</string>
+    <string name="guide_vivo_text">Телефони Vivo закривають додатки у фоні, яким не дозволено автозапуск.\n\nЗнайдіть у списку «BTC Alert» і ввімкніть автозапуск. У налаштуваннях батареї також дозвольте високе енергоспоживання у фоні.</string>
+    <string name="guide_samsung_title">Додатки, що ніколи не сплять</string>
+    <string name="guide_samsung_text">Телефони Samsung присипляють додатки, якими ви деякий час не користувалися, і тоді сповіщення перестають працювати.\n\nУ налаштуваннях батареї відкрийте «Обмеження використання у фоні» → «Додатки, що ніколи не сплять» і додайте «BTC Alert».</string>
+
+    <string name="wizard_done_title_ok">Усе готово</string>
+    <string name="wizard_done_title_partial">Майже готово</string>
+    <string name="wizard_done_partial_text">Деякі налаштування вимкнено, тож сповіщення можуть надходити ненадійно. Повернутися до цього посібника можна з головного екрана.</string>
+</resources>

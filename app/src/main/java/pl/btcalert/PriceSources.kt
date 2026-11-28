@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.net.URLEncoder
 
 /** Skąd pochodzi cena: dostawca i sposób pobrania (WebSocket / REST). */
 enum class PriceSource(val provider: String, val channel: String?) {
@@ -20,7 +21,7 @@ enum class PriceSource(val provider: String, val channel: String?) {
     companion object {
         fun fromStored(value: String?): PriceSource? = value?.let { v ->
             entries.firstOrNull { it.name == v } ?: when {
-                // Zapis z poprzednich wersji aplikacji ("Binance WebSocket" itp.).
+                // Zapis z wcześniejszych wersji testowych ("Binance WebSocket" itp.).
                 v.contains("WebSocket") -> BINANCE_WS
                 v.contains("REST") -> BINANCE_REST
                 v.contains("CoinGecko") -> COINGECKO
@@ -31,48 +32,45 @@ enum class PriceSource(val provider: String, val channel: String?) {
 }
 
 /**
- * Jednorazowe pobranie ceny BTC przez REST – w USD (para BTC/USDT) i bezpośrednio w EUR (BTC/EUR).
- * Używane w trybie okresowym oraz jako zapas, gdy WebSocket jest rozłączony.
+ * Jednorazowe pobranie ceny BTC przez REST – w USD (para BTC/USDT) i prosto z par Binance
+ * dla walut, które je mają (BTC/EUR, BTC/JPY…). Używane w trybie okresowym, przy odświeżaniu
+ * i jako zapas, gdy WebSocket jest rozłączony.
  *
- * Kolejność: Binance (obie pary jednym zapytaniem) → serwer Binance tylko z danymi rynkowymi →
- * Binance tylko BTC/USDT → CoinGecko (USD i EUR).
+ * Kolejność: Binance (wszystkie pary jednym zapytaniem) → serwer Binance tylko z danymi
+ * rynkowymi → sama para BTC/USDT → CoinGecko.
  */
 object PriceSources {
 
-    /** [usd] albo [eur] może być null – np. wiadomość WebSocket dotyczy tylko jednej pary. */
-    data class Quote(val usd: Double?, val eur: Double?, val source: PriceSource)
+    /** Cena w USD oraz ceny prosto z par giełdowych (klucz: kod waluty, np. "eur"). */
+    data class Quote(val usd: Double?, val direct: Map<String, Double>, val source: PriceSource)
 
-    private const val BOTH_PAIRS = "symbols=%5B%22BTCUSDT%22%2C%22BTCEUR%22%5D" // ["BTCUSDT","BTCEUR"]
+    private val binanceHosts = listOf("https://api.binance.com", "https://data-api.binance.vision")
 
-    private val binanceBoth = listOf(
-        "https://api.binance.com/api/v3/ticker/price?$BOTH_PAIRS",
-        "https://data-api.binance.vision/api/v3/ticker/price?$BOTH_PAIRS",
-    )
-    private val binanceUsdOnly = listOf(
-        "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT",
-        "https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT",
-    )
-    private const val COINGECKO =
-        "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,eur"
-
-    suspend fun fetchRest(): Quote {
+    /** @param currencies waluty, dla których potrzebna jest cena prosto z giełdy (USD jest zawsze). */
+    suspend fun fetchRest(currencies: Collection<String>): Quote {
+        val extra = currencies.distinct().mapNotNull { Currencies.of(it) }
+            .filter { it.code != "usd" && it.binanceSymbol != null }
         var lastError: Exception? = null
 
-        for (url in binanceBoth) {
-            try {
-                return parseBinanceList(Http.get(url))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                lastError = e
+        if (extra.isNotEmpty()) {
+            val symbols = listOf("BTCUSDT") + extra.mapNotNull { it.binanceSymbol }
+            val param = URLEncoder.encode(symbols.joinToString(",", "[", "]") { "\"$it\"" }, "UTF-8")
+            for (host in binanceHosts) {
+                try {
+                    return parseBinanceList(Http.get("$host/api/v3/ticker/price?symbols=$param"))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    lastError = e
+                }
             }
         }
-        // Gdyby para BTC/EUR była chwilowo niedostępna, całe zapytanie o dwie pary zwraca błąd –
-        // wtedy przynajmniej cena w USD (EUR zostanie przeliczone przez kurs NBP).
-        for (url in binanceUsdOnly) {
+        // Gdy któraś para jest chwilowo niedostępna, zapytanie o wiele par zwraca błąd –
+        // wtedy przynajmniej cena w USD (reszta zostanie przeliczona przez kurs NBP).
+        for (host in binanceHosts) {
             try {
-                val price = JSONObject(Http.get(url)).getString("price").toDouble()
-                return Quote(usd = price, eur = null, source = PriceSource.BINANCE_REST)
+                val price = JSONObject(Http.get("$host/api/v3/ticker/price?symbol=BTCUSDT")).getString("price").toDouble()
+                return Quote(usd = price, direct = emptyMap(), source = PriceSource.BINANCE_REST)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -80,12 +78,14 @@ object PriceSources {
             }
         }
         try {
-            val bitcoin = JSONObject(Http.get(COINGECKO)).getJSONObject("bitcoin")
-            return Quote(
-                usd = bitcoin.getDouble("usd"),
-                eur = bitcoin.optDouble("eur").takeUnless { it.isNaN() },
-                source = PriceSource.COINGECKO,
-            )
+            val codes = (listOf("usd") + extra.map { it.code }).joinToString(",")
+            val bitcoin = JSONObject(
+                Http.get("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=$codes")
+            ).getJSONObject("bitcoin")
+            val direct = extra.mapNotNull { c ->
+                bitcoin.optDouble(c.code).takeUnless { it.isNaN() }?.let { c.code to it }
+            }.toMap()
+            return Quote(usd = bitcoin.getDouble("usd"), direct = direct, source = PriceSource.COINGECKO)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -94,18 +94,17 @@ object PriceSources {
         throw lastError ?: IOException("No price source available")
     }
 
-    /** [{"symbol":"BTCUSDT","price":"60145.36"},{"symbol":"BTCEUR","price":"54725.20"}] */
+    /** [{"symbol":"BTCUSDT","price":"60145.36"},{"symbol":"BTCJPY","price":"9649799.00"}] */
     private fun parseBinanceList(body: String): Quote {
         val list = JSONArray(body)
         var usd: Double? = null
-        var eur: Double? = null
+        val direct = mutableMapOf<String, Double>()
         for (i in 0 until list.length()) {
             val item = list.getJSONObject(i)
-            when (item.getString("symbol")) {
-                "BTCUSDT" -> usd = item.getString("price").toDouble()
-                "BTCEUR" -> eur = item.getString("price").toDouble()
-            }
+            val symbol = item.getString("symbol")
+            val price = item.getString("price").toDouble()
+            if (symbol == "BTCUSDT") usd = price else Currencies.bySymbol(symbol)?.let { direct[it.code] = price }
         }
-        return Quote(usd = usd ?: throw IOException("BTCUSDT missing"), eur = eur, source = PriceSource.BINANCE_REST)
+        return Quote(usd = usd ?: throw IOException("BTCUSDT missing"), direct = direct, source = PriceSource.BINANCE_REST)
     }
 }

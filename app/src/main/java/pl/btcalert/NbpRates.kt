@@ -5,9 +5,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
+import java.util.Locale
 
 /**
- * Kursy średnie NBP (tabela A) do przeliczania ceny BTC z USD na PLN i EUR.
+ * Kursy średnie NBP (tabela A) do przeliczania ceny BTC z USD na PLN i inne waluty.
  *
  * NBP publikuje tabelę A w dni robocze (ok. 12:00). Aplikacja odświeża kurs
  * najwyżej raz na godzinę; w weekendy i święta API zwraca ostatnią opublikowaną tabelę.
@@ -16,10 +17,8 @@ import org.json.JSONArray
 object NbpRates {
 
     data class Rates(
-        /** Ile PLN kosztuje 1 USD. */
-        val usdPln: Double,
-        /** Ile PLN kosztuje 1 EUR. */
-        val eurPln: Double,
+        /** Ile PLN kosztuje 1 jednostka waluty, np. "USD" → 4,0835, "JPY" → 0,0256. */
+        val mids: Map<String, Double>,
         /** Data tabeli NBP (RRRR-MM-DD). */
         val date: String,
         /** Kiedy pobraliśmy kurs (System.currentTimeMillis). */
@@ -45,21 +44,14 @@ object NbpRates {
         try {
             val table = JSONArray(Http.get(URL)).getJSONObject(0)
             val rates = table.getJSONArray("rates")
-            var usd: Double? = null
-            var eur: Double? = null
-            for (i in 0 until rates.length()) {
-                val rate = rates.getJSONObject(i)
-                when (rate.getString("code")) {
-                    "USD" -> usd = rate.getDouble("mid")
-                    "EUR" -> eur = rate.getDouble("mid")
+            val mids = buildMap {
+                for (i in 0 until rates.length()) {
+                    val rate = rates.getJSONObject(i)
+                    put(rate.getString("code"), rate.getDouble("mid"))
                 }
             }
-            val fresh = Rates(
-                usdPln = usd ?: error("USD missing in NBP table"),
-                eurPln = eur ?: error("EUR missing in NBP table"),
-                date = table.getString("effectiveDate"),
-                fetchedAt = System.currentTimeMillis(),
-            )
+            if ("USD" !in mids) error("USD missing in NBP table")
+            val fresh = Rates(mids, table.getString("effectiveDate"), System.currentTimeMillis())
             cached = fresh
             Prefs(context).fxRates = fresh
             fresh
@@ -70,11 +62,19 @@ object NbpRates {
         }
     }
 
-    /** Przelicza cenę z USD na wybraną walutę. Zwraca null, gdy brak kursu NBP. */
-    fun convert(usd: Double, currency: String, rates: Rates?): Double? = when (currency) {
-        "usd" -> usd
-        "pln" -> rates?.let { usd * it.usdPln }
-        "eur" -> rates?.let { usd * it.usdPln / it.eurPln }
-        else -> null
+    /**
+     * Przelicza cenę z USD na wybraną walutę przez złotówki: USD → PLN → waluta.
+     * Zwraca null, gdy brak kursu NBP dla tej waluty.
+     */
+    fun convert(usd: Double, currency: String, rates: Rates?): Double? {
+        if (currency == "usd") return usd
+        val r = rates ?: return null
+        val usdPln = r.mids["USD"] ?: return null
+        if (currency == "pln") return usd * usdPln
+        val target = r.mids[currency.uppercase(Locale.ROOT)] ?: return null
+        return usd * usdPln / target
     }
+
+    /** Ile jednostek waluty kosztuje 1 USD wg NBP, np. 3,6512 PLN albo 0,9123 EUR. */
+    fun usdRate(currency: String, rates: Rates?): Double? = convert(1.0, currency, rates)
 }

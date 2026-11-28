@@ -5,18 +5,22 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDateTime
+import java.time.ZoneId
 
-/** Która cena jest pokazywana dla USD / EUR / PLN i skąd pochodzi. */
+/** Która cena jest pokazywana dla danej waluty i skąd pochodzi. */
 class PriceDisplayTest {
 
-    private val fx = NbpRates.Rates(usdPln = 4.0, eurPln = 4.4, date = "2026-11-25", fetchedAt = 0L)
+    /** Kursy NBP: ile PLN kosztuje 1 jednostka waluty. */
+    private val fx = NbpRates.Rates(
+        mids = mapOf("USD" to 4.0, "EUR" to 4.4, "GBP" to 5.0, "JPY" to 0.025),
+        date = "2026-11-25",
+        fetchedAt = 0L,
+    )
     private val now = 1_800_000_000_000L
 
-    private fun snapshot(eurAt: Long? = now, eur: Double? = 55_000.0) = PriceState.Snapshot(
-        priceUsd = 60_000.0, updatedAt = now, source = PriceSource.BINANCE_WS,
-        priceEur = eur, eurUpdatedAt = if (eur == null) null else eurAt,
-        eurSource = if (eur == null) null else PriceSource.BINANCE_WS,
-    )
+    private fun snapshot(direct: Map<String, DirectPrice> = mapOf("eur" to DirectPrice(55_000.0, now, PriceSource.BINANCE_WS))) =
+        PriceState.Snapshot(priceUsd = 60_000.0, updatedAt = now, source = PriceSource.BINANCE_WS, direct = direct)
 
     @Test
     fun usdIsDirect() {
@@ -35,23 +39,82 @@ class PriceDisplayTest {
 
     @Test
     fun eurFallsBackToNbpWhenPairMissing() {
-        val p = snapshot(eur = null).priceIn("eur", fx)!!
+        val p = snapshot(direct = emptyMap()).priceIn("eur", fx)!!
         assertEquals(60_000.0 * 4.0 / 4.4, p.value, 1e-6)
         assertFalse(p.direct)
     }
 
     @Test
     fun eurFallsBackToNbpWhenPairIsStale() {
-        val p = snapshot(eurAt = now - 10 * 60_000L).priceIn("eur", fx)!!
-        assertFalse(p.direct)
+        val stale = mapOf("eur" to DirectPrice(55_000.0, now - 20 * 60_000L, PriceSource.BINANCE_WS))
+        assertFalse(snapshot(direct = stale).priceIn("eur", fx)!!.direct)
     }
 
     @Test
-    fun plnIsAlwaysConvertedViaNbp() {
-        val p = snapshot().priceIn("pln", fx)!!
-        assertEquals(240_000.0, p.value, 1e-6)
-        assertFalse(p.direct)
+    fun plnAndGbpAreAlwaysConvertedViaNbp() {
+        val pln = snapshot().priceIn("pln", fx)!!
+        assertEquals(240_000.0, pln.value, 1e-6)
+        assertFalse(pln.direct)
+        val gbp = snapshot().priceIn("gbp", fx)!!
+        assertEquals(60_000.0 * 4.0 / 5.0, gbp.value, 1e-6) // przez złotówki: USD → PLN → GBP
         assertNull(snapshot().priceIn("pln", null)) // bez kursu NBP nie zgadujemy
+        assertNull(snapshot().priceIn("czk", fx)) // brak kursu CZK w tabeli
+    }
+
+    @Test
+    fun jpyDirectOrViaNbp() {
+        val direct = snapshot(direct = mapOf("jpy" to DirectPrice(9_600_000.0, now, PriceSource.BINANCE_REST))).priceIn("jpy", fx)!!
+        assertTrue(direct.direct)
+        assertEquals(9_600_000.0, direct.value, 0.0)
+        val converted = snapshot(direct = emptyMap()).priceIn("jpy", fx)!!
+        assertEquals(60_000.0 * 4.0 / 0.025, converted.value, 1e-3)
+        assertFalse(converted.direct)
+    }
+
+    @Test
+    fun arsHasNoNbpFallback() {
+        assertNull(snapshot(direct = emptyMap()).priceIn("ars", fx))
+        val ars = snapshot(direct = mapOf("ars" to DirectPrice(106_000_000.0, now, PriceSource.BINANCE_WS))).priceIn("ars", fx)!!
+        assertTrue(ars.direct)
+    }
+
+    @Test
+    fun nbpUsdRate() {
+        assertEquals(4.0, NbpRates.usdRate("pln", fx)!!, 1e-9)
+        assertEquals(4.0 / 4.4, NbpRates.usdRate("eur", fx)!!, 1e-9)
+        assertEquals(1.0, NbpRates.usdRate("usd", null)!!, 0.0)
+    }
+
+    @Test
+    fun currencies() {
+        assertEquals(14, Currencies.all.size)
+        assertEquals(listOf("usd", "eur", "jpy", "gbp", "chf"), Currencies.all.take(5).map { it.code })
+        assertEquals("pln", Currencies.forCountry("PL"))
+        assertEquals("eur", Currencies.forCountry("DE"))
+        assertEquals("eur", Currencies.forCountry("BG"))
+        assertEquals("jpy", Currencies.forCountry("jp"))
+        assertEquals("usd", Currencies.forCountry("US"))
+        assertEquals("usd", Currencies.forCountry(""))
+        assertEquals(0, Currencies.of("jpy")!!.fractionDigits)
+        assertEquals(2, Currencies.of("pln")!!.fractionDigits)
+        assertEquals("BTC/USDT", Currencies.of("usd")!!.pair)
+        assertEquals("BTC/JPY", Currencies.of("jpy")!!.pair)
+        assertNull(Currencies.of("gbp")!!.pair) // tylko przez NBP
+        assertEquals("jpy", Currencies.bySymbol("BTCJPY")!!.code)
+        assertTrue(Currencies.needsNbp("pln"))
+        assertTrue(Currencies.needsNbp("eur"))
+        assertFalse(Currencies.needsNbp("ars"))
+        assertFalse(Currencies.needsNbp("usd"))
+    }
+
+    @Test
+    fun monthlyIntervalIsCalendarMonth() {
+        val zone = ZoneId.systemDefault()
+        val start = LocalDateTime.of(2027, 1, 31, 12, 0).atZone(zone).toInstant().toEpochMilli()
+        val delay = CheckInterval.MONTH_1.nextDelayMs(start)
+        assertEquals(28 * 24 * 60 * 60_000L, delay) // 31.01 → 28.02.2027
+        assertEquals(3 * 24 * 60 * 60_000L, CheckInterval.DAY_3.nextDelayMs(start))
+        assertEquals(CheckInterval.WEEK_2, CheckInterval.fromMinutes(CheckInterval.WEEK_2.minutes))
     }
 
     @Test

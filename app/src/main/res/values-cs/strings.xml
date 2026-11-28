@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Čeština -->
+<resources>
+    <string name="ok">OK</string>
+    <string name="cancel">Zrušit</string>
+
+    <string name="main_current_price">Aktuální cena</string>
+    <string name="main_source">Zdroj: %1$s · %2$s</string>
+    <string name="main_next_check">Další kontrola kolem %1$s</string>
+    <string name="main_source_converted">Podle %1$s z %2$s · %3$s</string>
+    <string name="main_fx_converted">přepočteno kurzem NBP (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_loading">Načítání ceny…</string>
+    <string name="main_refresh">Obnovit nyní</string>
+    <string name="main_currency">Měna</string>
+    <string name="main_currency_more">Další</string>
+    <string name="main_min_label">Upozornit, když cena klesne na (min.)</string>
+    <string name="main_max_label">Upozornit, když cena stoupne na (max.)</string>
+    <string name="main_amount_placeholder">např. %1$s</string>
+    <string name="main_thresholds_converting">Přepočítávání limitů…</string>
+    <string name="main_save_start">Uložit a spustit sledování</string>
+    <string name="main_save_changes">Uložit změny</string>
+    <string name="main_stop">Zastavit sledování</string>
+    <string name="main_active_alerts">Aktivní upozornění: %1$s</string>
+    <string name="main_language">Jazyk</string>
+    <string name="main_wizard">Průvodce oprávněními</string>
+    <string name="main_missing_title">⚠️ Chybí oprávnění – upozornění nemusí dorazit</string>
+    <string name="main_fix">Opravit</string>
+    <string name="language_system_with">Podle systému (%1$s)</string>
+    <string name="main_theme">Vzhled</string>
+    <string name="theme_system">Podle systému</string>
+    <string name="theme_light">Světlý</string>
+    <string name="theme_dark">Tmavý</string>
+    <string name="main_status_notif">Trvalé oznámení</string>
+    <string name="main_status_notif_on">Zobrazeno, dokud je sledování zapnuté</string>
+    <string name="main_status_notif_off">Vypnuto</string>
+    <string name="main_status_notif_live_note">V režimu v reálném čase Android toto oznámení vyžaduje a aplikace ho nemůže sama skrýt. Po odsunutí se už nevrátí a v nastavení oznámení Androidu ho můžete minimalizovat.</string>
+    <string name="main_status_notif_open">Nastavení oznámení</string>
+    <string name="range_min">min. %1$s</string>
+    <string name="range_max">max. %1$s</string>
+    <string name="currency_source_nbp">kurz NBP</string>
+
+    <string name="interval_title">Kontrola ceny</string>
+    <string name="interval_live">V reálném čase (WebSocket)</string>
+    <string name="interval_live_sub">Cena zhruba každou sekundu · nejrychlejší upozornění · vyšší spotřeba baterie</string>
+    <string name="interval_group_periodic">Pravidelně</string>
+    <string name="interval_1m">Každou minutu</string>
+    <string name="interval_5m">Každých 5 minut</string>
+    <string name="interval_10m">Každých 10 minut</string>
+    <string name="interval_30m">Každých 30 minut</string>
+    <string name="interval_1h">Každou hodinu</string>
+    <string name="interval_2h">Každé 2 hodiny</string>
+    <string name="interval_4h">Každé 4 hodiny</string>
+    <string name="interval_8h">Každých 8 hodin</string>
+    <string name="interval_24h">Jednou denně</string>
+    <string name="interval_3d">Každé 3 dny</string>
+    <string name="interval_1w">Každý týden</string>
+    <string name="interval_2w">Každé 2 týdny</string>
+    <string name="interval_1mo">Každý měsíc</string>
+    <string name="interval_desc_live">Aplikace udržuje trvalé spojení s Binance a dostává cenu průběžně. Když se spojení přeruší (změna sítě, bez signálu, 24hodinový limit Binance), automaticky se znovu připojí a mezitím kontroluje cenu přes REST.</string>
+    <string name="interval_desc_polling">Aplikace se probouzí ve zvoleném intervalu, zkontroluje cenu jediným dotazem (REST) a znovu usne. Méně vybíjí baterii, ale upozornění se může zpozdit až o zvolený interval.</string>
+    <string name="interval_desc_no_exact">Oprávnění „Budíky a připomenutí“ je vypnuté, takže Android může kontroly zpožďovat. Můžete ho zapnout v průvodci oprávněními.</string>
+
+    <string name="status_stopped">Sledování vypnuto</string>
+    <string name="status_connecting">Připojování k Binance…</string>
+    <string name="status_live">Živě (WebSocket)</string>
+    <string name="status_reconnecting">Opětovné připojování…</string>
+    <string name="status_reconnecting_attempt">Opětovné připojování… (pokus %1$d)</string>
+    <string name="status_no_network">Bez sítě – připojení se obnoví automaticky</string>
+    <string name="status_polling">Pravidelně – %1$s</string>
+
+    <string name="error_invalid_min">Neplatná minimální hodnota</string>
+    <string name="error_invalid_max">Neplatná maximální hodnota</string>
+    <string name="error_no_threshold">Zadejte alespoň jeden limit</string>
+    <string name="error_min_ge_max">Minimum musí být menší než maximum</string>
+    <string name="error_fetch">Cenu se nepodařilo načíst: %1$s</string>
+    <string name="error_no_fx">Chybí kurz NBP – cenu nelze přepočítat na %1$s</string>
+    <string name="error_no_price">Chybí aktuální cena v %1$s</string>
+    <string name="error_convert_thresholds">Limity se nepodařilo přepočítat – chybí aktuální cena. Zkontrolujte částky.</string>
+    <string name="toast_saved">Uloženo</string>
+    <string name="toast_notifications_denied">Bez oprávnění k oznámením nebudou upozornění vidět</string>
+
+    <string name="channel_monitor_name">Sledování ceny</string>
+    <string name="channel_monitor_desc">Tiché trvalé oznámení, když je sledování zapnuté</string>
+    <string name="channel_alert_name">Cenová upozornění</string>
+    <string name="channel_alert_desc">Upozornění, když cena BTC dosáhne vašeho minima nebo maxima</string>
+    <string name="notif_ongoing_title">BTC Alert aktivní</string>
+    <string name="notif_price_line">BTC: %1$s · %2$s</string>
+    <string name="notif_mode_live">V reálném čase (zhruba každou sekundu)</string>
+    <string name="notif_last_check">Poslední kontrola %1$s</string>
+    <string name="notif_next_check">další kolem %1$s</string>
+    <string name="notif_fetching">Načítání ceny…</string>
+    <string name="action_stop">Zastavit</string>
+    <string name="alert_low_title">📉 BTC kleslo na vaše minimum!</string>
+    <string name="alert_high_title">📈 BTC dosáhlo vašeho maxima!</string>
+    <string name="alert_text">Cena: %1$s (limit: %2$s)</string>
+
+    <string name="wizard_language_title">Jazyk · Language</string>
+    <string name="wizard_language_text">Vyberte jazyk aplikace.\nChoose the app language.</string>
+    <string name="wizard_step">Krok %1$d z %2$d</string>
+    <string name="wizard_start">Začít</string>
+    <string name="wizard_next">Další</string>
+    <string name="wizard_skip">Přeskočit</string>
+    <string name="wizard_back">← Zpět</string>
+    <string name="wizard_finish">Přejít do aplikace</string>
+    <string name="status_granted">✓ Zapnuto</string>
+    <string name="status_not_granted">✗ Zatím nezapnuto</string>
+
+    <string name="perm_notifications">Oznámení</string>
+    <string name="perm_battery">Neomezené používání na pozadí</string>
+    <string name="perm_exact_alarms">Budíky a připomenutí</string>
+
+    <string name="wizard_welcome_title">Vítejte v BTC Alert</string>
+    <string name="wizard_welcome_text">BTC Alert sleduje cenu bitcoinu a upozorní vás, když klesne na nastavené minimum nebo stoupne na maximum.\n\nAby upozornění chodila i při vypnuté obrazovce, je potřeba pár nastavení. Průvodce vás jimi provede krok za krokem.</string>
+
+    <string name="wizard_notif_title">Oznámení</string>
+    <string name="wizard_notif_text">Bez tohoto oprávnění aplikace nezobrazí cenová upozornění ani stav sledování.</string>
+    <string name="wizard_notif_button">Povolit oznámení</string>
+
+    <string name="wizard_battery_title">Neomezené používání na pozadí</string>
+    <string name="wizard_battery_text">Android uspává aplikace na pozadí, aby šetřil baterii. Cena by se pak nekontrolovala a upozornění by mohlo přijít pozdě, nebo vůbec.\n\nV okně, které se zobrazí, zvolte „Povolit“.</string>
+    <string name="wizard_battery_button">Povolit běh na pozadí</string>
+    <string name="wizard_battery_xiaomi">Na telefonech Xiaomi v nastavení aplikace nastavte také Spořič baterie → „Bez omezení“.</string>
+    <string name="wizard_battery_xiaomi_button">Otevřít nastavení baterie Xiaomi</string>
+
+    <string name="wizard_exact_title">Budíky a připomenutí</string>
+    <string name="wizard_exact_text">Toto oprávnění umožní aplikaci probudit se přesně včas, když zvolíte pravidelnou kontrolu ceny (např. každou minutu). Bez něj může Android kontroly zpožďovat.\n\nZapněte přepínač u „BTC Alert“.</string>
+    <string name="wizard_exact_button">Povolit přesné budíky</string>
+
+    <string name="wizard_guide_open">Otevřít nastavení</string>
+    <string name="wizard_guide_link">Návod krok za krokem (dontkillmyapp.com)</string>
+    <string name="wizard_guide_hint">Názvy možností se liší podle verze systému. Pokud se otevře jiná obrazovka, použijte návod krok za krokem.</string>
+    <string name="wizard_guide_confirm">Hotovo – nastavení je zapnuté</string>
+
+    <string name="guide_xiaomi_title">Automatické spouštění</string>
+    <string name="guide_xiaomi_text">Telefony Xiaomi blokují spouštění aplikací na pozadí, pokud nemají zapnuté „Automatické spouštění“. Bez něj se sledování po restartu telefonu neobnoví a systém ho může zastavit.\n\nV seznamu najděte „BTC Alert“ a zapněte přepínač.</string>
+    <string name="guide_huawei_title">Spouštění aplikací</string>
+    <string name="guide_huawei_text">Telefony Huawei a Honor samy rozhodují, které aplikace mohou běžet na pozadí, a často ukončují ty, které běží dlouho.\n\nV seznamu najděte „BTC Alert“, vypněte „Spravovat automaticky“ a zapněte všechny přepínače: automatické spuštění, sekundární spuštění a běh na pozadí.</string>
+    <string name="guide_oppo_title">Automatické spouštění</string>
+    <string name="guide_oppo_text">Telefony Oppo, Realme a OnePlus blokují spouštění aplikací na pozadí bez povoleného automatického spouštění.\n\nV seznamu najděte „BTC Alert“ a zapněte automatické spouštění. Pokud je v nastavení baterie aplikace možnost „Povolit činnost na pozadí“, zapněte ji také.</string>
+    <string name="guide_vivo_title">Automatické spouštění na pozadí</string>
+    <string name="guide_vivo_text">Telefony Vivo ukončují aplikace na pozadí, které nemají povolené automatické spouštění.\n\nV seznamu najděte „BTC Alert“ a zapněte automatické spouštění. V nastavení baterie povolte také vysokou spotřebu energie na pozadí.</string>
+    <string name="guide_samsung_title">Aplikace, které se nikdy neuspí</string>
+    <string name="guide_samsung_text">Telefony Samsung uspávají aplikace, které jste delší dobu nepoužili – pak upozornění přestanou fungovat.\n\nV nastavení baterie otevřete „Limity používání na pozadí“ → „Aplikace, které se nikdy neuspí“ a přidejte „BTC Alert“.</string>
+
+    <string name="wizard_done_title_ok">Vše je připraveno</string>
+    <string name="wizard_done_title_partial">Skoro hotovo</string>
+    <string name="wizard_done_partial_text">Některá nastavení jsou vypnutá, takže upozornění nemusí být spolehlivá. K průvodci se můžete vrátit z hlavní obrazovky.</string>
+</resources>

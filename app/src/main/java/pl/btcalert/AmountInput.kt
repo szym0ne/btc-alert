@@ -29,18 +29,24 @@ object AmountInput {
      * Separator tysięcy wpisany ręcznie (po angielsku przecinek: "100,000") jest pomijany –
      * i tak dokłada go wyświetlanie. Po polsku przecinek i kropka oznaczają część dziesiętną.
      */
-    fun sanitize(input: String, groupingSep: Char, decimalSep: Char): String {
+    fun sanitize(
+        input: String,
+        groupingSep: Char,
+        decimalSep: Char,
+        fractionDigits: Int = MAX_FRACTION_DIGITS,
+    ): String {
         val cleaned = input.filter { (it.isDigit() || it == ',' || it == '.') && it != groupingSep }
         if (cleaned.count { it == ',' || it == '.' } > 1) {
             // Wklejona liczba z separatorami tysięcy, np. "96,412.50" albo "1.000.000".
-            return parsePrice(cleaned)?.let { toRaw(it, decimalSep) }
+            return parsePrice(cleaned)?.let { toRaw(it, decimalSep, fractionDigits) }
                 ?: cleaned.filter { it.isDigit() }.take(MAX_INT_DIGITS)
         }
         val sepIndex = cleaned.indexOfFirst { it == ',' || it == '.' }
         val intPart = (if (sepIndex < 0) cleaned else cleaned.substring(0, sepIndex)).take(MAX_INT_DIGITS)
         val intTrimmed = intPart.trimStart('0').ifEmpty { if (intPart.isNotEmpty() || sepIndex >= 0) "0" else "" }
-        if (sepIndex < 0) return intTrimmed
-        return intTrimmed + decimalSep + cleaned.substring(sepIndex + 1).take(MAX_FRACTION_DIGITS)
+        // Waluty bez części dziesiętnej (JPY) – separator dziesiętny jest pomijany.
+        if (sepIndex < 0 || fractionDigits == 0) return intTrimmed
+        return intTrimmed + decimalSep + cleaned.substring(sepIndex + 1).take(fractionDigits)
     }
 
     /** Surowy tekst z pola → liczba (separator dziesiętny może być przecinkiem albo kropką). */
@@ -48,12 +54,21 @@ object AmountInput {
         raw.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && !it.isInfinite() }
 
     /** Liczba → surowy tekst do pola, np. 96412.5 → "96412,5" po polsku. */
-    fun toRaw(value: Double, decimalSep: Char): String =
+    fun toRaw(value: Double, decimalSep: Char, fractionDigits: Int = MAX_FRACTION_DIGITS): String =
         BigDecimal.valueOf(value)
-            .setScale(MAX_FRACTION_DIGITS, RoundingMode.HALF_UP)
+            .setScale(fractionDigits, RoundingMode.HALF_UP)
             .stripTrailingZeros()
             .toPlainString()
             .replace('.', decimalSep)
+
+    /**
+     * Przelicza kwotę z pola przy zmianie waluty: × [ratio] (stosunek cen BTC w nowej i starej
+     * walucie) i zaokrągla do pełnych jednostek. Puste pole zostaje puste.
+     */
+    fun convert(raw: String, ratio: Double, decimalSep: Char): String {
+        val value = parse(raw) ?: return raw
+        return toRaw(Math.round(value * ratio).toDouble(), decimalSep, fractionDigits = 0)
+    }
 }
 
 /** Wyświetla "1000000" jako "1 000 000" (po polsku) albo "1,000,000" (po angielsku). */

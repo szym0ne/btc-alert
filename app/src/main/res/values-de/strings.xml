@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deutsch -->
+<resources>
+    <string name="ok">OK</string>
+    <string name="cancel">Abbrechen</string>
+
+    <string name="main_current_price">Aktueller Preis</string>
+    <string name="main_source">Quelle: %1$s · %2$s</string>
+    <string name="main_next_check">Nächste Prüfung gegen %1$s</string>
+    <string name="main_source_converted">Basierend auf %1$s von %2$s · %3$s</string>
+    <string name="main_fx_converted">umgerechnet zum NBP-Kurs (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_loading">Preis wird abgerufen…</string>
+    <string name="main_refresh">Jetzt aktualisieren</string>
+    <string name="main_currency">Währung</string>
+    <string name="main_currency_more">Mehr</string>
+    <string name="main_min_label">Alarm, wenn der Preis fällt auf (Min.)</string>
+    <string name="main_max_label">Alarm, wenn der Preis steigt auf (Max.)</string>
+    <string name="main_amount_placeholder">z. B. %1$s</string>
+    <string name="main_thresholds_converting">Schwellenwerte werden umgerechnet…</string>
+    <string name="main_save_start">Speichern und Überwachung starten</string>
+    <string name="main_save_changes">Änderungen speichern</string>
+    <string name="main_stop">Überwachung beenden</string>
+    <string name="main_active_alerts">Aktive Alarme: %1$s</string>
+    <string name="main_language">Sprache</string>
+    <string name="main_wizard">Berechtigungsassistent</string>
+    <string name="main_missing_title">⚠️ Fehlende Berechtigungen – Alarme kommen eventuell nicht an</string>
+    <string name="main_fix">Beheben</string>
+    <string name="language_system_with">Systemsprache (%1$s)</string>
+    <string name="main_theme">Erscheinungsbild</string>
+    <string name="theme_system">Systemstandard</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="main_status_notif">Dauerhafte Benachrichtigung</string>
+    <string name="main_status_notif_on">Sichtbar, solange die Überwachung läuft</string>
+    <string name="main_status_notif_off">Aus</string>
+    <string name="main_status_notif_live_note">Im Echtzeitmodus verlangt Android diese Benachrichtigung, und die App kann sie nicht selbst ausblenden. Nach dem Wegwischen erscheint sie nicht wieder, und in den Android-Benachrichtigungseinstellungen kannst du sie minimieren.</string>
+    <string name="main_status_notif_open">Benachrichtigungseinstellungen</string>
+    <string name="range_min">min. %1$s</string>
+    <string name="range_max">max. %1$s</string>
+    <string name="currency_source_nbp">NBP-Kurs</string>
+
+    <string name="interval_title">Preisprüfung</string>
+    <string name="interval_live">Echtzeit (WebSocket)</string>
+    <string name="interval_live_sub">Preis etwa jede Sekunde · schnellste Alarme · höherer Akkuverbrauch</string>
+    <string name="interval_group_periodic">Regelmäßig</string>
+    <string name="interval_1m">Jede Minute</string>
+    <string name="interval_5m">Alle 5 Minuten</string>
+    <string name="interval_10m">Alle 10 Minuten</string>
+    <string name="interval_30m">Alle 30 Minuten</string>
+    <string name="interval_1h">Jede Stunde</string>
+    <string name="interval_2h">Alle 2 Stunden</string>
+    <string name="interval_4h">Alle 4 Stunden</string>
+    <string name="interval_8h">Alle 8 Stunden</string>
+    <string name="interval_24h">Einmal täglich</string>
+    <string name="interval_3d">Alle 3 Tage</string>
+    <string name="interval_1w">Jede Woche</string>
+    <string name="interval_2w">Alle 2 Wochen</string>
+    <string name="interval_1mo">Jeden Monat</string>
+    <string name="interval_desc_live">Die App hält eine dauerhafte Verbindung zu Binance und erhält den Preis laufend. Bricht die Verbindung ab (Netzwechsel, kein Empfang, 24-Stunden-Limit von Binance), verbindet sie sich automatisch neu und prüft den Preis in der Zwischenzeit per REST.</string>
+    <string name="interval_desc_polling">Die App wird im gewählten Abstand geweckt, prüft den Preis mit einer einzigen Anfrage (REST) und schläft wieder ein. Geringerer Akkuverbrauch, aber ein Alarm kann sich um bis zum gewählten Abstand verzögern.</string>
+    <string name="interval_desc_no_exact">Die Berechtigung „Wecker &amp; Erinnerungen“ ist aus, daher kann Android die Prüfungen verzögern. Du kannst sie im Berechtigungsassistenten einschalten.</string>
+
+    <string name="status_stopped">Überwachung aus</string>
+    <string name="status_connecting">Verbindung zu Binance…</string>
+    <string name="status_live">Live (WebSocket)</string>
+    <string name="status_reconnecting">Neu verbinden…</string>
+    <string name="status_reconnecting_attempt">Neu verbinden… (Versuch %1$d)</string>
+    <string name="status_no_network">Kein Netz – Verbindung wird automatisch wiederhergestellt</string>
+    <string name="status_polling">Regelmäßig – %1$s</string>
+
+    <string name="error_invalid_min">Ungültiger Mindestwert</string>
+    <string name="error_invalid_max">Ungültiger Höchstwert</string>
+    <string name="error_no_threshold">Gib mindestens einen Schwellenwert ein</string>
+    <string name="error_min_ge_max">Das Minimum muss kleiner als das Maximum sein</string>
+    <string name="error_fetch">Preis konnte nicht abgerufen werden: %1$s</string>
+    <string name="error_no_fx">Kein NBP-Kurs – der Preis kann nicht in %1$s umgerechnet werden</string>
+    <string name="error_no_price">Kein aktueller Preis in %1$s</string>
+    <string name="error_convert_thresholds">Die Schwellenwerte konnten nicht umgerechnet werden – kein aktueller Preis. Bitte prüfe die Beträge.</string>
+    <string name="toast_saved">Gespeichert</string>
+    <string name="toast_notifications_denied">Ohne Benachrichtigungsberechtigung sind Alarme nicht sichtbar</string>
+
+    <string name="channel_monitor_name">Preisüberwachung</string>
+    <string name="channel_monitor_desc">Stille dauerhafte Benachrichtigung, solange die Überwachung läuft</string>
+    <string name="channel_alert_name">Preisalarme</string>
+    <string name="channel_alert_desc">Alarm, wenn der BTC-Preis dein Minimum oder Maximum erreicht</string>
+    <string name="notif_ongoing_title">BTC Alert aktiv</string>
+    <string name="notif_price_line">BTC: %1$s · %2$s</string>
+    <string name="notif_mode_live">Echtzeit (etwa jede Sekunde)</string>
+    <string name="notif_last_check">Letzte Prüfung %1$s</string>
+    <string name="notif_next_check">nächste gegen %1$s</string>
+    <string name="notif_fetching">Preis wird abgerufen…</string>
+    <string name="action_stop">Stopp</string>
+    <string name="alert_low_title">📉 BTC ist auf dein Minimum gefallen!</string>
+    <string name="alert_high_title">📈 BTC hat dein Maximum erreicht!</string>
+    <string name="alert_text">Preis: %1$s (Schwelle: %2$s)</string>
+
+    <string name="wizard_language_title">Sprache · Language</string>
+    <string name="wizard_language_text">Wähle die Sprache der App.\nChoose the app language.</string>
+    <string name="wizard_step">Schritt %1$d von %2$d</string>
+    <string name="wizard_start">Los geht’s</string>
+    <string name="wizard_next">Weiter</string>
+    <string name="wizard_skip">Überspringen</string>
+    <string name="wizard_back">← Zurück</string>
+    <string name="wizard_finish">Zur App</string>
+    <string name="status_granted">✓ Aktiviert</string>
+    <string name="status_not_granted">✗ Noch nicht aktiviert</string>
+
+    <string name="perm_notifications">Benachrichtigungen</string>
+    <string name="perm_battery">Uneingeschränkte Hintergrundnutzung</string>
+    <string name="perm_exact_alarms">Wecker &amp; Erinnerungen</string>
+
+    <string name="wizard_welcome_title">Willkommen bei BTC Alert</string>
+    <string name="wizard_welcome_text">BTC Alert verfolgt den Bitcoin-Preis und benachrichtigt dich, wenn er auf dein Minimum fällt oder auf dein Maximum steigt.\n\nDamit Alarme auch bei ausgeschaltetem Bildschirm ankommen, sind ein paar Einstellungen nötig. Dieser Assistent führt dich Schritt für Schritt hindurch.</string>
+
+    <string name="wizard_notif_title">Benachrichtigungen</string>
+    <string name="wizard_notif_text">Ohne diese Berechtigung kann die App weder Preisalarme noch den Überwachungsstatus anzeigen.</string>
+    <string name="wizard_notif_button">Benachrichtigungen erlauben</string>
+
+    <string name="wizard_battery_title">Uneingeschränkte Hintergrundnutzung</string>
+    <string name="wizard_battery_text">Android versetzt Apps im Hintergrund in den Ruhezustand, um Akku zu sparen. Dann würde der Preis nicht mehr geprüft, und ein Alarm könnte zu spät oder gar nicht kommen.\n\nWähle im angezeigten Dialog „Zulassen“.</string>
+    <string name="wizard_battery_button">Hintergrundnutzung erlauben</string>
+    <string name="wizard_battery_xiaomi">Stelle auf Xiaomi-Handys in den App-Einstellungen außerdem Akkusparmodus → „Keine Einschränkungen“ ein.</string>
+    <string name="wizard_battery_xiaomi_button">Xiaomi-Akkueinstellungen öffnen</string>
+
+    <string name="wizard_exact_title">Wecker &amp; Erinnerungen</string>
+    <string name="wizard_exact_text">Mit dieser Berechtigung kann die App bei regelmäßiger Preisprüfung (z. B. jede Minute) genau pünktlich aufwachen. Ohne sie kann Android die Prüfungen verzögern.\n\nAktiviere den Schalter neben „BTC Alert“.</string>
+    <string name="wizard_exact_button">Exakte Wecker erlauben</string>
+
+    <string name="wizard_guide_open">Einstellungen öffnen</string>
+    <string name="wizard_guide_link">Schritt-für-Schritt-Anleitung (dontkillmyapp.com)</string>
+    <string name="wizard_guide_hint">Die Namen der Optionen unterscheiden sich je nach Systemversion. Öffnet sich ein anderer Bildschirm, nutze die Schritt-für-Schritt-Anleitung.</string>
+    <string name="wizard_guide_confirm">Fertig – die Einstellung ist aktiv</string>
+
+    <string name="guide_xiaomi_title">Autostart</string>
+    <string name="guide_xiaomi_text">Xiaomi-Handys verhindern den Start von Apps im Hintergrund, wenn „Autostart“ nicht aktiviert ist. Ohne ihn wird die Überwachung nach einem Neustart nicht fortgesetzt und kann vom System beendet werden.\n\nSuche „BTC Alert“ in der Liste und aktiviere den Schalter.</string>
+    <string name="guide_huawei_title">App-Start</string>
+    <string name="guide_huawei_text">Huawei- und Honor-Handys entscheiden selbst, welche Apps im Hintergrund laufen dürfen, und beenden lange laufende Apps oft.\n\nSuche „BTC Alert“ in der Liste, deaktiviere „Automatisch verwalten“ und aktiviere alle Schalter: automatischer Start, sekundärer Start und Ausführung im Hintergrund.</string>
+    <string name="guide_oppo_title">Autostart</string>
+    <string name="guide_oppo_text">Oppo-, Realme- und OnePlus-Handys verhindern den Start von Apps im Hintergrund, wenn Autostart nicht erlaubt ist.\n\nSuche „BTC Alert“ in der Liste und aktiviere Autostart. Gibt es in den Akkueinstellungen der App die Option „Hintergrundaktivität zulassen“, aktiviere sie ebenfalls.</string>
+    <string name="guide_vivo_title">Autostart im Hintergrund</string>
+    <string name="guide_vivo_text">Vivo-Handys beenden Apps im Hintergrund, die keinen Autostart haben dürfen.\n\nSuche „BTC Alert“ in der Liste und aktiviere Autostart. Erlaube in den Akkueinstellungen außerdem einen hohen Stromverbrauch im Hintergrund.</string>
+    <string name="guide_samsung_title">Nie in den Standby versetzte Apps</string>
+    <string name="guide_samsung_text">Samsung-Handys versetzen Apps, die du länger nicht benutzt hast, in den Ruhezustand – dann funktionieren die Alarme nicht mehr.\n\nÖffne in den Akkueinstellungen „Einschränkungen der Hintergrundnutzung“ → „Nie in den Standby versetzte Apps“ und füge „BTC Alert“ hinzu.</string>
+
+    <string name="wizard_done_title_ok">Alles bereit</string>
+    <string name="wizard_done_title_partial">Fast fertig</string>
+    <string name="wizard_done_partial_text">Einige Einstellungen sind aus, daher sind Alarme eventuell nicht zuverlässig. Du kannst diesen Assistenten jederzeit über den Hauptbildschirm erneut öffnen.</string>
+</resources>

@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Odbiera alarmy i akcje z powiadomień: okresowe sprawdzenie ceny, strażnika trybu na żywo,
- * ręczne odświeżenie, przycisk „Zatrzymaj” i przesunięcie stałego powiadomienia.
+ * odświeżenie (przycisk i otwarcie aplikacji), przycisk „Zatrzymaj” i przesunięcie stałego powiadomienia.
  */
 class AlarmReceiver : BroadcastReceiver() {
 
@@ -33,15 +33,7 @@ class AlarmReceiver : BroadcastReceiver() {
         when (action) {
             ACTION_POLL -> {
                 if (!prefs.monitoring || interval.isLive) return
-                // Najpierw planujemy kolejne sprawdzenie – łańcuch nie przerwie się nawet przy błędzie.
-                AlarmScheduler.schedulePoll(ctx, interval.millis)
-                PriceState.setStatus(LiveStatus(ConnState.POLLING))
-                val ok = PriceProcessor.checkOnce(ctx, checkAlerts = true)
-                if (!ok) {
-                    // Brak sieci / błąd serwera – spróbuj wcześniej niż za pełny interwał.
-                    AlarmScheduler.schedulePoll(ctx, minOf(interval.millis, RETRY_MS))
-                }
-                Notifications.showStatus(ctx) // nowa cena, godzina sprawdzenia i następnego sprawdzenia
+                poll(ctx, interval)
             }
 
             ACTION_WATCHDOG -> {
@@ -58,9 +50,11 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (!started) PriceProcessor.checkOnce(ctx, checkAlerts = true)
             }
 
+            // Przycisk „Odśwież teraz” i otwarcie aplikacji: w trybie okresowym to pełne sprawdzenie,
+            // więc następne liczy się od tej chwili (np. 13:45 + 2 h = 15:45), jak po każdym sprawdzeniu.
             ACTION_REFRESH -> {
-                PriceProcessor.checkOnce(ctx, checkAlerts = prefs.monitoring)
-                if (prefs.monitoring && !interval.isLive) Notifications.showStatus(ctx)
+                if (prefs.monitoring && !interval.isLive) poll(ctx, interval)
+                else PriceProcessor.checkOnce(ctx, checkAlerts = prefs.monitoring)
             }
 
             // Przycisk „Zatrzymaj” w stałym powiadomieniu (działa w każdym trybie).
@@ -69,6 +63,22 @@ class AlarmReceiver : BroadcastReceiver() {
             // Użytkownik przesunął stałe powiadomienie – gdy jest włączone, pokazujemy je od razu ponownie.
             ACTION_STATUS_DISMISSED -> Notifications.onStatusDismissed(ctx)
         }
+    }
+
+    /** Okresowe sprawdzenie: plan następnego od teraz, pomiar ceny, odświeżenie stałego powiadomienia. */
+    private suspend fun poll(ctx: Context, interval: CheckInterval) {
+        // Najpierw planujemy kolejne sprawdzenie – łańcuch nie przerwie się nawet przy błędzie.
+        AlarmScheduler.schedulePoll(ctx, interval.nextDelayMs())
+        // Stałe powiadomienie i jego usługa od razu, jeszcze przed zapytaniem o cenę: alarm daje
+        // aplikacji tylko chwilę na uruchomienie usługi z tła (np. gdy system zamknął jej proces).
+        Notifications.showStatus(ctx)
+        PriceState.setStatus(LiveStatus(ConnState.POLLING))
+        val ok = PriceProcessor.checkOnce(ctx, checkAlerts = true)
+        if (!ok) {
+            // Brak sieci / błąd serwera – spróbuj wcześniej niż za pełny interwał.
+            AlarmScheduler.schedulePoll(ctx, minOf(interval.nextDelayMs(), RETRY_MS))
+        }
+        Notifications.showStatus(ctx) // nowa cena, godzina sprawdzenia i następnego sprawdzenia
     }
 
     companion object {

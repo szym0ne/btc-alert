@@ -100,10 +100,26 @@ class AmountInputTest {
 
     @Test
     fun nbpConversion() {
-        val rates = NbpRates.Rates(usdPln = 4.0, eurPln = 4.25, date = "2026-11-25", fetchedAt = 0L)
+        val rates = NbpRates.Rates(mids = mapOf("USD" to 4.0, "EUR" to 4.25), date = "2026-11-25", fetchedAt = 0L)
         assertEquals(100.0, NbpRates.convert(100.0, "usd", null)!!, 0.0)
         assertEquals(400.0, NbpRates.convert(100.0, "pln", rates)!!, 1e-9)
         assertEquals(100.0 * 4.0 / 4.25, NbpRates.convert(100.0, "eur", rates)!!, 1e-9)
         assertNull(NbpRates.convert(100.0, "pln", null)) // bez kursu NBP nie zgadujemy ceny
+    }
+
+    /** Przeliczanie progów min/max przy zmianie waluty – zaokrąglenie do pełnych jednostek. */
+    @Test
+    fun thresholdConversion() {
+        assertEquals("408350", AmountInput.convert("100000", 4.0835, ','))
+        assertEquals("91234", AmountInput.convert("100000", 0.912341, ','))
+        assertEquals("", AmountInput.convert("", 4.0, ','))
+        assertEquals("1500", AmountInput.convert("1500,4", 1.0, ','))
+    }
+
+    /** Waluty bez części dziesiętnej (JPY). */
+    @Test
+    fun noFractionCurrency() {
+        assertEquals("123", AmountInput.sanitize("123,45", pl.first, pl.second, fractionDigits = 0))
+        assertEquals("9649799", AmountInput.toRaw(9_649_799.4, ',', fractionDigits = 0))
     }
 }

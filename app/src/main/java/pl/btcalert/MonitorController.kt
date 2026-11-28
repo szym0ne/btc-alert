@@ -2,6 +2,7 @@ package pl.btcalert
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
 
 /** Jedno miejsce, które włącza / wyłącza monitoring zgodnie z wybraną częstotliwością. */
@@ -29,7 +30,7 @@ object MonitorController {
         } else {
             PriceMonitorService.stop(app)
             PriceState.setStatus(LiveStatus(ConnState.POLLING))
-            AlarmScheduler.schedulePoll(app, interval.millis)
+            AlarmScheduler.schedulePoll(app, interval.nextDelayMs())
             Notifications.showStatus(app) // stałe powiadomienie także w trybie okresowym
             // Pierwsze sprawdzenie od razu, kolejne wg harmonogramu.
             app.sendBroadcast(Intent(app, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_POLL))
@@ -74,9 +75,9 @@ object MonitorController {
         } else {
             if (prefs.nextCheckAt < System.currentTimeMillis() - STALE_SCHEDULE_MS) {
                 // Zaplanowany alarm przepadł (np. aplikacja została wymuszenie zatrzymana) – planujemy od nowa.
-                AlarmScheduler.schedulePoll(app, prefs.checkInterval.millis)
+                AlarmScheduler.schedulePoll(app, prefs.checkInterval.nextDelayMs())
             }
-            Notifications.showStatus(app) // na wypadek, gdyby stałe powiadomienie zniknęło
+            Notifications.showStatus(app) // na wypadek, gdyby powiadomienie zniknęło albo system zamknął jego usługę
         }
     }
 
@@ -86,11 +87,51 @@ object MonitorController {
         Notifications.showStatus(context.applicationContext)
     }
 
-    /** Jednorazowe sprawdzenie ceny (przycisk „Odśwież teraz”). */
+    /**
+     * Jednorazowe sprawdzenie ceny: przycisk „Odśwież teraz” i otwarcie aplikacji ([refreshOnOpen]).
+     * W trybie okresowym następne sprawdzenie liczy się od tej chwili (np. 13:45 + 2 h = 15:45),
+     * tak jak po każdym sprawdzeniu.
+     */
     fun refreshNow(context: Context) {
         val app = context.applicationContext
         app.sendBroadcast(Intent(app, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_REFRESH))
     }
 
+    /**
+     * Sprawdzenie przy każdym otwarciu aplikacji, także po powrocie do niej (tryby okresowe
+     * i wyłączony monitoring – w trybie na żywo cenę dostarcza usługa). Najwyżej raz na minutę,
+     * patrz [openRefreshDue] – np. obrócenie ekranu albo szybkie przełączanie aplikacji nie
+     * wysyła kolejnych zapytań.
+     */
+    fun refreshOnOpen(context: Context) {
+        val elapsed = SystemClock.elapsedRealtime()
+        val due = openRefreshDue(
+            now = System.currentTimeMillis(),
+            lastCheckAt = PriceState.state.value.updatedAt,
+            elapsed = elapsed,
+            lastAttemptElapsed = lastOpenRefresh,
+        )
+        if (!due) return
+        lastOpenRefresh = elapsed
+        refreshNow(context)
+    }
+
+    /**
+     * Czy przy otwarciu aplikacji sprawdzić cenę: nie, gdy ostatnie udane sprawdzenie ([lastCheckAt],
+     * czas zegarowy) albo poprzednia taka próba ([lastAttemptElapsed], czas od uruchomienia telefonu)
+     * były mniej niż minutę temu. Zegar cofnięty przez użytkownika (ostatnie sprawdzenie „w
+     * przyszłości”) sprawdzenia nie blokuje.
+     */
+    fun openRefreshDue(now: Long, lastCheckAt: Long?, elapsed: Long, lastAttemptElapsed: Long?): Boolean {
+        if (lastCheckAt != null && now - lastCheckAt in 0 until OPEN_REFRESH_EVERY_MS) return false
+        if (lastAttemptElapsed != null && elapsed - lastAttemptElapsed in 0 until OPEN_REFRESH_EVERY_MS) return false
+        return true
+    }
+
+    /** Kiedy (czas od uruchomienia telefonu) ostatnio sprawdzaliśmy cenę przy otwarciu aplikacji. */
+    @Volatile
+    private var lastOpenRefresh: Long? = null
+
+    private const val OPEN_REFRESH_EVERY_MS = 60_000L
     private const val STALE_SCHEDULE_MS = 2 * 60_000L
 }

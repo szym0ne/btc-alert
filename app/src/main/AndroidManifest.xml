@@ -43,6 +43,16 @@
                 android:value="Real-time Bitcoin price monitoring over a WebSocket to alert the user when a price threshold is crossed" />
         </service>
 
+        <!-- Tryby okresowe: usługa tylko trzyma stałe powiadomienie (sprawdzenia budzą alarmy) -->
+        <service
+            android:name=".StatusService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Persistent status notification, enabled by the user, for scheduled Bitcoin price checks that alert the user when a price threshold is crossed; the checks run on exact alarms" />
+        </service>
+
         <!-- Okresowe sprawdzenia, strażnik trybu na żywo, ręczne odświeżenie -->
         <receiver
             android:name=".AlarmReceiver"

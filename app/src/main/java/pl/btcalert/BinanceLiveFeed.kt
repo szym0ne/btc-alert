@@ -16,9 +16,9 @@ import org.json.JSONObject
 import kotlin.random.Random
 
 /**
- * Stałe połączenie WebSocket z Binance – jedno połączenie, dwa strumienie naraz:
- * BTCUSDT@miniTicker (cena w USD) i BTCEUR@miniTicker (cena w EUR), ok. 1 wiadomość/s każdy,
- * z automatycznym ponownym łączeniem.
+ * Stałe połączenie WebSocket z Binance – jedno połączenie, kilka strumieni naraz:
+ * zawsze BTCUSDT@miniTicker (cena w USD) i para wybranej waluty, jeśli ją ma (np. BTCEUR, BTCJPY),
+ * ok. 1 wiadomość/s każdy, z automatycznym ponownym łączeniem.
  *
  * Kiedy łączymy się ponownie:
  *  - **zmiana sieci** (np. Wi-Fi → LTE): [onNetworkAvailable] z nową siecią → natychmiast,
@@ -35,11 +35,23 @@ class BinanceLiveFeed(
     private val scope: CoroutineScope,
     private val client: OkHttpClient,
     private val listener: Listener,
+    /** Pary do śledzenia, np. ["BTCUSDT", "BTCJPY"]. */
+    private var symbols: List<String>,
 ) {
     interface Listener {
-        /** [symbol] = "BTCUSDT" albo "BTCEUR". */
+        /** [symbol] = para, np. "BTCUSDT" albo "BTCEUR". */
         fun onPrice(symbol: String, price: Double)
         fun onStatus(status: LiveStatus)
+    }
+
+    /** Zmiana śledzonych par (np. po zapisaniu innej waluty) – łączymy się od razu z nowym zestawem. */
+    fun setSymbols(newSymbols: List<String>) {
+        if (newSymbols == symbols) return
+        symbols = newSymbols
+        if (started && networkAvailable) {
+            attempt = 0
+            connect()
+        }
     }
 
     private var started = false
@@ -117,7 +129,9 @@ class BinanceLiveFeed(
         reconnectJob?.cancel()
         abandonSocket(graceful = true)
         val gen = generation
-        val url = URLS[attempt % URLS.size] // przy kolejnych próbach na zmianę serwer główny i zapasowy
+        // Przy kolejnych próbach na zmianę serwer główny i zapasowy.
+        val streams = symbols.joinToString("/") { it.lowercase() + "@miniTicker" }
+        val url = HOSTS[attempt % HOSTS.size] + "/stream?streams=" + streams
         lastMessageAt = SystemClock.elapsedRealtime()
         receivedOnCurrent = false
         listener.onStatus(
@@ -239,9 +253,9 @@ class BinanceLiveFeed(
     }
 
     companion object {
-        private val URLS = listOf(
-            "wss://stream.binance.com:443/stream?streams=btcusdt@miniTicker/btceur@miniTicker",
-            "wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker/btceur@miniTicker",
+        private val HOSTS = listOf(
+            "wss://stream.binance.com:443",
+            "wss://data-stream.binance.vision",
         )
         private const val STALE_MS = 30_000L
         private const val WATCHDOG_TICK_MS = 5_000L
