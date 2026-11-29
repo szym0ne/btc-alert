@@ -2,7 +2,44 @@
 
 Brak zaplanowanych zmian.
 
-Do sprawdzenia w 1.1.6 (testy na jednym urządzeniu):
+Do sprawdzenia w 1.1.7 – oprócz punktów dla 1.1.6 niżej:
+- **Restart z alertem na liście:** alert ma wrócić po uruchomieniu bez dźwięku, z tą samą treścią
+  i godziną.
+- **Interwał:** kto miał „co 2 tygodnie” albo „co miesiąc”, po aktualizacji ma „co tydzień”.
+- **Kłódka:** przy włączonym „Sprawdzaj też po odblokowaniu” stałe powiadomienie pokazuje np.
+  „Co godzinę + 🔓”.
+
+## Zmiany w 1.1.7 (ustalone i wprowadzone 29.11.2026, w testach)
+
+- **Alert wraca po restarcie telefonu.** Android usuwa przy restarcie wszystkie powiadomienia.
+  Do 1.1.6 sprawdzenie po restarcie traktowało to jak usunięcie przez użytkownika: kwadrans
+  zwłoki, a potem kolejne sprawdzenie dopiero po interwale. Przy „co miesiąc” alert znikał
+  na tygodnie.
+  - Teraz alert, który był na liście, wraca po cichu z tą samą treścią i godziną: „spadł”,
+    „nadal”, „znowu” albo „wrócił”.
+  - Rozpoznanie: ostatnio wysłany przed uruchomieniem systemu, a usunięcia nikt nie zgłosił
+    (`AlertLogic.clearedByRestart`, `restoredPost`, testy w `AlertLogicTest`).
+  - Przywraca `BootReceiver`, a w razie potrzeby także sprawdzenie ceny i otwarcie aplikacji
+    (`AlertChecker.restoreIfClearedByRestart`).
+  - Czas i rodzaj ostatniego alertu w `Prefs` (`*_posted_at`, `*_last_post`).
+  - Cicho dzięki własnej grupie z `GROUP_ALERT_SUMMARY`, bo `setOnlyAlertOnce` nie wycisza nowego
+    powiadomienia.
+- **Bez „co 2 tygodnie” i „co miesiąc”.** Najdłuższy interwał to tydzień. Zapisane wcześniej
+  zamieniają się na „co tydzień” (`CheckInterval.fromMinutes`), a nie na „Na żywo”. Teksty
+  `interval_2w` i `interval_1mo` usunięte ze wszystkich 12 języków. Powód: jedno sprawdzenie
+  prawie nie zużywa baterii, więc długi interwał tylko opóźniał alerty.
+- **Drobne zmiany w interfejsie** (pomysły użytkownika, 29.11.2026; teksty w 12 językach):
+  - podpis pod „Sprawdzaj też po odblokowaniu” krótko „Najwyżej raz na minutę”
+    (`main_unlock_check_on`);
+  - przy trybie na żywo „większe zużycie baterii i danych” (`interval_live_sub`); szacunki
+    zużycia danych w README;
+  - w stałym powiadomieniu przy włączonym „Sprawdzaj też po odblokowaniu” kłódka przy
+    interwale, np. „Co godzinę + 🔓” (`Notifications.UNLOCK_MARK`). Także w widoku zwiniętym
+    przy „Ukryj cenę między min a max”. Zmiana przełącznika od razu odświeża powiadomienie.
+  - Użytkownik wybrał 🔓, a nie 🔑, choć pałąk otwartej kłódki słabo widać. Wygląd emoji zależy
+    od czcionki w telefonie, aplikacja go nie zmieni.
+
+Do sprawdzenia od 1.1.6 (testy na jednym urządzeniu):
 - **HyperOS (Xiaomi Pad Mini):** rano po nocy stałe powiadomienie ma być na liście najpóźniej
   ok. 2 s po odblokowaniu (poprawka z 1.1.5). Diagnoza przez adb jest opisana w części „Stałe
   powiadomienie na HyperOS” niżej.
@@ -38,7 +75,8 @@ Wszystkie nowe teksty są we wszystkich 12 językach.
   - Wymaga stałego powiadomienia, bo odblokowanie zauważa tylko `StatusService`. Bez niego
     przełącznik jest nieaktywny, z podpisem „Wymaga stałego powiadomienia”, a zapisany wybór
     wraca po ponownym włączeniu.
-  - Podpisy: „Najwyżej raz na minutę, następne sprawdzenie liczy się od tej chwili” /
+  - Podpisy (w 1.1.6; od 1.1.7 pierwszy krótko „Najwyżej raz na minutę”): „Najwyżej raz na
+    minutę, następne sprawdzenie liczy się od tej chwili” /
     „Tylko według interwału”.
 - **Przełącznik „Ukryj cenę między min a max”** (pomysł użytkownika, 29.11.2026; najpierw
   odłożony na po testach, ale użytkownik poprosił o niego od razu w 1.1.6). Pod „Stałe
@@ -218,10 +256,13 @@ poprzedni. Eksperyment sprawdzał takie pomysły:
 
 ## Wprowadzone
 
-Ostatnio wprowadzone – wersja 1.1.6 (29.11.2026, w testach): przełączniki „Sprawdzaj też po
-odblokowaniu” i „Ukryj cenę między min a max”, krótszy wiersz „Sprawdzenie … · następne …”,
-daty bez roku i samo „Na żywo” w stałym powiadomieniu – szczegóły wyżej, w części
-„Zmiany w 1.1.6”.
+Ostatnio wprowadzone – wersja 1.1.7 (29.11.2026, w testach): alert wraca po restarcie
+telefonu, najdłuższy interwał to tydzień, „Najwyżej raz na minutę”, „…baterii i danych”
+i „Co godzinę + 🔓” – szczegóły wyżej, w części „Zmiany w 1.1.7”.
+
+Wersja 1.1.6 (29.11.2026, testowa): przełączniki „Sprawdzaj też po odblokowaniu” i „Ukryj cenę
+między min a max”, krótszy wiersz „Sprawdzenie … · następne …”, daty bez roku i samo „Na żywo”
+w stałym powiadomieniu – szczegóły wyżej, w części „Zmiany w 1.1.6”.
 
 Wersja 1.1.5 (29.11.2026, testowa): alerty bez marginesu 0,5% oraz stałe powiadomienie
 wysyłane ponownie po każdym odblokowaniu (HyperOS) – szczegóły wyżej.

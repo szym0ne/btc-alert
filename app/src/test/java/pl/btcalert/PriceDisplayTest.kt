@@ -5,8 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDateTime
-import java.time.ZoneId
 
 /** Która cena jest pokazywana dla danej waluty i skąd pochodzi. */
 class PriceDisplayTest {
@@ -108,13 +106,15 @@ class PriceDisplayTest {
     }
 
     @Test
-    fun monthlyIntervalIsCalendarMonth() {
-        val zone = ZoneId.systemDefault()
-        val start = LocalDateTime.of(2027, 1, 31, 12, 0).atZone(zone).toInstant().toEpochMilli()
-        val delay = CheckInterval.MONTH_1.nextDelayMs(start)
-        assertEquals(28 * 24 * 60 * 60_000L, delay) // 31.01 → 28.02.2027
-        assertEquals(3 * 24 * 60 * 60_000L, CheckInterval.DAY_3.nextDelayMs(start))
-        assertEquals(CheckInterval.WEEK_2, CheckInterval.fromMinutes(CheckInterval.WEEK_2.minutes))
+    fun removedLongIntervalsBecomeWeekly() {
+        // „Co 2 tygodnie” (20 160 min) i „co miesiąc” (43 200 min) usunięte w 1.1.7 – zapisane
+        // wcześniej to teraz „co tydzień”, a nie „Na żywo”.
+        assertEquals(CheckInterval.WEEK_1, CheckInterval.fromMinutes(14 * 1440))
+        assertEquals(CheckInterval.WEEK_1, CheckInterval.fromMinutes(30 * 1440))
+        assertEquals(CheckInterval.WEEK_1, CheckInterval.fromMinutes(CheckInterval.WEEK_1.minutes))
+        assertEquals(CheckInterval.LIVE, CheckInterval.fromMinutes(0))
+        assertEquals(CheckInterval.WEEK_1, CheckInterval.entries.last()) // najdłuższy interwał
+        assertEquals(3 * 24 * 60 * 60_000L, CheckInterval.DAY_3.nextDelayMs())
     }
 
     @Test

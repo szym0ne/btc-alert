@@ -40,7 +40,7 @@
     <string name="main_hide_price_on">Widać ją po rozwinięciu powiadomienia</string>
     <string name="main_hide_price_off">Cena zawsze widoczna</string>
     <string name="main_unlock_check">Sprawdzaj też po odblokowaniu</string>
-    <string name="main_unlock_check_on">Najwyżej raz na minutę, następne sprawdzenie liczy się od tej chwili</string>
+    <string name="main_unlock_check_on">Najwyżej raz na minutę</string>
     <string name="main_unlock_check_off">Tylko według interwału</string>
     <string name="main_needs_status_notif">Wymaga stałego powiadomienia</string>
     <string name="range_min">min %1$s</string>
@@ -50,7 +50,7 @@
     <!-- Częstotliwość sprawdzania -->
     <string name="interval_title">Sprawdzanie ceny</string>
     <string name="interval_live">Na żywo (WebSocket)</string>
-    <string name="interval_live_sub">Cena mniej więcej co sekundę · najszybsze alerty · większe zużycie baterii</string>
+    <string name="interval_live_sub">Cena mniej więcej co sekundę · najszybsze alerty · większe zużycie baterii i danych</string>
     <string name="interval_group_periodic">Okresowo</string>
     <string name="interval_1m">Co minutę</string>
     <string name="interval_5m">Co 5 minut</string>
@@ -63,8 +63,6 @@
     <string name="interval_24h">Raz na dobę</string>
     <string name="interval_3d">Co 3 dni</string>
     <string name="interval_1w">Co tydzień</string>
-    <string name="interval_2w">Co 2 tygodnie</string>
-    <string name="interval_1mo">Co miesiąc</string>
     <string name="interval_desc_live">Aplikacja utrzymuje stałe połączenie z Binance i dostaje cenę na bieżąco. Gdy połączenie zostanie zerwane (zmiana sieci, brak zasięgu, 24-godzinny limit Binance), łączy się ponownie automatycznie, a w międzyczasie sprawdza cenę przez REST.</string>
     <string name="interval_desc_polling">Aplikacja budzi się w wybranych odstępach, sprawdza cenę jednym zapytaniem (REST) i znowu usypia. Mniejsze zużycie baterii, ale alert może przyjść z opóźnieniem do wybranego czasu.</string>
     <string name="interval_desc_no_exact">Uprawnienie „Alarmy i przypomnienia” jest wyłączone, więc Android może opóźniać sprawdzenia. Możesz je włączyć w kreatorze uprawnień.</string>

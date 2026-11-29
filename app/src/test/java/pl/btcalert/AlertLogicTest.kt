@@ -244,6 +244,32 @@ class AlertLogicTest {
     }
 
     @Test
+    fun alertClearedByRestartComesBack() {
+        val bootAt = t0 + 10 * 60 * minute
+        val shownBefore = alerted() // alert o t0, na liście, telefon zrestartowany 10 h później
+        assertTrue(AlertLogic.clearedByRestart(shownBefore, postedAt = t0, bootAt = bootAt))
+        assertTrue(AlertLogic.clearedByRestart(shownBefore, postedAt = 0L, bootAt = bootAt)) // zapis z 1.1.6
+        // Usunięty przez użytkownika przed restartem – nie wraca.
+        assertFalse(AlertLogic.clearedByRestart(AlertLogic.removed(shownBefore, t0 + minute), t0, bootAt))
+        // Wysłany już po uruchomieniu systemu – jest na liście, nic do przywracania.
+        assertFalse(AlertLogic.clearedByRestart(shownBefore, postedAt = bootAt + minute, bootAt = bootAt))
+        // Alertu nie było (np. po „Zapisz”).
+        assertFalse(AlertLogic.clearedByRestart(AlertState(), postedAt = 0L, bootAt = bootAt))
+    }
+
+    @Test
+    fun restoredAlertShowsWhatWasOnTheList() {
+        val alerted = alerted()
+        assertEquals(AlertPost.ALERT, AlertLogic.restoredPost(alerted, AlertPost.ALERT))
+        assertEquals(AlertPost.STILL, AlertLogic.restoredPost(alerted, AlertPost.STILL))
+        assertEquals(AlertPost.AGAIN, AlertLogic.restoredPost(alerted, AlertPost.AGAIN))
+        assertEquals(AlertPost.ALERT, AlertLogic.restoredPost(alerted, null)) // zapis z 1.1.6
+        val returned = low(alerted, 352_000.0, t0 + 10 * minute, shown = true).state
+        assertEquals(AlertPost.RETURNED, AlertLogic.restoredPost(returned, AlertPost.RETURNED))
+        assertEquals(AlertPost.RETURNED, AlertLogic.restoredPost(returned, null))
+    }
+
+    @Test
     fun hidePriceOnlyBetweenMinAndMax() {
         // „Ukryj cenę między min a max”: zwinięte stałe powiadomienie bez ceny tylko w zakresie.
         assertTrue(AlertLogic.hidesPrice(true, PriceZone.IN_RANGE))

@@ -39,7 +39,7 @@
     <string name="main_hide_price_on">Zobrazí se po rozbalení oznámení</string>
     <string name="main_hide_price_off">Cena vždy viditelná</string>
     <string name="main_unlock_check">Kontrolovat i po odemčení</string>
-    <string name="main_unlock_check_on">Nejvýše jednou za minutu, další kontrola se počítá od té chvíle</string>
+    <string name="main_unlock_check_on">Nejvýše jednou za minutu</string>
     <string name="main_unlock_check_off">Jen podle intervalu</string>
     <string name="main_needs_status_notif">Vyžaduje trvalé oznámení</string>
     <string name="range_min">min. %1$s</string>
@@ -48,7 +48,7 @@
 
     <string name="interval_title">Kontrola ceny</string>
     <string name="interval_live">V reálném čase (WebSocket)</string>
-    <string name="interval_live_sub">Cena zhruba každou sekundu · nejrychlejší upozornění · vyšší spotřeba baterie</string>
+    <string name="interval_live_sub">Cena zhruba každou sekundu · nejrychlejší upozornění · vyšší spotřeba baterie a dat</string>
     <string name="interval_group_periodic">Pravidelně</string>
     <string name="interval_1m">Každou minutu</string>
     <string name="interval_5m">Každých 5 minut</string>
@@ -61,8 +61,6 @@
     <string name="interval_24h">Jednou denně</string>
     <string name="interval_3d">Každé 3 dny</string>
     <string name="interval_1w">Každý týden</string>
-    <string name="interval_2w">Každé 2 týdny</string>
-    <string name="interval_1mo">Každý měsíc</string>
     <string name="interval_desc_live">Aplikace udržuje trvalé spojení s Binance a dostává cenu průběžně. Když se spojení přeruší (změna sítě, bez signálu, 24hodinový limit Binance), automaticky se znovu připojí a mezitím kontroluje cenu přes REST.</string>
     <string name="interval_desc_polling">Aplikace se probouzí ve zvoleném intervalu, zkontroluje cenu jediným dotazem (REST) a znovu usne. Méně vybíjí baterii, ale upozornění se může zpozdit až o zvolený interval.</string>
     <string name="interval_desc_no_exact">Oprávnění „Budíky a připomenutí“ je vypnuté, takže Android může kontroly zpožďovat. Můžete ho zapnout v průvodci oprávněními.</string>

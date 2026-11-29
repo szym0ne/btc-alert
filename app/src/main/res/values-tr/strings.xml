@@ -39,7 +39,7 @@
     <string name="main_hide_price_on">Bildirim genişletilince görünür</string>
     <string name="main_hide_price_off">Fiyat her zaman görünür</string>
     <string name="main_unlock_check">Kilit açıldığında da kontrol et</string>
-    <string name="main_unlock_check_on">Dakikada en fazla bir kez, sonraki kontrol o andan itibaren sayılır</string>
+    <string name="main_unlock_check_on">Dakikada en fazla bir kez</string>
     <string name="main_unlock_check_off">Yalnızca seçilen aralıkta</string>
     <string name="main_needs_status_notif">Kalıcı bildirim gerektirir</string>
     <string name="range_min">min. %1$s</string>
@@ -48,7 +48,7 @@
 
     <string name="interval_title">Fiyat kontrolü</string>
     <string name="interval_live">Gerçek zamanlı (WebSocket)</string>
-    <string name="interval_live_sub">Yaklaşık her saniye fiyat · en hızlı uyarılar · daha yüksek pil tüketimi</string>
+    <string name="interval_live_sub">Yaklaşık her saniye fiyat · en hızlı uyarılar · daha yüksek pil ve veri tüketimi</string>
     <string name="interval_group_periodic">Düzenli aralıklarla</string>
     <string name="interval_1m">Her dakika</string>
     <string name="interval_5m">5 dakikada bir</string>
@@ -61,8 +61,6 @@
     <string name="interval_24h">Günde bir</string>
     <string name="interval_3d">3 günde bir</string>
     <string name="interval_1w">Haftada bir</string>
-    <string name="interval_2w">2 haftada bir</string>
-    <string name="interval_1mo">Ayda bir</string>
     <string name="interval_desc_live">Uygulama Binance ile kalıcı bir bağlantı kurar ve fiyatı anlık olarak alır. Bağlantı koparsa (ağ değişikliği, sinyal yok, Binance’in 24 saat sınırı) otomatik olarak yeniden bağlanır ve bu sırada fiyatı REST ile kontrol eder.</string>
     <string name="interval_desc_polling">Uygulama seçilen aralıkta uyanır, fiyatı tek bir istekle (REST) kontrol eder ve yeniden uykuya geçer. Daha az pil tüketir ancak bir uyarı seçilen aralık kadar gecikebilir.</string>
     <string name="interval_desc_no_exact">“Alarmlar ve hatırlatıcılar” izni kapalı olduğundan Android kontrolleri geciktirebilir. Bu izni izin sihirbazından açabilirsiniz.</string>

@@ -39,7 +39,7 @@
     <string name="main_hide_price_on">Visibile espandendo la notifica</string>
     <string name="main_hide_price_off">Prezzo sempre visibile</string>
     <string name="main_unlock_check">Controlla anche dopo lo sblocco</string>
-    <string name="main_unlock_check_on">Al massimo una volta al minuto, il controllo successivo parte da quel momento</string>
+    <string name="main_unlock_check_on">Al massimo una volta al minuto</string>
     <string name="main_unlock_check_off">Solo secondo l’intervallo</string>
     <string name="main_needs_status_notif">Richiede la notifica permanente</string>
     <string name="range_min">min %1$s</string>
@@ -48,7 +48,7 @@
 
     <string name="interval_title">Controllo del prezzo</string>
     <string name="interval_live">Tempo reale (WebSocket)</string>
-    <string name="interval_live_sub">Prezzo circa ogni secondo · avvisi più rapidi · consumo di batteria maggiore</string>
+    <string name="interval_live_sub">Prezzo circa ogni secondo · avvisi più rapidi · consumo di batteria e dati maggiore</string>
     <string name="interval_group_periodic">Periodicamente</string>
     <string name="interval_1m">Ogni minuto</string>
     <string name="interval_5m">Ogni 5 minuti</string>
@@ -61,8 +61,6 @@
     <string name="interval_24h">Una volta al giorno</string>
     <string name="interval_3d">Ogni 3 giorni</string>
     <string name="interval_1w">Ogni settimana</string>
-    <string name="interval_2w">Ogni 2 settimane</string>
-    <string name="interval_1mo">Ogni mese</string>
     <string name="interval_desc_live">L’app mantiene una connessione permanente con Binance e riceve il prezzo a ogni variazione. Se la connessione si interrompe (cambio di rete, assenza di segnale, limite di 24 ore di Binance), si riconnette automaticamente e nel frattempo controlla il prezzo tramite REST.</string>
     <string name="interval_desc_polling">L’app si attiva all’intervallo scelto, controlla il prezzo con una sola richiesta (REST) e torna in sospensione. Consuma meno batteria, ma un avviso può arrivare in ritardo, al massimo di tutto l’intervallo scelto.</string>
     <string name="interval_desc_no_exact">L’autorizzazione “Sveglie e promemoria” è disattivata, quindi Android può ritardare i controlli. Puoi attivarla nella guida alle autorizzazioni.</string>

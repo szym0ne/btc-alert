@@ -88,7 +88,7 @@ object Notifications {
             else -> R.string.notif_ongoing_title
         }
         val collapsed = if (AlertLogic.hidesPrice(prefs.hidePriceInRange, zone)) {
-            statusMode(context, prefs.checkInterval, PriceState.state.value)
+            statusMode(context, prefs.checkInterval, PriceState.state.value, prefs.checkOnUnlock)
         } else {
             text.substringBefore('\n')
         }
@@ -128,7 +128,7 @@ object Notifications {
 
         val price = currentPrice(prefs, s)
         val priceText = price?.let { formatPrice(it, currency, locale, wholeUnits = true) } ?: "—"
-        val mode = statusMode(context, interval, s)
+        val mode = statusMode(context, interval, s, prefs.checkOnUnlock)
         val lines = mutableListOf(context.getString(R.string.notif_price_line, priceText, mode))
 
         if (!interval.isLive) {
@@ -149,12 +149,19 @@ object Notifications {
         return lines.joinToString("\n")
     }
 
-    /** Tryb w stałym powiadomieniu: interwał („Co 5 minut”), „Na żywo” albo stan połączenia. */
-    private fun statusMode(context: Context, interval: CheckInterval, s: PriceState.Snapshot): String = when {
-        !interval.isLive -> context.getString(interval.label)
-        s.status.state == ConnState.LIVE -> context.getString(R.string.notif_mode_live)
-        else -> s.status.label(context) // np. „Ponowne łączenie… (próba 2)”
-    }
+    /**
+     * Tryb w stałym powiadomieniu: interwał („Co 5 minut”), „Na żywo” albo stan połączenia.
+     * Przy „Sprawdzaj też po odblokowaniu” ([unlockCheck]) z kłódką: „Co godzinę + 🔓”.
+     */
+    private fun statusMode(context: Context, interval: CheckInterval, s: PriceState.Snapshot, unlockCheck: Boolean): String =
+        when {
+            !interval.isLive -> context.getString(interval.label) + if (unlockCheck) UNLOCK_MARK else ""
+            s.status.state == ConnState.LIVE -> context.getString(R.string.notif_mode_live)
+            else -> s.status.label(context) // np. „Ponowne łączenie… (próba 2)”
+        }
+
+    /** „ + 🔓” (otwarta kłódka) – dopisek przy interwale, gdy cena jest sprawdzana także po odblokowaniu. */
+    private const val UNLOCK_MARK = " + 🔓"
 
     /** Cena w zapisanej walucie: bieżąca albo z ostatniego sprawdzenia. */
     private fun currentPrice(prefs: Prefs, s: PriceState.Snapshot): Double? = when {
@@ -272,6 +279,7 @@ object Notifications {
         price: Double,
         threshold: Double,
         currency: String,
+        restore: Boolean = false,
     ) {
         ensureChannels(context)
         val nm = NotificationManagerCompat.from(context)
@@ -315,8 +323,17 @@ object Notifications {
                 receiverIntent(context, AlarmReceiver.ACTION_ALERT_STOP, RC_ALERT_STOP + side.ordinal, side),
             )
         if (earlier != null) b.setStyle(NotificationCompat.BigTextStyle().bigText("$text\n$earlier"))
+        if (restore) {
+            // Przywrócenie po restarcie to nowe powiadomienie, więc setOnlyAlertOnce go nie wycisza.
+            // Własna grupa bez podsumowania z GROUP_ALERT_SUMMARY – tak działa setSilent(), tylko bez
+            // wspólnej grupy „silent”, w której jest już stałe powiadomienie.
+            b.setGroup(GROUP_RESTORED + side.name)
+            b.setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+        }
         nm.notify(side.notificationId, b.build())
     }
+
+    private const val GROUP_RESTORED = "pl.btcalert.restored_"
 
     /** Czy alert tego progu jest teraz na liście powiadomień. */
     fun isAlertShown(context: Context, side: AlertSide): Boolean = try {

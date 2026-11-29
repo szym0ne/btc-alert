@@ -39,7 +39,7 @@
     <string name="main_hide_price_on">通知を展開すると表示されます</string>
     <string name="main_hide_price_off">価格を常に表示</string>
     <string name="main_unlock_check">ロック解除時にも確認</string>
-    <string name="main_unlock_check_on">最大1分に1回。次回の確認はその時点から数えます</string>
+    <string name="main_unlock_check_on">最大1分に1回</string>
     <string name="main_unlock_check_off">設定した間隔のみ</string>
     <string name="main_needs_status_notif">常時通知が必要です</string>
     <string name="range_min">最小 %1$s</string>
@@ -48,7 +48,7 @@
 
     <string name="interval_title">価格チェック</string>
     <string name="interval_live">リアルタイム（WebSocket）</string>
-    <string name="interval_live_sub">約1秒ごとに価格を取得 · 最速のアラート · バッテリー消費が多め</string>
+    <string name="interval_live_sub">約1秒ごとに価格を取得 · 最速のアラート · バッテリーとデータの消費が多め</string>
     <string name="interval_group_periodic">定期的に</string>
     <string name="interval_1m">1分ごと</string>
     <string name="interval_5m">5分ごと</string>
@@ -61,8 +61,6 @@
     <string name="interval_24h">1日1回</string>
     <string name="interval_3d">3日ごと</string>
     <string name="interval_1w">毎週</string>
-    <string name="interval_2w">2週間ごと</string>
-    <string name="interval_1mo">毎月</string>
     <string name="interval_desc_live">アプリは Binance と常時接続し、価格をリアルタイムで受信します。接続が切れた場合（ネットワークの切り替え、圏外、Binance の24時間制限）は自動的に再接続し、その間は REST で価格を確認します。</string>
     <string name="interval_desc_polling">アプリは選択した間隔で起動し、1回のリクエスト（REST）で価格を確認して再びスリープします。バッテリー消費は少なくなりますが、アラートは最大で選択した間隔だけ遅れることがあります。</string>
     <string name="interval_desc_no_exact">「アラームとリマインダー」の権限がオフのため、Android がチェックを遅らせることがあります。権限ガイドでオンにできます。</string>

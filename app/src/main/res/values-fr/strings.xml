@@ -39,7 +39,7 @@
     <string name="main_hide_price_on">Visible en développant la notification</string>
     <string name="main_hide_price_off">Prix toujours visible</string>
     <string name="main_unlock_check">Vérifier aussi après le déverrouillage</string>
-    <string name="main_unlock_check_on">Au plus une fois par minute, la vérification suivante compte à partir de ce moment</string>
+    <string name="main_unlock_check_on">Au plus une fois par minute</string>
     <string name="main_unlock_check_off">Uniquement selon l’intervalle</string>
     <string name="main_needs_status_notif">Nécessite la notification permanente</string>
     <string name="range_min">min %1$s</string>
@@ -48,7 +48,7 @@
 
     <string name="interval_title">Vérification du prix</string>
     <string name="interval_live">Temps réel (WebSocket)</string>
-    <string name="interval_live_sub">Prix environ chaque seconde · alertes les plus rapides · consommation de batterie plus élevée</string>
+    <string name="interval_live_sub">Prix environ chaque seconde · alertes les plus rapides · consommation de batterie et de données plus élevée</string>
     <string name="interval_group_periodic">Périodiquement</string>
     <string name="interval_1m">Toutes les minutes</string>
     <string name="interval_5m">Toutes les 5 minutes</string>
@@ -61,8 +61,6 @@
     <string name="interval_24h">Une fois par jour</string>
     <string name="interval_3d">Tous les 3 jours</string>
     <string name="interval_1w">Chaque semaine</string>
-    <string name="interval_2w">Toutes les 2 semaines</string>
-    <string name="interval_1mo">Chaque mois</string>
     <string name="interval_desc_live">L’application garde une connexion permanente avec Binance et reçoit le prix en continu. Si la connexion est coupée (changement de réseau, pas de signal, limite de 24 heures de Binance), elle se reconnecte automatiquement et vérifie le prix par REST en attendant.</string>
     <string name="interval_desc_polling">L’application se réveille à l’intervalle choisi, vérifie le prix en une seule requête (REST) puis se rendort. Elle consomme moins de batterie, mais une alerte peut être retardée jusqu’à l’intervalle choisi.</string>
     <string name="interval_desc_no_exact">L’autorisation « Alarmes et rappels » est désactivée, Android peut donc retarder les vérifications. Vous pouvez l’activer dans l’assistant d’autorisations.</string>

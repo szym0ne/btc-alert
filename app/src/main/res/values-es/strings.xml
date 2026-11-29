@@ -39,7 +39,7 @@
     <string name="main_hide_price_on">Se ve al expandir la notificación</string>
     <string name="main_hide_price_off">Precio siempre visible</string>
     <string name="main_unlock_check">Comprobar también al desbloquear</string>
-    <string name="main_unlock_check_on">Como máximo una vez por minuto; la siguiente comprobación cuenta desde ese momento</string>
+    <string name="main_unlock_check_on">Como máximo una vez por minuto</string>
     <string name="main_unlock_check_off">Solo según el intervalo</string>
     <string name="main_needs_status_notif">Requiere la notificación permanente</string>
     <string name="range_min">mín. %1$s</string>
@@ -48,7 +48,7 @@
 
     <string name="interval_title">Comprobación del precio</string>
     <string name="interval_live">En tiempo real (WebSocket)</string>
-    <string name="interval_live_sub">Precio cada segundo aprox. · alertas más rápidas · mayor consumo de batería</string>
+    <string name="interval_live_sub">Precio cada segundo aprox. · alertas más rápidas · mayor consumo de batería y datos</string>
     <string name="interval_group_periodic">Periódicamente</string>
     <string name="interval_1m">Cada minuto</string>
     <string name="interval_5m">Cada 5 minutos</string>
@@ -61,8 +61,6 @@
     <string name="interval_24h">Una vez al día</string>
     <string name="interval_3d">Cada 3 días</string>
     <string name="interval_1w">Cada semana</string>
-    <string name="interval_2w">Cada 2 semanas</string>
-    <string name="interval_1mo">Cada mes</string>
     <string name="interval_desc_live">La aplicación mantiene una conexión permanente con Binance y recibe el precio al instante. Si la conexión se corta (cambio de red, sin cobertura, límite de 24 horas de Binance), se vuelve a conectar automáticamente y mientras tanto comprueba el precio por REST.</string>
     <string name="interval_desc_polling">La aplicación se activa en el intervalo elegido, comprueba el precio con una sola solicitud (REST) y vuelve a dormir. Consume menos batería, pero una alerta puede retrasarse hasta el intervalo elegido.</string>
     <string name="interval_desc_no_exact">El permiso «Alarmas y recordatorios» está desactivado, por lo que Android puede retrasar las comprobaciones. Puedes activarlo en el asistente de permisos.</string>

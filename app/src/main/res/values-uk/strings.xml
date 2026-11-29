@@ -39,7 +39,7 @@
     <string name="main_hide_price_on">Видно після розгортання сповіщення</string>
     <string name="main_hide_price_off">Ціна завжди видима</string>
     <string name="main_unlock_check">Перевіряти також після розблокування</string>
-    <string name="main_unlock_check_on">Не частіше ніж раз на хвилину, наступна перевірка рахується від цього моменту</string>
+    <string name="main_unlock_check_on">Не частіше ніж раз на хвилину</string>
     <string name="main_unlock_check_off">Лише за вибраним інтервалом</string>
     <string name="main_needs_status_notif">Потрібне постійне сповіщення</string>
     <string name="range_min">мін. %1$s</string>
@@ -48,7 +48,7 @@
 
     <string name="interval_title">Перевірка ціни</string>
     <string name="interval_live">Реальний час (WebSocket)</string>
-    <string name="interval_live_sub">Ціна приблизно щосекунди · найшвидші сповіщення · більша витрата заряду</string>
+    <string name="interval_live_sub">Ціна приблизно щосекунди · найшвидші сповіщення · більша витрата заряду й даних</string>
     <string name="interval_group_periodic">Періодично</string>
     <string name="interval_1m">Щохвилини</string>
     <string name="interval_5m">Кожні 5 хвилин</string>
@@ -61,8 +61,6 @@
     <string name="interval_24h">Раз на добу</string>
     <string name="interval_3d">Кожні 3 дні</string>
     <string name="interval_1w">Щотижня</string>
-    <string name="interval_2w">Кожні 2 тижні</string>
-    <string name="interval_1mo">Щомісяця</string>
     <string name="interval_desc_live">Додаток підтримує постійне з’єднання з Binance й отримує ціну, щойно вона змінюється. Якщо з’єднання обірветься (зміна мережі, немає сигналу, 24-годинний ліміт Binance), він автоматично під’єднається знову, а тим часом перевірятиме ціну через REST.</string>
     <string name="interval_desc_polling">Додаток прокидається з вибраним інтервалом, перевіряє ціну одним запитом (REST) і знову засинає. Витрачає менше заряду, але сповіщення може запізнитися щонайбільше на вибраний інтервал.</string>
     <string name="interval_desc_no_exact">Дозвіл «Будильники й нагадування» вимкнено, тож Android може відкладати перевірки. Увімкнути його можна в посібнику з дозволів.</string>

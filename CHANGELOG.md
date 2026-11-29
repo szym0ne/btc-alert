@@ -1,9 +1,28 @@
 # Historia wersji
 
-## 1.1.6 – w testach
+## 1.1.7 – w testach
 
-`versionName` 1.1.6, `versionCode` 8 (29.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.5.
-Tag `v1.1.6` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+`versionName` 1.1.7, `versionCode` 9 (29.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.6.
+Tag `v1.1.7` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+
+- **Alert wraca po restarcie telefonu.** Android przy restarcie usuwa wszystkie powiadomienia.
+  Alert, który był wtedy na liście, wraca po uruchomieniu po cichu, z tą samą treścią i godziną.
+  Potem sprawdzenie po restarcie działa jak zwykle, np. zmienia alert na „wrócił”. Do 1.1.6
+  alert znikał. Przy długim interwale wracał dopiero przy kolejnym sprawdzeniu, nawet po
+  tygodniach.
+- **Bez „co 2 tygodnie” i „co miesiąc” – najdłuższy interwał to tydzień.** Jedno sprawdzenie
+  prawie nie zużywa baterii, więc tak długi interwał tylko opóźniał alerty, a i tak skracały go
+  restart, aktualizacja i otwarcie aplikacji. Zapisane wcześniej zamieniają się na „co tydzień”.
+- Podpis pod „Sprawdzaj też po odblokowaniu” krótko: „Najwyżej raz na minutę”.
+- Opis trybu na żywo: „większe zużycie baterii i danych” (szacunkowo 30–70 MB danych na dobę).
+- Stałe powiadomienie przy włączonym „Sprawdzaj też po odblokowaniu” ma kłódkę przy interwale,
+  np. „Co godzinę + 🔓”.
+
+Nowe teksty we wszystkich 12 językach.
+
+## 1.1.6 – wersja testowa, 29.11.2026
+
+`versionName` 1.1.6, `versionCode` 8, commit `01144dd`. Nie wydana osobno – jej zmiany są w 1.1.7.
 
 - Nowy przełącznik „Sprawdzaj też po odblokowaniu” pod „Sprawdzanie ceny”, tylko w trybach
   okresowych, domyślnie wyłączony:

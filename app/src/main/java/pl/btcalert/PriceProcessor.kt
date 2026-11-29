@@ -111,14 +111,54 @@ object AlertChecker {
         val now = System.currentTimeMillis()
         for (side in AlertSide.entries) {
             val threshold = prefs.threshold(side) ?: continue
+            // Najpierw alert sprzed restartu telefonu – decyzja niżej ma widzieć go na liście.
+            restoreIfClearedByRestart(context, prefs, side, threshold)
             val old = prefs.alertState(side)
             val d = AlertLogic.step(side, price, threshold, old, reminders, now) { isShown(context, side) }
             if (d.state != old) prefs.setAlertState(side, d.state)
             if (d.post != AlertPost.NONE) {
                 Notifications.priceAlert(context, side, d, old, price, threshold, currency)
+                prefs.setAlertPosted(side, d.post, now)
                 shownSeenAt[side.ordinal] = SystemClock.elapsedRealtime()
             }
         }
+    }
+
+    /** Po restarcie telefonu (wywołuje [BootReceiver]): przywraca alerty usunięte razem z restartem. */
+    @Synchronized
+    fun restoreAfterRestart(context: Context) {
+        val prefs = Prefs(context)
+        if (!prefs.monitoring) return
+        for (side in AlertSide.entries) {
+            val threshold = prefs.threshold(side) ?: continue
+            restoreIfClearedByRestart(context, prefs, side, threshold)
+        }
+    }
+
+    /**
+     * Android po restarcie telefonu usuwa wszystkie powiadomienia. Alert, który był wtedy na liście
+     * (nikt nie zgłosił jego usunięcia), wraca po cichu z tą samą treścią – inaczej przy długim
+     * interwale zniknąłby do następnego sprawdzenia, choć użytkownik go nie usunął.
+     * Zwraca true, gdy to był taki alert (przywrócony albo nadal na liście).
+     */
+    private fun restoreIfClearedByRestart(context: Context, prefs: Prefs, side: AlertSide, threshold: Double): Boolean {
+        val s = prefs.alertState(side)
+        val now = System.currentTimeMillis()
+        val bootAt = now - SystemClock.elapsedRealtime()
+        if (!AlertLogic.clearedByRestart(s, prefs.alertPostedAt(side), bootAt)) return false
+        if (Notifications.isAlertShown(context, side)) {
+            // Jednak jest na liście (np. zegar przestawiony do przodu) – nie sprawdzamy tego ponownie.
+            prefs.setAlertPostedAt(side, now)
+            shownSeenAt[side.ordinal] = SystemClock.elapsedRealtime()
+            return true
+        }
+        val alertPrice = s.alertPrice ?: return false
+        val post = AlertLogic.restoredPost(s, prefs.alertLastPost(side))
+        val d = AlertDecision(s, post, sound = false)
+        Notifications.priceAlert(context, side, d, AlertState(), alertPrice, threshold, prefs.currency, restore = true)
+        prefs.setAlertPosted(side, post, now)
+        shownSeenAt[side.ordinal] = SystemClock.elapsedRealtime()
+        return true
     }
 
     /** Alert przesunięty albo usunięty przez „Wyczyść wszystko” (powiadomienie daje wtedy znać). */
@@ -133,7 +173,8 @@ object AlertChecker {
 
     /**
      * Przy otwarciu aplikacji: alert, którego nie ma już na liście, też liczy się jako usunięty.
-     * Tak jest po jego dotknięciu – wtedy Android nie daje znać o usunięciu.
+     * Tak jest po jego dotknięciu – wtedy Android nie daje znać o usunięciu. Wyjątek: alert
+     * usunięty przez restart telefonu wraca na listę ([restoreIfClearedByRestart]).
      */
     @Synchronized
     fun noteRemoved(context: Context) {
@@ -142,6 +183,8 @@ object AlertChecker {
         for (side in AlertSide.entries) {
             val s = prefs.alertState(side)
             if (s.alertAt == 0L || s.removedAt > 0) continue // nie było alertu albo usunięcie już znamy
+            val threshold = prefs.threshold(side)
+            if (threshold != null && prefs.monitoring && restoreIfClearedByRestart(context, prefs, side, threshold)) continue
             val shown = Notifications.isAlertShown(context, side)
             shownSeenAt[side.ordinal] = if (shown) SystemClock.elapsedRealtime() else 0L
             if (!shown) prefs.setAlertState(side, AlertLogic.removed(s, now))

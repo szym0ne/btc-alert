@@ -39,7 +39,7 @@
     <string name="main_hide_price_on">展开通知后可见</string>
     <string name="main_hide_price_off">始终显示价格</string>
     <string name="main_unlock_check">解锁后也检查</string>
-    <string name="main_unlock_check_on">每分钟最多一次，下次检查从此时开始计算</string>
+    <string name="main_unlock_check_on">每分钟最多一次</string>
     <string name="main_unlock_check_off">仅按设定的间隔</string>
     <string name="main_needs_status_notif">需要常驻通知</string>
     <string name="range_min">最低 %1$s</string>
@@ -48,7 +48,7 @@
 
     <string name="interval_title">价格检查</string>
     <string name="interval_live">实时（WebSocket）</string>
-    <string name="interval_live_sub">约每秒更新价格 · 提醒最快 · 耗电较多</string>
+    <string name="interval_live_sub">约每秒更新价格 · 提醒最快 · 耗电和流量较多</string>
     <string name="interval_group_periodic">定期</string>
     <string name="interval_1m">每分钟</string>
     <string name="interval_5m">每 5 分钟</string>
@@ -61,8 +61,6 @@
     <string name="interval_24h">每天一次</string>
     <string name="interval_3d">每 3 天</string>
     <string name="interval_1w">每周</string>
-    <string name="interval_2w">每 2 周</string>
-    <string name="interval_1mo">每月</string>
     <string name="interval_desc_live">应用与 Binance 保持常连接，实时接收价格。如果连接中断（切换网络、没有信号、Binance 的 24 小时限制），会自动重新连接，并在此期间通过 REST 检查价格。</string>
     <string name="interval_desc_polling">应用按所选间隔唤醒，通过一次请求（REST）检查价格后再次休眠。耗电更少，但提醒最多可能延迟一个所选间隔。</string>
     <string name="interval_desc_no_exact">“闹钟和提醒”权限已关闭，因此 Android 可能会推迟检查。你可以在权限向导中开启。</string>

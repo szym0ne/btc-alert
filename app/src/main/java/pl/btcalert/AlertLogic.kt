@@ -155,6 +155,25 @@ object AlertLogic {
     }
 
     /**
+     * Czy alert zniknął przez restart telefonu, a nie przez użytkownika: Android po restarcie usuwa
+     * wszystkie powiadomienia. Tak jest, gdy alert ostatnio wysłano ([postedAt]; 0 – nie wiadomo,
+     * wtedy czas alertu albo powrotu) przed uruchomieniem systemu ([bootAt]), a jego usunięcia nikt
+     * nie zgłosił. Taki alert wraca po cichu z tą samą treścią ([restoredPost]).
+     */
+    fun clearedByRestart(state: AlertState, postedAt: Long, bootAt: Long): Boolean {
+        if (state.alertAt <= 0 || state.removedAt != 0L) return false
+        val posted = if (postedAt > 0) postedAt else maxOf(state.alertAt, state.returnedAt)
+        return posted < bootAt
+    }
+
+    /** Co pokazać w przywróconym alercie: „wrócił”, gdy cena wróciła po ostatnim alercie, inaczej to samo co przed restartem. */
+    fun restoredPost(state: AlertState, lastPost: AlertPost?): AlertPost = when {
+        state.inRange && state.returnedAt > state.alertAt -> AlertPost.RETURNED
+        lastPost == AlertPost.STILL || lastPost == AlertPost.AGAIN -> lastPost
+        else -> AlertPost.ALERT
+    }
+
+    /**
      * Alert zniknął z listy: przesunięty, „Wyczyść wszystko” albo dotknięty. Od tej chwili biegnie
      * kwadrans do kolejnego powiadomienia tego progu. Liczy się pierwszy zauważony czas.
      */

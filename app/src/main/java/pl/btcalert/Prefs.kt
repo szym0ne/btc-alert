@@ -71,9 +71,33 @@ class Prefs(context: Context) {
             .apply()
     }
 
+    /**
+     * Kiedy ostatnio wysłano albo zmieniono powiadomienie z alertem progu (System.currentTimeMillis);
+     * 0 – nie wiadomo (do 1.1.6). Do przywracania alertu po restarcie telefonu.
+     */
+    fun alertPostedAt(side: AlertSide): Long = sp.getLong(AlertKeys.of(side).postedAt, 0L)
+
+    /** Co ostatnio pokazywało powiadomienie z alertem progu; null – nie wiadomo (do 1.1.6). */
+    fun alertLastPost(side: AlertSide): AlertPost? =
+        sp.getString(AlertKeys.of(side).lastPost, null)?.let { name -> AlertPost.entries.firstOrNull { it.name == name } }
+
+    fun setAlertPosted(side: AlertSide, post: AlertPost, at: Long) {
+        val k = AlertKeys.of(side)
+        sp.edit().putLong(k.postedAt, at).putString(k.lastPost, post.name).apply()
+    }
+
+    /** Alert jest na liście, choć według zapisanego czasu „sprzed restartu” (np. po zmianie zegara). */
+    fun setAlertPostedAt(side: AlertSide, at: Long) {
+        sp.edit().putLong(AlertKeys.of(side).postedAt, at).apply()
+    }
+
     /** Po zapisaniu progów: oba alerty od nowa, bez śladu poprzednich. */
     fun resetAlerts() {
-        AlertSide.entries.forEach { setAlertState(it, AlertState()) }
+        AlertSide.entries.forEach {
+            setAlertState(it, AlertState())
+            val k = AlertKeys.of(it)
+            sp.edit().remove(k.postedAt).remove(k.lastPost).apply()
+        }
     }
 
     private class AlertKeys(prefix: String) {
@@ -83,6 +107,8 @@ class Prefs(context: Context) {
         val soundAt = "${prefix}_sound_at"
         val removedAt = "${prefix}_removed_at"
         val returnedAt = "${prefix}_returned_at"
+        val postedAt = "${prefix}_posted_at"
+        val lastPost = "${prefix}_last_post"
 
         companion object {
             private val LOW = AlertKeys("low")

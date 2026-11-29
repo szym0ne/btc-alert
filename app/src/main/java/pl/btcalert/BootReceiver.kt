@@ -9,11 +9,18 @@ import android.content.Intent
  *  - po restarcie telefonu (alarmy są wtedy kasowane przez system),
  *  - po aktualizacji aplikacji (proces i usługa są zamykane),
  *  - po nadaniu uprawnienia „Alarmy i przypomnienia” (przełączamy się na dokładne alarmy).
+ *
+ * Po restarcie najpierw wracają po cichu alerty, które były na liście – Android usuwa wtedy
+ * wszystkie powiadomienia ([AlertChecker.restoreAfterRestart]).
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_BOOT_COMPLETED -> {
+                // Teksty alertów w języku wybranym w aplikacji (jak w AlarmReceiver).
+                AlertChecker.restoreAfterRestart(AppLanguage.wrap(context.applicationContext))
+                MonitorController.restoreIfEnabled(context)
+            }
             Intent.ACTION_MY_PACKAGE_REPLACED,
             ACTION_EXACT_ALARM_PERMISSION_CHANGED -> MonitorController.restoreIfEnabled(context)
         }

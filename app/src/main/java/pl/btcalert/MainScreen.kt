@@ -282,6 +282,7 @@ fun MainScreen(
                 onChange = {
                     checkOnUnlock = it
                     prefs.checkOnUnlock = it
+                    Notifications.showStatus(context.applicationContext) // od razu „+ 🔓” w powiadomieniu (albo bez)
                 },
             )
         }

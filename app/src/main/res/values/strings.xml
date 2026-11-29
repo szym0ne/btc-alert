@@ -56,7 +56,7 @@
     <string name="main_hide_price_on">Shown when you expand the notification</string>
     <string name="main_hide_price_off">Price always visible</string>
     <string name="main_unlock_check">Also check after unlocking</string>
-    <string name="main_unlock_check_on">At most once a minute; the next check counts from then</string>
+    <string name="main_unlock_check_on">At most once a minute</string>
     <string name="main_unlock_check_off">Only at the chosen interval</string>
     <string name="main_needs_status_notif">Requires the ongoing notification</string>
     <string name="range_min">min %1$s</string>
@@ -66,7 +66,7 @@
     <!-- Check frequency -->
     <string name="interval_title">Price checks</string>
     <string name="interval_live">Real time (WebSocket)</string>
-    <string name="interval_live_sub">Price about every second · fastest alerts · higher battery use</string>
+    <string name="interval_live_sub">Price about every second · fastest alerts · higher battery and data use</string>
     <string name="interval_group_periodic">Periodically</string>
     <string name="interval_1m">Every minute</string>
     <string name="interval_5m">Every 5 minutes</string>
@@ -79,8 +79,6 @@
     <string name="interval_24h">Once a day</string>
     <string name="interval_3d">Every 3 days</string>
     <string name="interval_1w">Every week</string>
-    <string name="interval_2w">Every 2 weeks</string>
-    <string name="interval_1mo">Every month</string>
     <string name="interval_desc_live">The app keeps a permanent connection to Binance and gets the price as it changes. If the connection drops (network switch, no signal, Binance\'s 24-hour limit), it reconnects automatically and checks the price over REST in the meantime.</string>
     <string name="interval_desc_polling">The app wakes up at the chosen interval, checks the price with a single request (REST) and goes back to sleep. Uses less battery, but an alert can be delayed by up to the chosen interval.</string>
     <string name="interval_desc_no_exact">The “Alarms &amp; reminders” permission is off, so Android may delay the checks. You can turn it on in the permission guide.</string>
