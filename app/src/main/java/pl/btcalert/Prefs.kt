@@ -38,14 +38,55 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_MONITORING, false)
         set(v) = sp.edit().putBoolean(KEY_MONITORING, v).apply()
 
-    /** Po wysłaniu alertu nie powtarzamy go, dopóki cena nie wróci do zakresu. */
-    var lowArmed: Boolean
-        get() = sp.getBoolean(KEY_LOW_ARMED, true)
-        set(v) = sp.edit().putBoolean(KEY_LOW_ARMED, v).apply()
+    // --- Stan alertów (patrz AlertLogic) ---
 
-    var highArmed: Boolean
-        get() = sp.getBoolean(KEY_HIGH_ARMED, true)
-        set(v) = sp.edit().putBoolean(KEY_HIGH_ARMED, v).apply()
+    fun threshold(side: AlertSide): Double? = if (side == AlertSide.LOW) minPrice else maxPrice
+
+    /** Stan alertu progu. Klucze low_armed i high_armed są te same co do 1.1.3. */
+    fun alertState(side: AlertSide): AlertState {
+        val k = AlertKeys.of(side)
+        return AlertState(
+            armed = sp.getBoolean(k.armed, true),
+            alertAt = sp.getLong(k.alertAt, 0L),
+            alertPrice = getDouble(k.alertPrice),
+            soundAt = sp.getLong(k.soundAt, 0L),
+            removedAt = sp.getLong(k.removedAt, 0L),
+            returnedAt = sp.getLong(k.returnedAt, 0L),
+        )
+    }
+
+    fun setAlertState(side: AlertSide, s: AlertState) {
+        val k = AlertKeys.of(side)
+        // putString(klucz, null) usuwa wartość.
+        sp.edit()
+            .putBoolean(k.armed, s.armed)
+            .putLong(k.alertAt, s.alertAt)
+            .putString(k.alertPrice, s.alertPrice?.toString())
+            .putLong(k.soundAt, s.soundAt)
+            .putLong(k.removedAt, s.removedAt)
+            .putLong(k.returnedAt, s.returnedAt)
+            .apply()
+    }
+
+    /** Po zapisaniu progów: oba alerty znowu aktywne, bez śladu poprzednich. */
+    fun resetAlerts() {
+        AlertSide.entries.forEach { setAlertState(it, AlertState()) }
+    }
+
+    private class AlertKeys(prefix: String) {
+        val armed = "${prefix}_armed"
+        val alertAt = "${prefix}_alert_at"
+        val alertPrice = "${prefix}_alert_price"
+        val soundAt = "${prefix}_sound_at"
+        val removedAt = "${prefix}_removed_at"
+        val returnedAt = "${prefix}_returned_at"
+
+        companion object {
+            private val LOW = AlertKeys("low")
+            private val HIGH = AlertKeys("high")
+            fun of(side: AlertSide) = if (side == AlertSide.LOW) LOW else HIGH
+        }
+    }
 
     // --- Kreator i język ---
 
@@ -183,8 +224,6 @@ class Prefs(context: Context) {
         private const val KEY_CURRENCY = "currency"
         private const val KEY_INTERVAL = "check_interval_min"
         private const val KEY_MONITORING = "monitoring"
-        private const val KEY_LOW_ARMED = "low_armed"
-        private const val KEY_HIGH_ARMED = "high_armed"
         private const val KEY_ONBOARDING = "onboarding_done"
         private const val KEY_NOTIF_ASKED = "notif_asked"
         private const val KEY_AUTOSTART = "autostart_confirmed"

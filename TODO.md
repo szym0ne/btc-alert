@@ -2,12 +2,95 @@
 
 Brak zaplanowanych zmian.
 
-## Pomysły na wersję 1.2 – tylko jeśli okażą się potrzebne
+## Alerty w 1.1.4 (ustalone i wprowadzone 29.11.2026, w testach)
 
-Ustalone 28.11.2026: alerty zostają na razie jak w 1.1.3. Alert przychodzi przy każdym
-przekroczeniu progu, ponownie po powrocie ceny do zakresu o co najmniej 0,5% albo po zapisaniu
-progów, a nowy alert zastępuje poprzedni. Wracamy do tego po kilku tygodniach używania, jeśli
-zabraknie przypomnień, opcji „tylko raz” albo nie będzie jasne, czemu nie przyszedł kolejny alert.
+Opis zostaje tu jako ustalenia na przyszłość. Pierwszy alert przychodzi jak w 1.1.3, przy
+przekroczeniu progu. Zmiany, bez nowych ustawień:
+
+1. **Stan w tytule stałego powiadomienia**, z tymi samymi symbolami co w alertach:
+   - poniżej minimum: „📉 BTC poniżej minimum”;
+   - powyżej maksimum: „📈 BTC powyżej maksimum”;
+   - w zakresie bez zmian: „BTC Alert aktywny” (albo „✓ BTC w zakresie”, jeśli w testach okaże
+     się, że stan w zakresie też powinien być widoczny wprost).
+
+   Reszta treści bez zmian, np.:
+   ```
+   📉 BTC poniżej minimum
+   BTC: 345 120 PLN · Co 5 minut
+   Ostatnie sprawdzenie 14:05 · następne ok. 14:10
+   min 350 000 PLN · max 400 000 PLN
+   ```
+   - Stan liczony wprost z ceny, bez marginesu 0,5%.
+   - Na żywo przy zmianie stanu powiadomienie odświeżane od razu, a nie dopiero po 15 s.
+   - Powiadomienie zostaje ciche i ukryte na ekranie blokady.
+2. **Przycisk „Zatrzymaj monitoring” w alercie**, z tą samą nazwą co przycisk w aplikacji. Po
+   dotknięciu alert znika.
+3. **Po powrocie ceny do zakresu alert zmienia się po cichu, zamiast znikać**, np.
+   „↩️ BTC wrócił powyżej minimum” i „Alert o 14:05 przy 349 120 PLN, powrót o 14:40”
+   (przy maksimum: „↩️ BTC wrócił poniżej maksimum”).
+   - Zmiana raz, w chwili ponownego uzbrojenia alertu (0,5% nad minimum albo pod maksimum),
+     a nie przy każdym sprawdzeniu.
+   - Tylko gdy alert nadal jest na liście powiadomień – usuniętego nie przywracamy.
+   - Jeśli cena znowu przekroczy próg, a „wrócił” nadal jest na liście, powiadomienie zmienia się
+     na „📉 BTC znowu spadł do minimum!” (przy maksimum: „📈 BTC znowu osiągnął maksimum!”)
+     z nową ceną i godziną oraz godzinami poprzedniego spadku i powrotu. Od razu widać, że to
+     drugi spadek, a nie ciąg dalszy pierwszego.
+   - Przydaje się zwłaszcza wtedy, gdy stałe powiadomienie jest wyłączone.
+   - Cykl bez dotykania powiadomienia: „📉 spadł do minimum” (z dźwiękiem) → „↩️ wrócił powyżej
+     minimum” (po cichu) → „📉 znowu spadł do minimum!” (z dźwiękiem, jeśli od pierwszego minęło
+     co najmniej 30 minut, wcześniej po cichu – punkt 5). Warunki: powrót o co najmniej 0,5%
+     i sprawdzenie ceny w każdym z tych stanów. Jeśli cena wróci tylko trochę
+     (do 351 750 PLN przy minimum 350 000), alert się nie zmienia i ponowny spadek nie daje nowego.
+4. **Kolejny alert po usunięciu poprzedniego** (ustalone 29.11.2026). Jeśli alertu nie ma już na
+   liście powiadomień (przesunięty, „Wyczyść wszystko” albo dotknięty), a cena przy sprawdzeniu
+   nadal jest poza zakresem, przychodzi kolejny, np. „📉 BTC nadal poniżej minimum”, z dźwiękiem,
+   bo to nowe powiadomienie. Przychodzi przy pierwszym sprawdzeniu, przy którym są spełnione oba
+   warunki:
+   - od poprzedniego alertu minęło co najmniej 30 minut (z zapasem na czas pobierania ceny) –
+     żeby przy częstym sprawdzaniu alerty nie szły jeden za drugim;
+   - od usunięcia minął co najmniej kwadrans – żeby po usunięciu starego alertu nowy nie wyskoczył
+     od razu (na żywo przyszedłby sekundę później).
+
+   W praktyce, gdy kolejne alerty usuwasz: na żywo i przy sprawdzaniu co 1, 5, 10 i 30 minut –
+   co 30 minut; co godzinę i rzadziej – przy każdym sprawdzeniu. Wyjątek: alert usunięty mniej niż
+   kwadrans przed sprawdzeniem wraca dopiero przy następnym.
+   - Dopóki alert jest na liście, kolejnego nie ma.
+   - Bez kolejnego alertu przy sprawdzeniu po otwarciu aplikacji i po „Odśwież teraz”.
+   - Koniec po powrocie ceny do zakresu o 0,5% (alert znowu uzbrojony) albo po „Zapisz”.
+   - Gdyby w testach przeszkadzało, w alercie może dojść przycisk „Nie przypominaj”.
+   - Usunięcie zgłasza samo powiadomienie (przesunięcie, „Wyczyść wszystko”). Dotknięcia Android
+     nie zgłasza, więc aplikacja sprawdza listę powiadomień przy otwarciu i przy sprawdzeniach
+     (na żywo najwyżej raz na minutę).
+5. **Kiedy alert daje dźwięk** (ustalone 29.11.2026):
+   - nowe powiadomienie (pierwszy alert i kolejny po usunięciu z punktu 4) – zawsze z dźwiękiem;
+   - „↩️ wrócił” – zawsze po cichu, bo to koniec alertu, a nie nowe zdarzenie;
+   - „znowu spadł” / „znowu osiągnął” na powiadomieniu, które jest jeszcze na liście – z dźwiękiem,
+     jeśli od poprzedniego dźwięku tego progu minęło co najmniej 30 minut, wcześniej po cichu.
+
+   Dzięki temu cena skacząca wokół progu nie daje serii dźwięków, a drugi spadek po dłuższym
+   czasie nie umknie, nawet gdy przeczytany alert został na liście (aplikacja nie wie, czy alert
+   został przeczytany – wie tylko, czy jest na liście). Technicznie: `setOnlyAlertOnce(true)` przy
+   zmianach po cichu, `false` przy zmianie z dźwiękiem, czas ostatniego dźwięku zapisany dla
+   każdego progu.
+
+Nowe teksty od razu we wszystkich 12 językach.
+
+Nie robić:
+- **Usuwania alertu po powrocie ceny do zakresu.** Na żywo cena potrafi zejść pod minimum na kilka
+  minut i wrócić, więc alert zniknąłby, zanim użytkownik go zobaczy.
+- **Kolejnego alertu zaraz po przesunięciu** ani zależnego od przełącznika stałego powiadomienia –
+  tylko według punktu 4.
+- **Ustawienia „Powtarzanie alertu”** – odpadło razem z eksperymentem (niżej).
+
+## Odrzucone: powtarzanie alertów (eksperyment 1.1.3-alerty.1_eksperymentalna)
+
+Pomysły poniżej zostały zrobione jako eksperyment na gałęzi `eksperyment-alerty` (commit
+`4fa8bc8`). 29.11.2026, po testach na telefonie, okazały się ślepą uliczką: za dużo ustawień,
+a nazwy opcji brzmiały niejasno. Zamiast nich są alerty z 1.1.4 opisane wyżej, bez nowych ustawień.
+
+Pierwotne ustalenia z 28.11.2026: alert przychodzi przy każdym przekroczeniu progu, ponownie po
+powrocie ceny do zakresu o co najmniej 0,5% albo po zapisaniu progów, a nowy alert zastępuje
+poprzedni. Eksperyment sprawdzał takie pomysły:
 
 - **Stan alertów na ekranie głównym** (najważniejsze, bo wyjaśnia brak kolejnego alertu), np.
   „Min 350 000 PLN: alert wysłany o 14:05, następny po wzroście ceny powyżej 351 750 PLN”
@@ -32,7 +115,12 @@ zabraknie przypomnień, opcji „tylko raz” albo nie będzie jasne, czemu nie 
 
 ## Wprowadzone
 
-Ostatnio wprowadzone – wersja 1.1.3 (28.11.2026, w testach): kwoty w powiadomieniach (stałym
+Ostatnio wprowadzone – wersja 1.1.4 (29.11.2026, w testach): stan ceny w tytule stałego
+powiadomienia, przycisk „Zatrzymaj monitoring” w alercie, „wrócił” i „znowu…” w alercie z listy,
+kolejny alert po usunięciu poprzedniego i nowe zasady dźwięku – szczegóły wyżej, w części
+„Alerty w 1.1.4”.
+
+Wersja 1.1.3 (28.11.2026, testowa): kwoty w powiadomieniach (stałym
 i alertach) bez części dziesiętnej, zaokrąglone matematycznie, np. `385 412 PLN`; na ekranie
 aplikacji nadal z groszami. Wersja release budowana z R8 (ok. 1,4 MB).
 

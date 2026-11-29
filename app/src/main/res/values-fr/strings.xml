@@ -93,6 +93,16 @@
     <string name="alert_low_title">📉 Le BTC est descendu à votre minimum !</string>
     <string name="alert_high_title">📈 Le BTC a atteint votre maximum !</string>
     <string name="alert_text">Prix : %1$s (seuil : %2$s)</string>
+    <string name="notif_title_below">📉 Le BTC est sous votre minimum</string>
+    <string name="notif_title_above">📈 Le BTC est au-dessus de votre maximum</string>
+    <string name="alert_low_still_title">📉 Le BTC est toujours sous votre minimum</string>
+    <string name="alert_high_still_title">📈 Le BTC est toujours au-dessus de votre maximum</string>
+    <string name="alert_low_returned_title">↩️ Le BTC est repassé au-dessus de votre minimum</string>
+    <string name="alert_high_returned_title">↩️ Le BTC est repassé sous votre maximum</string>
+    <string name="alert_low_again_title">📉 Le BTC est de nouveau descendu à votre minimum !</string>
+    <string name="alert_high_again_title">📈 Le BTC a de nouveau atteint votre maximum !</string>
+    <string name="alert_returned_text">Alerte à %1$s (%2$s), retour à %3$s</string>
+    <string name="alert_earlier_text">Avant : alerte à %1$s, retour à %2$s</string>
 
     <string name="wizard_language_title">Langue · Language</string>
     <string name="wizard_language_text">Choisissez la langue de l’application.\nChoose the app language.</string>

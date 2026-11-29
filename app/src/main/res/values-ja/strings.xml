@@ -93,6 +93,16 @@
     <string name="alert_low_title">📉 BTC が最小値まで下がりました！</string>
     <string name="alert_high_title">📈 BTC が最大値に達しました！</string>
     <string name="alert_text">価格：%1$s（しきい値：%2$s）</string>
+    <string name="notif_title_below">📉 BTC が最小値を下回っています</string>
+    <string name="notif_title_above">📈 BTC が最大値を上回っています</string>
+    <string name="alert_low_still_title">📉 BTC はまだ最小値を下回っています</string>
+    <string name="alert_high_still_title">📈 BTC はまだ最大値を上回っています</string>
+    <string name="alert_low_returned_title">↩️ BTC が最小値より上に戻りました</string>
+    <string name="alert_high_returned_title">↩️ BTC が最大値より下に戻りました</string>
+    <string name="alert_low_again_title">📉 BTC が再び最小値まで下がりました！</string>
+    <string name="alert_high_again_title">📈 BTC が再び最大値に達しました！</string>
+    <string name="alert_returned_text">%1$s にアラート（%2$s）、%3$s に回復</string>
+    <string name="alert_earlier_text">前回：%1$s にアラート、%2$s に回復</string>
 
     <string name="wizard_language_title">言語 · Language</string>
     <string name="wizard_language_text">アプリの言語を選択してください。\nChoose the app language.</string>

@@ -1,9 +1,30 @@
 # Historia wersji
 
-## 1.1.3 – w testach
+## 1.1.4 – w testach
 
-`versionName` 1.1.3, `versionCode` 5 (28.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.2.
-Tag `v1.1.3` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+`versionName` 1.1.4, `versionCode` 6 (29.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.3.
+Tag `v1.1.4` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+
+Alerty bez nowych ustawień, zamiast odrzuconego eksperymentu z ustawieniem „Powtarzanie alertu”
+(gałąź `eksperyment-alerty`):
+
+- Tytuł stałego powiadomienia pokazuje stan ceny: „📉 BTC poniżej minimum”, „📈 BTC powyżej
+  maksimum”, a w zakresie jak dotąd „BTC Alert aktywny”. Na żywo zmienia się od razu.
+- Przycisk „Zatrzymaj monitoring” w alercie. Po dotknięciu alert znika.
+- Po powrocie ceny do zakresu o 0,5% alert, który jest jeszcze na liście, zmienia się po cichu
+  na „↩️ BTC wrócił powyżej minimum” (np. „Alert o 14:05 przy 349 120 PLN, powrót o 14:40”),
+  zamiast zostawać bez zmian.
+- Ponowne przekroczenie progu, gdy „wrócił” jest jeszcze na liście: „📉 BTC znowu spadł do
+  minimum!” z godzinami poprzedniego alertu i powrotu.
+- Po usunięciu alertu (przesunięcie, „Wyczyść wszystko”, dotknięcie) przychodzi kolejny,
+  „📉 BTC nadal poniżej minimum”, jeśli cena przy sprawdzeniu nadal jest poza zakresem: najwyżej
+  co 30 minut i najwcześniej kwadrans po usunięciu, nie przy otwarciu aplikacji i „Odśwież teraz”.
+- Dźwięk: nowe powiadomienie zawsze, „wrócił” nigdy, „znowu…” tylko wtedy, gdy od poprzedniego
+  dźwięku minęło co najmniej 30 minut. W 1.1.3 każde ponowne przekroczenie progu było głośne.
+
+## 1.1.3 – wersja testowa, 28.11.2026
+
+`versionName` 1.1.3, `versionCode` 5, commit `b3e2dc3`. Nie wydana osobno – jej zmiany są w 1.1.4.
 
 - Kwoty w powiadomieniach bez części dziesiętnej, zaokrąglone matematycznie (,50 w górę):
   cena oraz min i max w stałym powiadomieniu, cena i próg w alercie (np. `385 412 PLN` zamiast

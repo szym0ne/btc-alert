@@ -5,7 +5,7 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.3** (gałąź
+Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.4** (gałąź
 `wersja-1.1`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
 - Kod każdej wersji jest oznaczony w Git tagiem, np. `v1.0`.
@@ -14,7 +14,7 @@ Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.3**
 - Pliki APK wydanych wersji są w folderze `releases/`, np. `BTC-Alert-v1.0.apk`, razem
   z kopią kodu (`BTC-Alert-v1.0-source.zip`).
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (1.1.3 ma 5 i 1.1.3), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  (1.1.4 ma 6 i 1.1.4), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
 - Wersja dostaje tag i trafia do `releases/` dopiero po potwierdzeniu, że działa stabilnie.
@@ -67,6 +67,17 @@ Ostatnie sprawdzenie 14:05 · następne ok. 14:10
 min 350 000 PLN · max 400 000 PLN
 ```
 
+- Tytuł pokazuje stan ceny (od 1.1.4): „📉 BTC poniżej minimum”, gdy cena jest równa minimum
+  albo niższa, „📈 BTC powyżej maksimum”, gdy jest równa maksimum albo wyższa, a w zakresie
+  „BTC Alert aktywny”. Stan liczy się wprost z ceny, bez marginesu 0,5%. Dzięki temu po
+  usunięciu alertu nadal widać, że cena jest poza zakresem. Na żywo tytuł zmienia się od razu,
+  a nie dopiero przy odświeżeniu co 15 s.
+  ```
+  📉 BTC poniżej minimum
+  BTC: 345 120 PLN · Co 5 minut
+  Ostatnie sprawdzenie 14:05 · następne ok. 14:10
+  min 350 000 PLN · max 400 000 PLN
+  ```
 - Kwoty w powiadomieniach (także w alertach) są bez części dziesiętnej, zaokrąglone
   matematycznie (,50 w górę), żeby łatwiej je było przeczytać. Na ekranie aplikacji są z groszami.
 
@@ -217,9 +228,35 @@ liczbę nowych połączeń do 300 na 5 minut z jednego IP.
 
 ## Alerty
 
-- Alert wysyłany jest raz po przekroczeniu progu. Ponownie „uzbraja się”, gdy cena wróci do
-  zakresu o co najmniej 0,5%, albo po zapisaniu nowych progów. Dzięki temu wahania ceny wokół
-  progu nie powodują serii powiadomień.
+Każdy próg ma jedno powiadomienie z alertem. Nowy alert zastępuje poprzedni, więc na liście
+nie zbierają się kolejne. Bez nowych ustawień (od 1.1.4):
+
+| Sytuacja | Alert | Dźwięk |
+|---|---|---|
+| Cena przekracza próg | „📉 BTC spadł do minimum!” / „📈 BTC osiągnął maksimum!” | tak |
+| Alert usunięty z listy, a cena przy kolejnym sprawdzeniu nadal poza zakresem | „📉 BTC nadal poniżej minimum” / „📈 BTC nadal powyżej maksimum” | tak |
+| Cena wraca do zakresu o co najmniej 0,5%, alert jest jeszcze na liście | zmienia się na „↩️ BTC wrócił powyżej minimum”, np. „Alert o 14:05 przy 349 120 PLN, powrót o 14:40” | nie |
+| Cena znowu przekracza próg, „wrócił” jest jeszcze na liście | zmienia się na „📉 BTC znowu spadł do minimum!”, z godzinami poprzedniego alertu i powrotu | tak, jeśli od poprzedniego dźwięku minęło co najmniej 30 minut |
+
+- **Zakres i próg 0,5%:** alert jest znowu aktywny dopiero wtedy, gdy cena wróci do zakresu
+  o co najmniej 0,5% (przy minimum 350 000 PLN – powyżej 351 750 PLN), albo po zapisaniu
+  progów. Dzięki temu wahania ceny wokół progu nie powodują serii powiadomień. Jeśli cena
+  wróci tylko trochę i znowu spadnie, to dalej ten sam alert.
+- **Kolejny alert po usunięciu** przychodzi przy pierwszym sprawdzeniu, przy którym od
+  poprzedniego alertu minęło co najmniej 30 minut, a od usunięcia co najmniej kwadrans
+  (inaczej na żywo przyszedłby sekundę po przesunięciu starego alertu). W praktyce: na żywo
+  i przy sprawdzaniu co 1, 5, 10 i 30 minut – co 30 minut, a co godzinę i rzadziej – przy
+  każdym sprawdzeniu. Alert usunięty mniej niż kwadrans przed sprawdzeniem wraca przy
+  następnym. Nie ma go przy sprawdzeniu po otwarciu aplikacji ani po „Odśwież teraz”, bo cenę
+  widać wtedy na ekranie.
+- **Usunięcie** to przesunięcie, „Wyczyść wszystko” albo dotknięcie alertu. Dopóki alert jest
+  na liście, kolejnego nie ma. Aplikacja nie wie, czy alert został przeczytany – wie tylko, czy
+  jest na liście.
+- **Przycisk „Zatrzymaj monitoring”** w alercie wyłącza monitoring, a alert znika.
+- **„Zapisz”** uzbraja oba alerty od nowa. Jeśli cena jest wtedy poza zakresem, od razu
+  przychodzi nowy alert i zastępuje stary.
+- Aplikacja widzi cenę tylko w chwili sprawdzenia. Przy rzadkim sprawdzaniu powrót do zakresu
+  i ponowny spadek między dwoma sprawdzeniami są niewidoczne – wtedy to dalej ten sam alert.
 - Po otwarciu aplikacji pola min i max służą tylko do podglądu. Kursor i klawiatura
   pojawiają się po kliknięciu w pole i znikają po „Zapisz”, „Gotowe” na klawiaturze albo
   dotknięciu poza polem.
@@ -297,8 +334,8 @@ nie może sprawdzić, czy ustawienie jest włączone, dlatego użytkownik zaznac
 
 ### Gotowy plik APK
 
-`BTC-Alert-v1.1.3-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
-w nazwie pliku. Obok jest `BTC-Alert-v1.1.3-release-test.apk` – ta sama wersja jako release
+`BTC-Alert-v1.1.4-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
+w nazwie pliku. Obok jest `BTC-Alert-v1.1.4-release-test.apk` – ta sama wersja jako release
 (opis niżej, w części „Wersja release”). Instalacja:
 1. Skopiuj plik na telefon, np. przez kabel USB, Google Drive albo e-mail do siebie.
 2. Otwórz go na telefonie i zezwól na instalację z tego źródła („Instaluj nieznane aplikacje”).
@@ -336,7 +373,7 @@ $env:JAVA_HOME = "$env:USERPROFILE\.jdks\jdk-17.0.21.1+2"
 ```
 
 APK trafi do `app\build\outputs\apk\debug\app-debug.apk`. Kontrola jakości: `.\gradlew.bat lintDebug`,
-testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP): `.\gradlew.bat testDebugUnitTest`.
+testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP, alerty): `.\gradlew.bat testDebugUnitTest`.
 
 ### Wersja release
 
@@ -345,8 +382,8 @@ testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP): `.\gradlew.bat te
 ```
 
 - R8 usuwa nieużywany kod bibliotek i skraca nazwy, a potem znikają nieużywane zasoby
-  (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.3: **1,36 MB** zamiast 9,85 MB wersji
-  debug. Kod zmniejszył się z 13 820 do 2 635 klas (z 24,0 do 2,0 MB).
+  (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.4: **1,37 MB** zamiast 9,86 MB wersji
+  debug. W 1.1.3 kod zmniejszył się z 13 820 do 2 635 klas (z 24,0 do 2,0 MB).
 - `-PtestRelease` podpisuje APK kluczem debug z tego komputera, żeby dało się go zainstalować
   do testów, także jako aktualizację wersji debug. Bez tej opcji APK nie jest podpisany (tak
   buduje go F-Droid, który podpisuje go sam). Do publikacji potrzebny jest własny klucz wydań.
@@ -375,6 +412,7 @@ testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP): `.\gradlew.bat te
 | `PriceSources.kt` | Zapytania REST (Binance, CoinGecko), źródła ceny |
 | `NbpRates.kt` | Kursy NBP i przeliczanie USD → PLN i inne waluty |
 | `PriceProcessor.kt` | Przeliczenie, zapis stanu, sprawdzanie progów alertów |
+| `AlertLogic.kt` | Decyzje o alertach: kolejny po usunięciu, „wrócił”, „znowu…”, dźwięk, stan w tytule |
 | `PriceState.kt` | Stan pokazywany na ekranie i w powiadomieniu |
 | `Notifications.kt` | Kanały, stałe powiadomienie i alerty |
 | `PermissionHelper.kt` | Uprawnienia, rozpoznawanie marki telefonu i otwieranie ustawień |

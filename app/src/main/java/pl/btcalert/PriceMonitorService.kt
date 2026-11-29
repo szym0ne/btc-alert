@@ -42,6 +42,9 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
     private var lastNotificationAt = 0L
     private var lastPersistAt = 0L
 
+    /** Stan ceny w tytule stałego powiadomienia przy ostatnim odświeżeniu. */
+    private var lastZone: PriceZone? = null
+
     @Volatile
     private var running = false
 
@@ -190,8 +193,11 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         val now = SystemClock.elapsedRealtime()
         val persist = now - lastPersistAt > PERSIST_EVERY_MS
         if (persist) lastPersistAt = now
-        PriceProcessor.process(this, quote, persist = persist, checkAlerts = true)
-        updateNotification(force = false)
+        PriceProcessor.process(this, quote, persist = persist, checkAlerts = true, reminders = true)
+        // Zmiana stanu w tytule („📉 BTC poniżej minimum”…) od razu, a nie dopiero po 15 s.
+        val zone = Notifications.currentZone(this)
+        updateNotification(force = zone != lastZone)
+        lastZone = zone
     }
 
     /** Zapasowe sprawdzanie przez REST, dopóki WebSocket nie dostarcza danych. */

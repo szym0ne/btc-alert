@@ -98,6 +98,16 @@
     <string name="alert_low_title">📉 BTC spadł do minimum!</string>
     <string name="alert_high_title">📈 BTC osiągnął maksimum!</string>
     <string name="alert_text">Cena: %1$s (próg: %2$s)</string>
+    <string name="notif_title_below">📉 BTC poniżej minimum</string>
+    <string name="notif_title_above">📈 BTC powyżej maksimum</string>
+    <string name="alert_low_still_title">📉 BTC nadal poniżej minimum</string>
+    <string name="alert_high_still_title">📈 BTC nadal powyżej maksimum</string>
+    <string name="alert_low_returned_title">↩️ BTC wrócił powyżej minimum</string>
+    <string name="alert_high_returned_title">↩️ BTC wrócił poniżej maksimum</string>
+    <string name="alert_low_again_title">📉 BTC znowu spadł do minimum!</string>
+    <string name="alert_high_again_title">📈 BTC znowu osiągnął maksimum!</string>
+    <string name="alert_returned_text">Alert o %1$s przy %2$s, powrót o %3$s</string>
+    <string name="alert_earlier_text">Wcześniej: alert o %1$s, powrót o %2$s</string>
 
     <!-- Kreator uprawnień -->
     <string name="wizard_language_title">Język · Language</string>

@@ -93,6 +93,16 @@
     <string name="alert_low_title">📉 BTC впав до вашого мінімуму!</string>
     <string name="alert_high_title">📈 BTC досяг вашого максимуму!</string>
     <string name="alert_text">Ціна: %1$s (поріг: %2$s)</string>
+    <string name="notif_title_below">📉 BTC нижче вашого мінімуму</string>
+    <string name="notif_title_above">📈 BTC вище вашого максимуму</string>
+    <string name="alert_low_still_title">📉 BTC досі нижче вашого мінімуму</string>
+    <string name="alert_high_still_title">📈 BTC досі вище вашого максимуму</string>
+    <string name="alert_low_returned_title">↩️ BTC повернувся вище вашого мінімуму</string>
+    <string name="alert_high_returned_title">↩️ BTC повернувся нижче вашого максимуму</string>
+    <string name="alert_low_again_title">📉 BTC знову впав до вашого мінімуму!</string>
+    <string name="alert_high_again_title">📈 BTC знову досяг вашого максимуму!</string>
+    <string name="alert_returned_text">Сповіщення о %1$s (%2$s), повернення о %3$s</string>
+    <string name="alert_earlier_text">Раніше: сповіщення о %1$s, повернення о %2$s</string>
 
     <string name="wizard_language_title">Мова · Language</string>
     <string name="wizard_language_text">Виберіть мову додатка.\nChoose the app language.</string>

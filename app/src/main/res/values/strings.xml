@@ -114,6 +114,16 @@
     <string name="alert_low_title">📉 BTC dropped to your minimum!</string>
     <string name="alert_high_title">📈 BTC reached your maximum!</string>
     <string name="alert_text">Price: %1$s (threshold: %2$s)</string>
+    <string name="notif_title_below">📉 BTC below your minimum</string>
+    <string name="notif_title_above">📈 BTC above your maximum</string>
+    <string name="alert_low_still_title">📉 BTC is still below your minimum</string>
+    <string name="alert_high_still_title">📈 BTC is still above your maximum</string>
+    <string name="alert_low_returned_title">↩️ BTC is back above your minimum</string>
+    <string name="alert_high_returned_title">↩️ BTC is back below your maximum</string>
+    <string name="alert_low_again_title">📉 BTC dropped to your minimum again!</string>
+    <string name="alert_high_again_title">📈 BTC reached your maximum again!</string>
+    <string name="alert_returned_text">Alert at %1$s (%2$s), back at %3$s</string>
+    <string name="alert_earlier_text">Earlier: alert at %1$s, back at %2$s</string>
 
     <!-- Permission guide -->
     <string name="wizard_language_title">Language</string>

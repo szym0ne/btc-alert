@@ -93,6 +93,16 @@
     <string name="alert_low_title">📉 BTC 已跌至你的最低值！</string>
     <string name="alert_high_title">📈 BTC 已达到你的最高值！</string>
     <string name="alert_text">价格：%1$s（阈值：%2$s）</string>
+    <string name="notif_title_below">📉 BTC 低于你的最低值</string>
+    <string name="notif_title_above">📈 BTC 高于你的最高值</string>
+    <string name="alert_low_still_title">📉 BTC 仍低于你的最低值</string>
+    <string name="alert_high_still_title">📈 BTC 仍高于你的最高值</string>
+    <string name="alert_low_returned_title">↩️ BTC 已回升至最低值以上</string>
+    <string name="alert_high_returned_title">↩️ BTC 已回落至最高值以下</string>
+    <string name="alert_low_again_title">📉 BTC 再次跌至你的最低值！</string>
+    <string name="alert_high_again_title">📈 BTC 再次达到你的最高值！</string>
+    <string name="alert_returned_text">%1$s 发出提醒（%2$s），%3$s 回到区间内</string>
+    <string name="alert_earlier_text">此前：%1$s 发出提醒，%2$s 回到区间内</string>
 
     <string name="wizard_language_title">语言 · Language</string>
     <string name="wizard_language_text">请选择应用语言。\nChoose the app language.</string>

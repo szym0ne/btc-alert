@@ -31,6 +31,10 @@ object Notifications {
     private const val RC_STOP = 1
     private const val RC_DISMISSED = 2
 
+    /** Przyciski i usunięcie alertów: + [AlertSide.ordinal], żeby minimum i maksimum miały osobne. */
+    private const val RC_ALERT_STOP = 10
+    private const val RC_ALERT_REMOVED = 20
+
     /** Tworzy kanały (albo aktualizuje ich nazwy po zmianie języka). */
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -60,19 +64,29 @@ object Notifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-    private fun receiverIntent(context: Context, action: String, requestCode: Int): PendingIntent =
+    private fun receiverIntent(context: Context, action: String, requestCode: Int, side: AlertSide? = null): PendingIntent =
         PendingIntent.getBroadcast(
             context, requestCode,
-            Intent(context, AlarmReceiver::class.java).setAction(action),
+            Intent(context, AlarmReceiver::class.java).setAction(action).apply {
+                if (side != null) putExtra(AlarmReceiver.EXTRA_SIDE, side.name)
+            },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-    /** Stałe, ciche powiadomienie „BTC Alert aktywny” – wspólne dla wszystkich trybów. */
+    /**
+     * Stałe, ciche powiadomienie – wspólne dla wszystkich trybów. Tytuł pokazuje stan ceny:
+     * „📉 BTC poniżej minimum”, „📈 BTC powyżej maksimum”, a w zakresie „BTC Alert aktywny”.
+     */
     fun status(context: Context): Notification {
         val text = statusText(context)
+        val title = when (currentZone(context)) {
+            PriceZone.BELOW -> R.string.notif_title_below
+            PriceZone.ABOVE -> R.string.notif_title_above
+            else -> R.string.notif_ongoing_title
+        }
         return NotificationCompat.Builder(context, CHANNEL_MONITOR)
             .setSmallIcon(R.drawable.ic_stat_btc)
-            .setContentTitle(context.getString(R.string.notif_ongoing_title))
+            .setContentTitle(context.getString(title))
             .setContentText(text.substringBefore('\n'))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
@@ -104,11 +118,7 @@ object Notifications {
         val currency = prefs.currency
         val interval = prefs.checkInterval
 
-        val price = when {
-            s.price != null && s.currency == currency -> s.price
-            prefs.lastPriceCurrency == currency -> prefs.lastPrice
-            else -> null
-        }
+        val price = currentPrice(prefs, s)
         val priceText = price?.let { formatPrice(it, currency, locale, wholeUnits = true) } ?: "—"
         val mode = when {
             !interval.isLive -> context.getString(interval.label)
@@ -133,6 +143,19 @@ object Notifications {
         ).joinToString(" · ")
         if (range.isNotEmpty()) lines += range
         return lines.joinToString("\n")
+    }
+
+    /** Cena w zapisanej walucie: bieżąca albo z ostatniego sprawdzenia. */
+    private fun currentPrice(prefs: Prefs, s: PriceState.Snapshot): Double? = when {
+        s.price != null && s.currency == prefs.currency -> s.price
+        prefs.lastPriceCurrency == prefs.currency -> prefs.lastPrice
+        else -> null
+    }
+
+    /** Położenie ceny względem progów – tytuł stałego powiadomienia. */
+    fun currentZone(context: Context): PriceZone? {
+        val prefs = Prefs(context)
+        return AlertLogic.zone(currentPrice(prefs, PriceState.state.value), prefs.minPrice, prefs.maxPrice)
     }
 
     /**
@@ -231,21 +254,79 @@ object Notifications {
         nm.cancel(ID_PERIODIC)
     }
 
+    /**
+     * Alert o progu – zawsze z tym samym identyfikatorem, więc zastępuje poprzedni:
+     *  📉 BTC spadł do minimum! · Cena: 349 120 PLN (próg: 350 000 PLN)
+     *  📉 BTC nadal poniżej minimum · Cena: …              (po usunięciu alertu)
+     *  ↩️ BTC wrócił powyżej minimum · Alert o 14:05 przy 349 120 PLN, powrót o 14:40
+     *  📉 BTC znowu spadł do minimum! · Cena: … · Wcześniej: alert o 14:05, powrót o 14:40
+     * Dźwięk według [AlertDecision.sound]: nowe powiadomienie zawsze, „wrócił” nigdy, „znowu…” najwyżej
+     * co 30 minut. Bez dźwięku zmienia się tylko powiadomienie, które jest na liście
+     * (`setOnlyAlertOnce`). Usunięcie z listy zgłasza [AlarmReceiver.ACTION_ALERT_REMOVED].
+     */
     @SuppressLint("MissingPermission")
-    fun alert(context: Context, id: Int, title: String, text: String) {
+    fun priceAlert(
+        context: Context,
+        side: AlertSide,
+        d: AlertDecision,
+        old: AlertState,
+        price: Double,
+        threshold: Double,
+        currency: String,
+    ) {
         ensureChannels(context)
         val nm = NotificationManagerCompat.from(context)
         if (!nm.areNotificationsEnabled()) return
-        val n = NotificationCompat.Builder(context, CHANNEL_ALERT)
+        val locale = context.appLocale()
+        fun money(v: Double) = formatPrice(v, currency, locale, wholeUnits = true)
+        fun time(t: Long) = formatTime(t, locale, withSeconds = false)
+        val low = side == AlertSide.LOW
+        val title = when (d.post) {
+            AlertPost.STILL -> if (low) R.string.alert_low_still_title else R.string.alert_high_still_title
+            AlertPost.RETURNED -> if (low) R.string.alert_low_returned_title else R.string.alert_high_returned_title
+            AlertPost.AGAIN -> if (low) R.string.alert_low_again_title else R.string.alert_high_again_title
+            else -> if (low) R.string.alert_low_title else R.string.alert_high_title
+        }
+        val s = d.state
+        val alertPrice = s.alertPrice
+        val text = if (d.post == AlertPost.RETURNED && s.alertAt > 0 && alertPrice != null) {
+            context.getString(R.string.alert_returned_text, time(s.alertAt), money(alertPrice), time(s.returnedAt))
+        } else {
+            context.getString(R.string.alert_text, money(price), money(threshold))
+        }
+        // „znowu…”: także poprzedni alert i powrót – widać, że cena w międzyczasie wracała.
+        val earlier = if (d.post == AlertPost.AGAIN && old.alertAt > 0 && old.returnedAt > 0) {
+            context.getString(R.string.alert_earlier_text, time(old.alertAt), time(old.returnedAt))
+        } else null
+        val b = NotificationCompat.Builder(context, CHANNEL_ALERT)
             .setSmallIcon(R.drawable.ic_stat_btc)
-            .setContentTitle(title)
+            .setContentTitle(context.getString(title))
             .setContentText(text)
+            .setWhen(if (d.post == AlertPost.RETURNED) s.returnedAt else s.alertAt)
+            .setShowWhen(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setOnlyAlertOnce(!d.sound)
             .setAutoCancel(true)
             .setContentIntent(openAppIntent(context))
-            .build()
-        nm.notify(id, n)
+            .setDeleteIntent(receiverIntent(context, AlarmReceiver.ACTION_ALERT_REMOVED, RC_ALERT_REMOVED + side.ordinal, side))
+            .addAction(
+                0, context.getString(R.string.main_stop),
+                receiverIntent(context, AlarmReceiver.ACTION_ALERT_STOP, RC_ALERT_STOP + side.ordinal, side),
+            )
+        if (earlier != null) b.setStyle(NotificationCompat.BigTextStyle().bigText("$text\n$earlier"))
+        nm.notify(side.notificationId, b.build())
+    }
+
+    /** Czy alert tego progu jest teraz na liście powiadomień. */
+    fun isAlertShown(context: Context, side: AlertSide): Boolean = try {
+        context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == side.notificationId }
+    } catch (e: Exception) {
+        true // nie wiadomo – bezpieczniej nie wysyłać kolejnego alertu
+    }
+
+    fun cancelAlert(context: Context, side: AlertSide) {
+        NotificationManagerCompat.from(context).cancel(side.notificationId)
     }
 }

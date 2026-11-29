@@ -140,7 +140,9 @@ fun MainScreen(
 
     // Przy każdym otwarciu aplikacji, także po powrocie do niej, świeża cena – najwyżej raz na minutę
     // (w trybie na żywo dostarcza ją usługa). W trybie okresowym następne sprawdzenie liczy się od niej.
+    // Alert, którego nie ma już na liście (np. dotknięty), liczy się jako usunięty.
     LaunchedEffect(resumeTick) {
+        AlertChecker.noteRemoved(context)
         if (!liveRunning) MonitorController.refreshOnOpen(context)
     }
 
@@ -290,8 +292,7 @@ fun MainScreen(
                     prefs.maxPrice = max
                     prefs.currency = currency
                     prefs.checkInterval = interval
-                    prefs.lowArmed = true
-                    prefs.highArmed = true
+                    prefs.resetAlerts() // oba alerty znowu aktywne
                     val digits = Currencies.of(currency)?.fractionDigits ?: 2
                     minText = min?.let { AmountInput.toRaw(it, decimalSep, digits) } ?: ""
                     maxText = max?.let { AmountInput.toRaw(it, decimalSep, digits) } ?: ""

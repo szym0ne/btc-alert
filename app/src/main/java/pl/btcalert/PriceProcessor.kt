@@ -1,6 +1,7 @@
 package pl.btcalert
 
 import android.content.Context
+import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
@@ -15,8 +16,19 @@ object PriceProcessor {
     /** Cały jednorazowy pomiar musi zmieścić się w czasie życia BroadcastReceivera. */
     private const val CHECK_TIMEOUT_MS = 25_000L
 
-    /** @return cena w walucie użytkownika albo null, gdy nie da się jej ustalić (np. brak kursu NBP). */
-    fun process(context: Context, quote: PriceSources.Quote, persist: Boolean, checkAlerts: Boolean): Double? {
+    /**
+     * [reminders] – czy przy tym sprawdzeniu wolno wysłać kolejny alert („nadal…”) po usunięciu
+     * poprzedniego: tak w tle (harmonogram, tryb na żywo), nie przy otwarciu aplikacji,
+     * „Odśwież teraz” i wyborze waluty.
+     * @return cena w walucie użytkownika albo null, gdy nie da się jej ustalić (np. brak kursu NBP).
+     */
+    fun process(
+        context: Context,
+        quote: PriceSources.Quote,
+        persist: Boolean,
+        checkAlerts: Boolean,
+        reminders: Boolean,
+    ): Double? {
         val prefs = Prefs(context)
         val currency = prefs.currency
         val fx = NbpRates.current(context)
@@ -25,7 +37,7 @@ object PriceProcessor {
         val error = if (price == null && currency != "usd") noPriceMessage(context, currency) else null
         val updated = PriceState.setPrice(price, currency, error)
         if (persist) prefs.saveLastState(updated)
-        if (price != null && checkAlerts) AlertChecker.check(context, prefs, price, currency)
+        if (price != null && checkAlerts) AlertChecker.check(context, prefs, price, currency, reminders)
         return price
     }
 
@@ -37,12 +49,12 @@ object PriceProcessor {
     }
 
     /** Jedno sprawdzenie ceny przez REST (tryb okresowy, odświeżenie, zapas). @return true, gdy się udało. */
-    suspend fun checkOnce(context: Context, checkAlerts: Boolean): Boolean = try {
+    suspend fun checkOnce(context: Context, checkAlerts: Boolean, reminders: Boolean): Boolean = try {
         withTimeout(CHECK_TIMEOUT_MS) {
             val currency = Prefs(context).currency
             if (Currencies.needsNbp(currency)) PriceState.setFx(NbpRates.refreshIfStale(context))
             val quote = PriceSources.fetchRest(listOf(currency))
-            process(context, quote, persist = true, checkAlerts = checkAlerts) != null
+            process(context, quote, persist = true, checkAlerts = checkAlerts, reminders = reminders) != null
         }
     } catch (e: Exception) {
         // Także TimeoutCancellationException – limit czasu ustawiamy sami.
@@ -60,7 +72,7 @@ object PriceProcessor {
             val all = (currencies + prefs.currency).distinct()
             if (all.any { Currencies.needsNbp(it) }) PriceState.setFx(NbpRates.refreshIfStale(context))
             val quote = PriceSources.fetchRest(all)
-            process(context, quote, persist = true, checkAlerts = prefs.monitoring)
+            process(context, quote, persist = true, checkAlerts = prefs.monitoring, reminders = false)
             // To też sprawdzenie (z alertami): w trybie okresowym następne liczy się od tej chwili,
             // tak jak po każdym innym – „Ostatnie sprawdzenie” i „następne” w powiadomieniu się zgadzają.
             if (prefs.monitoring && !prefs.checkInterval.isLive) {
@@ -78,50 +90,76 @@ object PriceProcessor {
     }
 }
 
-/** Porównuje cenę z progami i wysyła alert (jednorazowo, z histerezą). */
+/**
+ * Porównuje cenę z progami i wysyła alerty (decyzje w [AlertLogic]): alert przy przekroczeniu
+ * progu, „nadal…” po usunięciu alertu, gdy cena wciąż jest poza zakresem, a dla alertu, który
+ * jest na liście – „wrócił” po powrocie ceny do zakresu i „znowu…” przy kolejnym przekroczeniu.
+ */
 object AlertChecker {
 
-    /** 0,5% – zapobiega serii alertów, gdy cena oscyluje wokół progu. */
-    private const val HYSTERESIS = 0.005
+    /**
+     * Kiedy ostatnio sprawdzanie listy powiadomień pokazało alert danego progu
+     * ([SystemClock.elapsedRealtime]); 0 – nie pokazało. W trybie na żywo cena przychodzi co
+     * sekundę, więc listę sprawdzamy najwyżej raz na [SHOWN_CACHE_MS].
+     */
+    private val shownSeenAt = LongArray(AlertSide.entries.size)
+    private const val SHOWN_CACHE_MS = 60_000L
 
     @Synchronized
-    fun check(context: Context, prefs: Prefs, price: Double, currency: String) {
-        val locale = context.appLocale()
-        prefs.minPrice?.let { min ->
-            if (price <= min) {
-                if (prefs.lowArmed) {
-                    Notifications.alert(
-                        context, Notifications.ID_ALERT_LOW,
-                        context.getString(R.string.alert_low_title),
-                        context.getString(
-                            R.string.alert_text,
-                            formatPrice(price, currency, locale, wholeUnits = true),
-                            formatPrice(min, currency, locale, wholeUnits = true),
-                        ),
-                    )
-                    prefs.lowArmed = false
-                }
-            } else if (price > min * (1 + HYSTERESIS)) {
-                prefs.lowArmed = true // cena wróciła powyżej progu – alert znowu aktywny
+    fun check(context: Context, prefs: Prefs, price: Double, currency: String, reminders: Boolean) {
+        if (!prefs.monitoring) return // np. cena z WebSocketu, która przyszła tuż po zatrzymaniu
+        val now = System.currentTimeMillis()
+        for (side in AlertSide.entries) {
+            val threshold = prefs.threshold(side) ?: continue
+            val old = prefs.alertState(side)
+            val d = AlertLogic.step(side, price, threshold, old, reminders, now) { isShown(context, side) }
+            if (d.state != old) prefs.setAlertState(side, d.state)
+            if (d.post != AlertPost.NONE) {
+                Notifications.priceAlert(context, side, d, old, price, threshold, currency)
+                shownSeenAt[side.ordinal] = SystemClock.elapsedRealtime()
             }
         }
-        prefs.maxPrice?.let { max ->
-            if (price >= max) {
-                if (prefs.highArmed) {
-                    Notifications.alert(
-                        context, Notifications.ID_ALERT_HIGH,
-                        context.getString(R.string.alert_high_title),
-                        context.getString(
-                            R.string.alert_text,
-                            formatPrice(price, currency, locale, wholeUnits = true),
-                            formatPrice(max, currency, locale, wholeUnits = true),
-                        ),
-                    )
-                    prefs.highArmed = false
-                }
-            } else if (price < max * (1 - HYSTERESIS)) {
-                prefs.highArmed = true
-            }
+    }
+
+    /** Alert przesunięty albo usunięty przez „Wyczyść wszystko” (powiadomienie daje wtedy znać). */
+    @Synchronized
+    fun onRemoved(context: Context, side: AlertSide) {
+        shownSeenAt[side.ordinal] = 0L
+        val prefs = Prefs(context)
+        val s = prefs.alertState(side)
+        val updated = AlertLogic.removed(s, System.currentTimeMillis())
+        if (updated != s) prefs.setAlertState(side, updated)
+    }
+
+    /**
+     * Przy otwarciu aplikacji: alert, którego nie ma już na liście, też liczy się jako usunięty.
+     * Tak jest po jego dotknięciu – wtedy Android nie daje znać o usunięciu.
+     */
+    @Synchronized
+    fun noteRemoved(context: Context) {
+        val prefs = Prefs(context)
+        val now = System.currentTimeMillis()
+        for (side in AlertSide.entries) {
+            val s = prefs.alertState(side)
+            if (s.armed || s.removedAt > 0) continue
+            val shown = Notifications.isAlertShown(context, side)
+            shownSeenAt[side.ordinal] = if (shown) SystemClock.elapsedRealtime() else 0L
+            if (!shown) prefs.setAlertState(side, AlertLogic.removed(s, now))
         }
+    }
+
+    /** Przycisk „Zatrzymaj monitoring” usunął alert. */
+    @Synchronized
+    fun onCancelled(side: AlertSide) {
+        shownSeenAt[side.ordinal] = 0L
+    }
+
+    private fun isShown(context: Context, side: AlertSide): Boolean {
+        val elapsed = SystemClock.elapsedRealtime()
+        val seen = shownSeenAt[side.ordinal]
+        if (seen > 0 && elapsed - seen in 0 until SHOWN_CACHE_MS) return true
+        val shown = Notifications.isAlertShown(context, side)
+        shownSeenAt[side.ordinal] = if (shown) elapsed else 0L
+        return shown
     }
 }
