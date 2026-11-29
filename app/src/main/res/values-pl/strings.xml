@@ -50,8 +50,9 @@
     <!-- Częstotliwość sprawdzania -->
     <string name="interval_title">Sprawdzanie ceny</string>
     <string name="interval_live">Na żywo (WebSocket)</string>
-    <string name="interval_live_sub">Cena mniej więcej co sekundę · najszybsze alerty · większe zużycie baterii i danych</string>
+    <string name="interval_live_sub">Niezalecane: bardzo duże zużycie baterii i danych · cena co sekundę · najszybsze alerty</string>
     <string name="interval_group_periodic">Okresowo</string>
+    <string name="interval_periodic_hint">Im rzadziej, tym mniejsze zużycie baterii i danych</string>
     <string name="interval_1m">Co minutę</string>
     <string name="interval_5m">Co 5 minut</string>
     <string name="interval_10m">Co 10 minut</string>
@@ -63,7 +64,7 @@
     <string name="interval_24h">Raz na dobę</string>
     <string name="interval_3d">Co 3 dni</string>
     <string name="interval_1w">Co tydzień</string>
-    <string name="interval_desc_live">Aplikacja utrzymuje stałe połączenie z Binance i dostaje cenę na bieżąco. Gdy połączenie zostanie zerwane (zmiana sieci, brak zasięgu, 24-godzinny limit Binance), łączy się ponownie automatycznie, a w międzyczasie sprawdza cenę przez REST.</string>
+    <string name="interval_desc_live">Aplikacja utrzymuje stałe połączenie z Binance i dostaje cenę na bieżąco. Gdy połączenie zostanie zerwane (zmiana sieci, brak zasięgu, 24-godzinny limit Binance), łączy się ponownie automatycznie, a w międzyczasie sprawdza cenę przez REST. Zalecamy sprawdzanie okresowe, np. co 5 minut.</string>
     <string name="interval_desc_polling">Aplikacja budzi się w wybranych odstępach, sprawdza cenę jednym zapytaniem (REST) i znowu usypia. Mniejsze zużycie baterii, ale alert może przyjść z opóźnieniem do wybranego czasu.</string>
     <string name="interval_desc_no_exact">Uprawnienie „Alarmy i przypomnienia” jest wyłączone, więc Android może opóźniać sprawdzenia. Możesz je włączyć w kreatorze uprawnień.</string>
 
@@ -129,6 +130,9 @@
     <string name="perm_notifications">Powiadomienia</string>
     <string name="perm_battery">Działanie w tle bez ograniczeń</string>
     <string name="perm_exact_alarms">Alarmy i przypomnienia</string>
+    <string name="perm_alert_channel">Kanał powiadomień „Alerty cenowe” jest wyłączony</string>
+    <string name="perm_background_data">Oszczędzanie danych blokuje sprawdzanie w tle</string>
+    <string name="main_open_settings">Otwórz ustawienia</string>
 
     <string name="wizard_welcome_title">Witaj w BTC Alert</string>
     <string name="wizard_welcome_text">Aplikacja śledzi cenę Bitcoina i powiadomi Cię, gdy spadnie do ustawionego minimum albo wzrośnie do maksimum.\n\nŻeby alerty docierały także przy wygaszonym ekranie, potrzebnych jest kilka ustawień. Kreator przeprowadzi Cię przez nie krok po kroku.</string>

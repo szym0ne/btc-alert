@@ -48,8 +48,9 @@
 
     <string name="interval_title">Preisprüfung</string>
     <string name="interval_live">Echtzeit (WebSocket)</string>
-    <string name="interval_live_sub">Preis etwa jede Sekunde · schnellste Alarme · höherer Akku- und Datenverbrauch</string>
+    <string name="interval_live_sub">Nicht empfohlen: sehr hoher Akku- und Datenverbrauch · Preis jede Sekunde · schnellste Alarme</string>
     <string name="interval_group_periodic">Regelmäßig</string>
+    <string name="interval_periodic_hint">Je seltener, desto geringer der Akku- und Datenverbrauch</string>
     <string name="interval_1m">Jede Minute</string>
     <string name="interval_5m">Alle 5 Minuten</string>
     <string name="interval_10m">Alle 10 Minuten</string>
@@ -61,7 +62,7 @@
     <string name="interval_24h">Einmal täglich</string>
     <string name="interval_3d">Alle 3 Tage</string>
     <string name="interval_1w">Jede Woche</string>
-    <string name="interval_desc_live">Die App hält eine dauerhafte Verbindung zu Binance und erhält den Preis laufend. Bricht die Verbindung ab (Netzwechsel, kein Empfang, 24-Stunden-Limit von Binance), verbindet sie sich automatisch neu und prüft den Preis in der Zwischenzeit per REST.</string>
+    <string name="interval_desc_live">Die App hält eine dauerhafte Verbindung zu Binance und erhält den Preis laufend. Bricht die Verbindung ab (Netzwechsel, kein Empfang, 24-Stunden-Limit von Binance), verbindet sie sich automatisch neu und prüft den Preis in der Zwischenzeit per REST. Wir empfehlen die regelmäßige Prüfung, z. B. alle 5 Minuten.</string>
     <string name="interval_desc_polling">Die App wird im gewählten Abstand geweckt, prüft den Preis mit einer einzigen Anfrage (REST) und schläft wieder ein. Geringerer Akkuverbrauch, aber ein Alarm kann sich um bis zum gewählten Abstand verzögern.</string>
     <string name="interval_desc_no_exact">Die Berechtigung „Wecker &amp; Erinnerungen“ ist aus, daher kann Android die Prüfungen verzögern. Du kannst sie im Berechtigungsassistenten einschalten.</string>
 
@@ -123,6 +124,9 @@
     <string name="perm_notifications">Benachrichtigungen</string>
     <string name="perm_battery">Uneingeschränkte Hintergrundnutzung</string>
     <string name="perm_exact_alarms">Wecker &amp; Erinnerungen</string>
+    <string name="perm_alert_channel">Benachrichtigungskanal „Preisalarme“ ist ausgeschaltet</string>
+    <string name="perm_background_data">Datensparmodus blockiert Prüfungen im Hintergrund</string>
+    <string name="main_open_settings">Einstellungen öffnen</string>
 
     <string name="wizard_welcome_title">Willkommen bei BTC Alert</string>
     <string name="wizard_welcome_text">BTC Alert verfolgt den Bitcoin-Preis und benachrichtigt dich, wenn er auf dein Minimum fällt oder auf dein Maximum steigt.\n\nDamit Alarme auch bei ausgeschaltetem Bildschirm ankommen, sind ein paar Einstellungen nötig. Dieser Assistent führt dich Schritt für Schritt hindurch.</string>

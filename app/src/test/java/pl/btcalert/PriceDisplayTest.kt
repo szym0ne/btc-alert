@@ -112,7 +112,9 @@ class PriceDisplayTest {
         assertEquals(CheckInterval.WEEK_1, CheckInterval.fromMinutes(14 * 1440))
         assertEquals(CheckInterval.WEEK_1, CheckInterval.fromMinutes(30 * 1440))
         assertEquals(CheckInterval.WEEK_1, CheckInterval.fromMinutes(CheckInterval.WEEK_1.minutes))
-        assertEquals(CheckInterval.LIVE, CheckInterval.fromMinutes(0))
+        assertEquals(CheckInterval.LIVE, CheckInterval.fromMinutes(0)) // świadomie wybrany tryb na żywo
+        assertEquals(CheckInterval.MIN_5, CheckInterval.fromMinutes(15)) // nieznana wartość – domyślny
+        assertEquals(CheckInterval.MIN_5, CheckInterval.DEFAULT) // nowa instalacja (od 1.1.8)
         assertEquals(CheckInterval.WEEK_1, CheckInterval.entries.last()) // najdłuższy interwał
         assertEquals(3 * 24 * 60 * 60_000L, CheckInterval.DAY_3.nextDelayMs())
     }

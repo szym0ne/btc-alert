@@ -127,6 +127,9 @@ fun MainScreen(
 
     val liveRunning = snap.monitoring && prefs.checkInterval.isLive
     val missing = resumeTick.let { PermissionHelper.missingPermissions(context, needExactAlarms = !interval.isLive) }
+    val settingIssues = resumeTick.let {
+        PermissionHelper.settingIssues(context, needBackgroundData = !interval.isLive && !statusNotification)
+    }
     val exactAllowed = resumeTick.let { PermissionHelper.exactAlarmsAllowed(context) }
     val activeSummary = remember(saveTick, snap.monitoring) { activeAlertsSummary(context, prefs, locale) }
     val shownPrice = snap.priceIn(currency, snap.fx)?.value
@@ -208,7 +211,14 @@ fun MainScreen(
     ) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
-        if (missing.isNotEmpty()) MissingPermissionsCard(missing, onOpenWizard)
+        if (missing.isNotEmpty() || settingIssues.isNotEmpty()) {
+            MissingPermissionsCard(
+                missing = missing,
+                issues = settingIssues,
+                onFix = onOpenWizard,
+                onOpenSetting = { PermissionHelper.openFix(context, it) },
+            )
+        }
 
         PriceCard(
             snap = snap,
@@ -631,8 +641,17 @@ private fun DependentSwitchRow(
     }
 }
 
+/**
+ * Brakujące uprawnienia ([missing] – poprawia je kreator, przycisk „Napraw”) i ustawienia, których
+ * kreator nie obejmuje ([issues] – kanał alertów, oszczędzanie danych), każde z własnym przyciskiem.
+ */
 @Composable
-private fun MissingPermissionsCard(missing: List<Int>, onFix: () -> Unit) {
+private fun MissingPermissionsCard(
+    missing: List<Int>,
+    issues: List<PermissionHelper.SettingIssue>,
+    onFix: () -> Unit,
+    onOpenSetting: (PermissionHelper.SettingIssue) -> Unit,
+) {
     val textColor = MaterialTheme.colorScheme.onErrorContainer
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -643,7 +662,11 @@ private fun MissingPermissionsCard(missing: List<Int>, onFix: () -> Unit) {
             missing.forEach { res ->
                 Text("• " + stringResource(res), color = textColor, style = MaterialTheme.typography.bodySmall)
             }
-            Button(onClick = onFix) { Text(stringResource(R.string.main_fix)) }
+            if (missing.isNotEmpty()) Button(onClick = onFix) { Text(stringResource(R.string.main_fix)) }
+            issues.forEach { issue ->
+                Text("• " + stringResource(issue.label), color = textColor, style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { onOpenSetting(issue) }) { Text(stringResource(R.string.main_open_settings)) }
+            }
         }
     }
 }
@@ -687,6 +710,8 @@ private fun IntervalDialog(
                 )
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 Text(stringResource(R.string.interval_group_periodic), style = MaterialTheme.typography.labelLarge)
+                // Lista idzie od „co minutę” do „co tydzień” – jedno zdanie zamiast grafiki zużycia.
+                Text(stringResource(R.string.interval_periodic_hint), style = MaterialTheme.typography.bodySmall)
                 CheckInterval.entries.filter { !it.isLive }.forEach { option ->
                     IntervalOption(option = option, selected = selected, subtitle = null, onSelect = { selected = it })
                 }

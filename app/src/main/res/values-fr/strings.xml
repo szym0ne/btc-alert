@@ -48,8 +48,9 @@
 
     <string name="interval_title">Vérification du prix</string>
     <string name="interval_live">Temps réel (WebSocket)</string>
-    <string name="interval_live_sub">Prix environ chaque seconde · alertes les plus rapides · consommation de batterie et de données plus élevée</string>
+    <string name="interval_live_sub">Déconseillé : consommation de batterie et de données très élevée · prix chaque seconde · alertes les plus rapides</string>
     <string name="interval_group_periodic">Périodiquement</string>
+    <string name="interval_periodic_hint">Moins c’est fréquent, plus la consommation de batterie et de données est faible</string>
     <string name="interval_1m">Toutes les minutes</string>
     <string name="interval_5m">Toutes les 5 minutes</string>
     <string name="interval_10m">Toutes les 10 minutes</string>
@@ -61,7 +62,7 @@
     <string name="interval_24h">Une fois par jour</string>
     <string name="interval_3d">Tous les 3 jours</string>
     <string name="interval_1w">Chaque semaine</string>
-    <string name="interval_desc_live">L’application garde une connexion permanente avec Binance et reçoit le prix en continu. Si la connexion est coupée (changement de réseau, pas de signal, limite de 24 heures de Binance), elle se reconnecte automatiquement et vérifie le prix par REST en attendant.</string>
+    <string name="interval_desc_live">L’application garde une connexion permanente avec Binance et reçoit le prix en continu. Si la connexion est coupée (changement de réseau, pas de signal, limite de 24 heures de Binance), elle se reconnecte automatiquement et vérifie le prix par REST en attendant. Nous recommandons la vérification périodique, par ex. toutes les 5 minutes.</string>
     <string name="interval_desc_polling">L’application se réveille à l’intervalle choisi, vérifie le prix en une seule requête (REST) puis se rendort. Elle consomme moins de batterie, mais une alerte peut être retardée jusqu’à l’intervalle choisi.</string>
     <string name="interval_desc_no_exact">L’autorisation « Alarmes et rappels » est désactivée, Android peut donc retarder les vérifications. Vous pouvez l’activer dans l’assistant d’autorisations.</string>
 
@@ -123,6 +124,9 @@
     <string name="perm_notifications">Notifications</string>
     <string name="perm_battery">Utilisation en arrière-plan sans restriction</string>
     <string name="perm_exact_alarms">Alarmes et rappels</string>
+    <string name="perm_alert_channel">Le canal de notifications « Alertes de prix » est désactivé</string>
+    <string name="perm_background_data">L’économiseur de données bloque les vérifications en arrière-plan</string>
+    <string name="main_open_settings">Ouvrir les paramètres</string>
 
     <string name="wizard_welcome_title">Bienvenue dans BTC Alert</string>
     <string name="wizard_welcome_text">BTC Alert suit le prix du Bitcoin et vous prévient lorsqu’il descend à votre minimum ou monte à votre maximum.\n\nPour recevoir les alertes même écran éteint, quelques réglages sont nécessaires. Cet assistant vous guide pas à pas.</string>

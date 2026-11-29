@@ -48,8 +48,9 @@
 
     <string name="interval_title">Перевірка ціни</string>
     <string name="interval_live">Реальний час (WebSocket)</string>
-    <string name="interval_live_sub">Ціна приблизно щосекунди · найшвидші сповіщення · більша витрата заряду й даних</string>
+    <string name="interval_live_sub">Не рекомендовано: дуже велика витрата заряду й даних · ціна щосекунди · найшвидші сповіщення</string>
     <string name="interval_group_periodic">Періодично</string>
+    <string name="interval_periodic_hint">Що рідше, то менша витрата заряду й даних</string>
     <string name="interval_1m">Щохвилини</string>
     <string name="interval_5m">Кожні 5 хвилин</string>
     <string name="interval_10m">Кожні 10 хвилин</string>
@@ -61,7 +62,7 @@
     <string name="interval_24h">Раз на добу</string>
     <string name="interval_3d">Кожні 3 дні</string>
     <string name="interval_1w">Щотижня</string>
-    <string name="interval_desc_live">Додаток підтримує постійне з’єднання з Binance й отримує ціну, щойно вона змінюється. Якщо з’єднання обірветься (зміна мережі, немає сигналу, 24-годинний ліміт Binance), він автоматично під’єднається знову, а тим часом перевірятиме ціну через REST.</string>
+    <string name="interval_desc_live">Додаток підтримує постійне з’єднання з Binance й отримує ціну, щойно вона змінюється. Якщо з’єднання обірветься (зміна мережі, немає сигналу, 24-годинний ліміт Binance), він автоматично під’єднається знову, а тим часом перевірятиме ціну через REST. Радимо періодичну перевірку, наприклад кожні 5 хвилин.</string>
     <string name="interval_desc_polling">Додаток прокидається з вибраним інтервалом, перевіряє ціну одним запитом (REST) і знову засинає. Витрачає менше заряду, але сповіщення може запізнитися щонайбільше на вибраний інтервал.</string>
     <string name="interval_desc_no_exact">Дозвіл «Будильники й нагадування» вимкнено, тож Android може відкладати перевірки. Увімкнути його можна в посібнику з дозволів.</string>
 
@@ -123,6 +124,9 @@
     <string name="perm_notifications">Сповіщення</string>
     <string name="perm_battery">Робота у фоні без обмежень</string>
     <string name="perm_exact_alarms">Будильники й нагадування</string>
+    <string name="perm_alert_channel">Канал сповіщень «Сповіщення про ціну» вимкнено</string>
+    <string name="perm_background_data">Заощадження трафіку блокує перевірки у фоні</string>
+    <string name="main_open_settings">Відкрити налаштування</string>
 
     <string name="wizard_welcome_title">Вітаємо в BTC Alert</string>
     <string name="wizard_welcome_text">BTC Alert стежить за ціною біткоїна й сповістить вас, коли вона впаде до вашого мінімуму або зросте до максимуму.\n\nЩоб сповіщення надходили й при вимкненому екрані, потрібно кілька налаштувань. Цей посібник проведе вас через них крок за кроком.</string>

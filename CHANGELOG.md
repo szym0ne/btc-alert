@@ -1,9 +1,37 @@
 # Historia wersji
 
-## 1.1.7 – w testach
+## 1.1.8 – w testach
 
-`versionName` 1.1.7, `versionCode` 9 (29.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.6.
-Tag `v1.1.7` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+`versionName` 1.1.8, `versionCode` 10 (29.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.7.
+Tag `v1.1.8` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie. Pierwsza
+kandydatka do publikacji – po przeglądzie całego kodu według scenariuszy.
+
+- **Tryb na żywo „Niezalecane”.** W wyborze trybu podpis zaczyna się od „Niezalecane: bardzo
+  duże zużycie baterii i danych”, a opis kończy zaleceniem sprawdzania okresowego, np. co
+  5 minut. Pod „Okresowo”: „Im rzadziej, tym mniejsze zużycie baterii i danych”.
+- **Domyślnie „Co 5 minut”** dla nowych instalacji (do 1.1.7 tryb na żywo). Zapisane
+  ustawienia się nie zmieniają.
+- **Alerty z listy wracają po cichu po odblokowaniu**, tak jak od 1.1.5 stałe powiadomienie.
+  HyperOS zwija przy odblokowaniu starsze powiadomienia, więc alert z nocy mógł rano trafić do
+  „nieistotnych”.
+- **Ostrzeżenia w aplikacji**, każde z przyciskiem „Otwórz ustawienia”:
+  - wyłączony kanał „Alerty cenowe” – alerty byłyby niewidoczne;
+  - „Oszczędzanie danych” blokujące sprawdzanie w tle (tryb okresowy bez stałego
+    powiadomienia).
+- **Dokładne alarmy bez zgody użytkownika na Androidzie 13+** (`USE_EXACT_ALARM`). Znika krok
+  „Alarmy i przypomnienia” w kreatorze, a sprawdzenia są punktualne. W Google Play wymagałoby to
+  uzasadnienia – szczegóły w README.
+- **Bez kopii zapasowej ustawień.** Przywrócone na nowym telefonie pomijały kreator i przenosiły
+  stan starych alertów.
+- Alert przywracany po restarcie przy wyłączonych powiadomieniach wraca po ich włączeniu
+  (wcześniej przepadał).
+- README: jak pozwolić alertom omijać tryb „Nie przeszkadzać”.
+
+Nowe teksty we wszystkich 12 językach.
+
+## 1.1.7 – wersja testowa, 29.11.2026
+
+`versionName` 1.1.7, `versionCode` 9, commit `15ed0da`. Nie wydana osobno – jej zmiany są w 1.1.8.
 
 - **Alert wraca po restarcie telefonu.** Android przy restarcie usuwa wszystkie powiadomienia.
   Alert, który był wtedy na liście, wraca po uruchomieniu po cichu, z tą samą treścią i godziną.

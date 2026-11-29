@@ -48,8 +48,9 @@
 
     <string name="interval_title">Controllo del prezzo</string>
     <string name="interval_live">Tempo reale (WebSocket)</string>
-    <string name="interval_live_sub">Prezzo circa ogni secondo · avvisi più rapidi · consumo di batteria e dati maggiore</string>
+    <string name="interval_live_sub">Sconsigliato: consumo molto elevato di batteria e dati · prezzo ogni secondo · avvisi più rapidi</string>
     <string name="interval_group_periodic">Periodicamente</string>
+    <string name="interval_periodic_hint">Meno spesso, minore il consumo di batteria e dati</string>
     <string name="interval_1m">Ogni minuto</string>
     <string name="interval_5m">Ogni 5 minuti</string>
     <string name="interval_10m">Ogni 10 minuti</string>
@@ -61,7 +62,7 @@
     <string name="interval_24h">Una volta al giorno</string>
     <string name="interval_3d">Ogni 3 giorni</string>
     <string name="interval_1w">Ogni settimana</string>
-    <string name="interval_desc_live">L’app mantiene una connessione permanente con Binance e riceve il prezzo a ogni variazione. Se la connessione si interrompe (cambio di rete, assenza di segnale, limite di 24 ore di Binance), si riconnette automaticamente e nel frattempo controlla il prezzo tramite REST.</string>
+    <string name="interval_desc_live">L’app mantiene una connessione permanente con Binance e riceve il prezzo a ogni variazione. Se la connessione si interrompe (cambio di rete, assenza di segnale, limite di 24 ore di Binance), si riconnette automaticamente e nel frattempo controlla il prezzo tramite REST. Consigliamo il controllo periodico, ad es. ogni 5 minuti.</string>
     <string name="interval_desc_polling">L’app si attiva all’intervallo scelto, controlla il prezzo con una sola richiesta (REST) e torna in sospensione. Consuma meno batteria, ma un avviso può arrivare in ritardo, al massimo di tutto l’intervallo scelto.</string>
     <string name="interval_desc_no_exact">L’autorizzazione “Sveglie e promemoria” è disattivata, quindi Android può ritardare i controlli. Puoi attivarla nella guida alle autorizzazioni.</string>
 
@@ -123,6 +124,9 @@
     <string name="perm_notifications">Notifiche</string>
     <string name="perm_battery">Uso in background senza restrizioni</string>
     <string name="perm_exact_alarms">Sveglie e promemoria</string>
+    <string name="perm_alert_channel">Il canale di notifica «Avvisi di prezzo» è disattivato</string>
+    <string name="perm_background_data">Risparmio dati blocca i controlli in background</string>
+    <string name="main_open_settings">Apri impostazioni</string>
 
     <string name="wizard_welcome_title">Benvenuto in BTC Alert</string>
     <string name="wizard_welcome_text">BTC Alert segue il prezzo del Bitcoin e ti avvisa quando scende al tuo minimo o sale al tuo massimo.\n\nPer ricevere gli avvisi anche a schermo spento servono alcune impostazioni. Questa guida ti accompagna passo dopo passo.</string>

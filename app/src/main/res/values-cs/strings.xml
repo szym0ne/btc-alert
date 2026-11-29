@@ -48,8 +48,9 @@
 
     <string name="interval_title">Kontrola ceny</string>
     <string name="interval_live">V reálném čase (WebSocket)</string>
-    <string name="interval_live_sub">Cena zhruba každou sekundu · nejrychlejší upozornění · vyšší spotřeba baterie a dat</string>
+    <string name="interval_live_sub">Nedoporučeno: velmi vysoká spotřeba baterie a dat · cena každou sekundu · nejrychlejší upozornění</string>
     <string name="interval_group_periodic">Pravidelně</string>
+    <string name="interval_periodic_hint">Čím méně často, tím nižší spotřeba baterie a dat</string>
     <string name="interval_1m">Každou minutu</string>
     <string name="interval_5m">Každých 5 minut</string>
     <string name="interval_10m">Každých 10 minut</string>
@@ -61,7 +62,7 @@
     <string name="interval_24h">Jednou denně</string>
     <string name="interval_3d">Každé 3 dny</string>
     <string name="interval_1w">Každý týden</string>
-    <string name="interval_desc_live">Aplikace udržuje trvalé spojení s Binance a dostává cenu průběžně. Když se spojení přeruší (změna sítě, bez signálu, 24hodinový limit Binance), automaticky se znovu připojí a mezitím kontroluje cenu přes REST.</string>
+    <string name="interval_desc_live">Aplikace udržuje trvalé spojení s Binance a dostává cenu průběžně. Když se spojení přeruší (změna sítě, bez signálu, 24hodinový limit Binance), automaticky se znovu připojí a mezitím kontroluje cenu přes REST. Doporučujeme pravidelnou kontrolu, např. každých 5 minut.</string>
     <string name="interval_desc_polling">Aplikace se probouzí ve zvoleném intervalu, zkontroluje cenu jediným dotazem (REST) a znovu usne. Méně vybíjí baterii, ale upozornění se může zpozdit až o zvolený interval.</string>
     <string name="interval_desc_no_exact">Oprávnění „Budíky a připomenutí“ je vypnuté, takže Android může kontroly zpožďovat. Můžete ho zapnout v průvodci oprávněními.</string>
 
@@ -123,6 +124,9 @@
     <string name="perm_notifications">Oznámení</string>
     <string name="perm_battery">Neomezené používání na pozadí</string>
     <string name="perm_exact_alarms">Budíky a připomenutí</string>
+    <string name="perm_alert_channel">Kanál oznámení „Cenová upozornění“ je vypnutý</string>
+    <string name="perm_background_data">Spořič dat blokuje kontrolu na pozadí</string>
+    <string name="main_open_settings">Otevřít nastavení</string>
 
     <string name="wizard_welcome_title">Vítejte v BTC Alert</string>
     <string name="wizard_welcome_text">BTC Alert sleduje cenu bitcoinu a upozorní vás, když klesne na nastavené minimum nebo stoupne na maximum.\n\nAby upozornění chodila i při vypnuté obrazovce, je potřeba pár nastavení. Průvodce vás jimi provede krok za krokem.</string>

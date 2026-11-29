@@ -48,8 +48,9 @@
 
     <string name="interval_title">价格检查</string>
     <string name="interval_live">实时（WebSocket）</string>
-    <string name="interval_live_sub">约每秒更新价格 · 提醒最快 · 耗电和流量较多</string>
+    <string name="interval_live_sub">不推荐：耗电和流量非常多 · 约每秒更新价格 · 提醒最快</string>
     <string name="interval_group_periodic">定期</string>
+    <string name="interval_periodic_hint">检查越少，耗电和流量越少</string>
     <string name="interval_1m">每分钟</string>
     <string name="interval_5m">每 5 分钟</string>
     <string name="interval_10m">每 10 分钟</string>
@@ -61,7 +62,7 @@
     <string name="interval_24h">每天一次</string>
     <string name="interval_3d">每 3 天</string>
     <string name="interval_1w">每周</string>
-    <string name="interval_desc_live">应用与 Binance 保持常连接，实时接收价格。如果连接中断（切换网络、没有信号、Binance 的 24 小时限制），会自动重新连接，并在此期间通过 REST 检查价格。</string>
+    <string name="interval_desc_live">应用与 Binance 保持常连接，实时接收价格。如果连接中断（切换网络、没有信号、Binance 的 24 小时限制），会自动重新连接，并在此期间通过 REST 检查价格。建议使用定期检查，例如每 5 分钟一次。</string>
     <string name="interval_desc_polling">应用按所选间隔唤醒，通过一次请求（REST）检查价格后再次休眠。耗电更少，但提醒最多可能延迟一个所选间隔。</string>
     <string name="interval_desc_no_exact">“闹钟和提醒”权限已关闭，因此 Android 可能会推迟检查。你可以在权限向导中开启。</string>
 
@@ -123,6 +124,9 @@
     <string name="perm_notifications">通知</string>
     <string name="perm_battery">后台使用不受限制</string>
     <string name="perm_exact_alarms">闹钟和提醒</string>
+    <string name="perm_alert_channel">通知类别“价格提醒”已关闭</string>
+    <string name="perm_background_data">流量节省程序阻止后台检查</string>
+    <string name="main_open_settings">打开设置</string>
 
     <string name="wizard_welcome_title">欢迎使用 BTC Alert</string>
     <string name="wizard_welcome_text">BTC Alert 会跟踪比特币价格，在价格跌至你设置的最低值或涨至最高值时提醒你。\n\n要在屏幕关闭时也能收到提醒，需要进行几项设置。本向导会一步步引导你完成。</string>

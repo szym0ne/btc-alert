@@ -37,7 +37,12 @@ class StatusService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private val handler = Handler(Looper.getMainLooper())
-    private val repost = Runnable { if (active) Notifications.showStatus(this) }
+    private val repost = Runnable {
+        if (active) {
+            Notifications.showStatus(this)
+            Notifications.repostAlertsSilently(this) // alerty z listy też bywają zwijane
+        }
+    }
 
     private val unlockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {

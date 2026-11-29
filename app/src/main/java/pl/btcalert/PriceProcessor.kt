@@ -117,9 +117,10 @@ object AlertChecker {
             val d = AlertLogic.step(side, price, threshold, old, reminders, now) { isShown(context, side) }
             if (d.state != old) prefs.setAlertState(side, d.state)
             if (d.post != AlertPost.NONE) {
-                Notifications.priceAlert(context, side, d, old, price, threshold, currency)
-                prefs.setAlertPosted(side, d.post, now)
-                shownSeenAt[side.ordinal] = SystemClock.elapsedRealtime()
+                if (Notifications.priceAlert(context, side, d, old, price, threshold, currency)) {
+                    prefs.setAlertPosted(side, d.post, now)
+                    shownSeenAt[side.ordinal] = SystemClock.elapsedRealtime()
+                }
             }
         }
     }
@@ -155,7 +156,11 @@ object AlertChecker {
         val alertPrice = s.alertPrice ?: return false
         val post = AlertLogic.restoredPost(s, prefs.alertLastPost(side))
         val d = AlertDecision(s, post, sound = false)
-        Notifications.priceAlert(context, side, d, AlertState(), alertPrice, threshold, prefs.currency, restore = true)
+        // Powiadomienia wyłączone – nic się nie pokaże; zapisujemy dopiero udane przywrócenie, więc
+        // alert wróci przy pierwszym sprawdzeniu po ich włączeniu.
+        if (!Notifications.priceAlert(context, side, d, AlertState(), alertPrice, threshold, prefs.currency, restore = true)) {
+            return true
+        }
         prefs.setAlertPosted(side, post, now)
         shownSeenAt[side.ordinal] = SystemClock.elapsedRealtime()
         return true

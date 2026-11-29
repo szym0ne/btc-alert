@@ -5,7 +5,7 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.7** (gałąź
+Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.8** (gałąź
 `wersja-1.1`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
 - Kod każdej wersji jest oznaczony w Git tagiem, np. `v1.0`.
@@ -14,7 +14,7 @@ Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.7**
 - Pliki APK wydanych wersji są w folderze `releases/`, np. `BTC-Alert-v1.0.apk`, razem
   z kopią kodu (`BTC-Alert-v1.0-source.zip`).
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (1.1.7 ma 9 i 1.1.7), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  (1.1.8 ma 10 i 1.1.8), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
 - Wersja dostaje tag i trafia do `releases/` dopiero po potwierdzeniu, że działa stabilnie.
@@ -25,12 +25,18 @@ Użytkownik wybiera częstotliwość w ustawieniu „Sprawdzanie ceny”:
 
 | Tryb | Jak działa | Bateria i dane | Opóźnienie alertu |
 |---|---|---|---|
-| **Na żywo (WebSocket)** – domyślny | Stałe połączenie z Binance, cena ok. co 1 s. | większe zużycie; szacunkowo 30–35 MB danych na dobę na parę walut (z parą waluty, np. EUR, do ok. 70 MB, czyli 1–2 GB miesięcznie) | ok. 1 s |
-| **Co minutę, co 5, 10, 30 minut, co godzinę, co 2, 4, 8 godzin, raz na dobę, co 3 dni, co tydzień** | Alarm budzi aplikację, jedno zapytanie REST, aplikacja znowu usypia. | mniejsze zużycie; szacunkowo kilka KB na sprawdzenie, np. „co 5 minut” ok. 2 MB na dobę | do wybranego interwału |
+| **Na żywo (WebSocket)** – niezalecany | Stałe połączenie z Binance, cena ok. co 1 s. | bardzo duże zużycie; szacunkowo 30–35 MB danych na dobę na parę walut (z parą waluty, np. EUR, do ok. 70 MB, czyli 1–2 GB miesięcznie) | ok. 1 s |
+| **Co minutę, co 5 minut (domyślnie), co 10, 30 minut, co godzinę, co 2, 4, 8 godzin, raz na dobę, co 3 dni, co tydzień** | Alarm budzi aplikację, jedno zapytanie REST, aplikacja znowu usypia. | mniejsze zużycie; szacunkowo kilka KB na sprawdzenie, np. „co 5 minut” ok. 2 MB na dobę | do wybranego interwału |
 
 - Na żywo Binance wysyła cenę (strumień `@miniTicker`) co sekundę przez całą dobę – stąd
-  zużycie danych. Od 1.1.7 opis trybu w aplikacji mówi o „większym zużyciu baterii i danych”.
-  Liczby powyżej to szacunki (wiadomość ok. 250 B plus narzut połączenia), nie pomiar.
+  zużycie danych. Liczby powyżej to szacunki (wiadomość ok. 250 B plus narzut połączenia), nie
+  pomiar.
+- W wyborze trybu „Na żywo” ma podpis zaczynający się od „Niezalecane: bardzo duże zużycie
+  baterii i danych”, a jego opis kończy się zaleceniem sprawdzania okresowego, np. co 5 minut.
+  Pod nagłówkiem „Okresowo” jest zdanie „Im rzadziej, tym mniejsze zużycie baterii i danych”
+  (zamiast grafiki – lista idzie od „co minutę” do „co tydzień”). Tak jest od 1.1.8.
+- Domyślnie (nowa instalacja) sprawdzanie jest „co 5 minut” – od 1.1.8; wcześniej domyślny był
+  tryb na żywo. Zapisane ustawienia się nie zmieniają.
 
 - Najdłuższy interwał to tydzień (od 1.1.7). „Co 2 tygodnie” i „co miesiąc” zostały usunięte.
   Jedno sprawdzenie prawie nie zużywa baterii, więc tak długi interwał tylko opóźniał alerty.
@@ -67,9 +73,14 @@ Użytkownik wybiera częstotliwość w ustawieniu „Sprawdzanie ceny”:
 
 Tryby okresowe korzystają z `AlarmManager` (alarmy „WAKEUP”, działają też w trybie Doze).
 Zwykłe timery w aplikacji zatrzymują się, gdy telefon głęboko śpi, więc nie nadają się do tego.
-Dokładne alarmy wymagają uprawnienia **„Alarmy i przypomnienia”**. Od Androida 14 jest ono
-domyślnie wyłączone, dlatego włącza się je w kreatorze. Bez niego aplikacja używa alarmów
-niedokładnych i Android może opóźniać sprawdzenia.
+Dokładne alarmy (od 1.1.8): na Androidzie 13 i nowszym aplikacja ma uprawnienie
+`USE_EXACT_ALARM`, które system przyznaje przy instalacji – bez kroku w kreatorze i bez
+wchodzenia w ustawienia. Na Androidzie 12 używa **„Alarmy i przypomnienia”**
+(`SCHEDULE_EXACT_ALARM`), domyślnie włączonego. Gdyby dokładne alarmy były niedostępne,
+kreator prosi o „Alarmy i przypomnienia”, a aplikacja używa alarmów niedokładnych (Android może
+wtedy opóźniać sprawdzenia). Uwaga: Google Play dopuszcza `USE_EXACT_ALARM` tylko dla budzików
+i kalendarzy – przy publikacji tam trzeba by usunąć je z `AndroidManifest.xml` (wróci krok
+w kreatorze). F-Droid i GitHub nie mają takiej zasady.
 
 ## Stałe powiadomienie „BTC Alert aktywny”
 
@@ -142,6 +153,11 @@ min 350 000 PLN · max 400 000 PLN
   wysyła powiadomienie ponownie, bez zmiany treści, ok. 2 s po każdym odblokowaniu, w trybach
   okresowych i na żywo. Tak samo robi Screen Time. W 1.1.2–1.1.4 aplikacja wysyłała je przy
   włączeniu ekranu, czyli przed zwinięciem, więc to nie pomagało.
+- Od 1.1.8 w tej samej chwili po cichu wracają także alerty z listy – HyperOS zwija przy
+  odblokowaniu wszystkie starsze powiadomienia, więc alert z nocy mógłby rano trafić do
+  „nieistotnych”. To ten sam obiekt powiadomienia z flagą „tylko raz” (`FLAG_ONLY_ALERT_ONCE`):
+  bez dźwięku i bez zmiany treści. Działa przy włączonym stałym powiadomieniu albo na żywo
+  (tylko wtedy aplikacja słyszy odblokowanie).
 - Powiadomienie jest ciche, więc telefony, które ukrywają ciche powiadomienia na ekranie blokady
   (na testowanym tablecie Xiaomi tak jest domyślnie), pokazują je dopiero po odblokowaniu.
 - Usługa startuje przy włączeniu monitoringu, po restarcie telefonu, przy otwarciu aplikacji
@@ -309,7 +325,12 @@ nie zbierają się kolejne. Bez nowych ustawień (od 1.1.4), bez marginesów (od
   sprawdzenie po restarcie działa jak zwykle: jeśli cena w międzyczasie wróciła, alert zmienia
   się na „wrócił”, a nowe przejście przez próg daje nowy alert. Wcześniej alert znikał. Przy
   długim interwale wracał dopiero przy kolejnym sprawdzeniu, nawet po tygodniach, choć nikt go
-  nie usunął.
+  nie usunął. Od 1.1.8: gdy powiadomienia są wtedy wyłączone, alert wraca przy pierwszym
+  sprawdzeniu po ich włączeniu.
+- **Tryb „Nie przeszkadzać”** wycisza także alerty. Żeby alert był słyszalny mimo trybu „Nie
+  przeszkadzać”, w ustawieniach Androida trzeba pozwolić kanałowi „Alerty cenowe” go omijać
+  (Ustawienia → Powiadomienia → BTC Alert → Alerty cenowe → „Ignoruj tryb Nie przeszkadzać”;
+  nazwa zależy od telefonu). Aplikacja nie może tego włączyć sama.
 - **„Zapisz”** zaczyna oba alerty od nowa, bez limitów. Jeśli cena jest wtedy poza zakresem,
   od razu przychodzi nowy alert i zastępuje stary.
 - Aplikacja widzi cenę tylko w chwili sprawdzenia. Przy rzadkim sprawdzaniu powrót do zakresu
@@ -369,8 +390,23 @@ powiadomieniach, alertach i polach min i max:
 ## Kreator uprawnień (pierwsze uruchomienie)
 
 Kolejno: język → powitanie → powiadomienia → działanie w tle bez ograniczeń → alarmy
-i przypomnienia (tylko gdy system wymaga zgody) → ustawienie producenta telefonu (tylko marki
-niżej). Jeśli czegoś brakuje, ekran główny pokazuje ostrzeżenie z przyciskiem „Napraw”.
+i przypomnienia (tylko gdy system wymaga zgody; od 1.1.8 na Androidzie 13+ zwykle wcale) →
+ustawienie producenta telefonu (tylko marki niżej). Jeśli czegoś brakuje, ekran główny pokazuje
+ostrzeżenie z przyciskiem „Napraw”.
+
+Od 1.1.8 ostrzeżenie pokazuje też dwie rzeczy, których kreator nie obejmuje, każdą z przyciskiem
+„Otwórz ustawienia”:
+- **wyłączony kanał „Alerty cenowe”** w ustawieniach Androida (przy włączonych powiadomieniach
+  aplikacji) – alerty byłyby wtedy niewidoczne;
+- **„Oszczędzanie danych”** bez wyjątku dla BTC Alert – w trybie okresowym bez stałego
+  powiadomienia sprawdzenia w tle nie miałyby internetu. Ze stałym powiadomieniem aplikacja liczy
+  się jako pierwszoplanowa i internet ma.
+
+**Kopia zapasowa (od 1.1.8): wyłączona.** Ustawienia nie trafiają do kopii Androida ani nie są
+przenoszone na nowy telefon (`allowBackup="false"`, `data_extraction_rules.xml`,
+`backup_rules.xml`). Przywrócone ustawienia pomijały kreator, więc nie było próśb o uprawnienia.
+Przenosiły też stan starych alertów, a monitoring był „włączony” bez alarmów do pierwszego
+otwarcia. Progi łatwo wpisać ponownie.
 
 Ustawienia producentów, bez których system zamyka aplikacje w tle:
 
@@ -391,8 +427,8 @@ nie może sprawdzić, czy ustawienie jest włączone, dlatego użytkownik zaznac
 
 ### Gotowy plik APK
 
-`BTC-Alert-v1.1.7-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
-w nazwie pliku. Obok jest `BTC-Alert-v1.1.7-release-test.apk` – ta sama wersja jako release
+`BTC-Alert-v1.1.8-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
+w nazwie pliku. Obok jest `BTC-Alert-v1.1.8-release-test.apk` – ta sama wersja jako release
 (opis niżej, w części „Wersja release”). Instalacja:
 1. Skopiuj plik na telefon, np. przez kabel USB, Google Drive albo e-mail do siebie.
 2. Otwórz go na telefonie i zezwól na instalację z tego źródła („Instaluj nieznane aplikacje”).
@@ -439,7 +475,7 @@ testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP, alerty): `.\gradle
 ```
 
 - R8 usuwa nieużywany kod bibliotek i skraca nazwy, a potem znikają nieużywane zasoby
-  (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.7: **1,37 MB** zamiast 9,89 MB wersji
+  (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.8: **1,38 MB** zamiast 9,89 MB wersji
   debug. W 1.1.3 kod zmniejszył się z 13 820 do 2 635 klas (z 24,0 do 2,0 MB).
 - `-PtestRelease` podpisuje APK kluczem debug z tego komputera, żeby dało się go zainstalować
   do testów, także jako aktualizację wersji debug. Bez tej opcji APK nie jest podpisany (tak

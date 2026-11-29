@@ -81,6 +81,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         repostJob = scope.launch {
             delay(Notifications.REPOST_AFTER_UNLOCK_MS)
             updateNotification(force = true)
+            if (running) Notifications.repostAlertsSilently(this@PriceMonitorService) // alerty z listy też bywają zwijane
         }
     }
 

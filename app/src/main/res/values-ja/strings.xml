@@ -48,8 +48,9 @@
 
     <string name="interval_title">価格チェック</string>
     <string name="interval_live">リアルタイム（WebSocket）</string>
-    <string name="interval_live_sub">約1秒ごとに価格を取得 · 最速のアラート · バッテリーとデータの消費が多め</string>
+    <string name="interval_live_sub">非推奨：バッテリーとデータの消費が非常に多い · 約1秒ごとに価格を取得 · 最速のアラート</string>
     <string name="interval_group_periodic">定期的に</string>
+    <string name="interval_periodic_hint">間隔が長いほどバッテリーとデータの消費が少なくなります</string>
     <string name="interval_1m">1分ごと</string>
     <string name="interval_5m">5分ごと</string>
     <string name="interval_10m">10分ごと</string>
@@ -61,7 +62,7 @@
     <string name="interval_24h">1日1回</string>
     <string name="interval_3d">3日ごと</string>
     <string name="interval_1w">毎週</string>
-    <string name="interval_desc_live">アプリは Binance と常時接続し、価格をリアルタイムで受信します。接続が切れた場合（ネットワークの切り替え、圏外、Binance の24時間制限）は自動的に再接続し、その間は REST で価格を確認します。</string>
+    <string name="interval_desc_live">アプリは Binance と常時接続し、価格をリアルタイムで受信します。接続が切れた場合（ネットワークの切り替え、圏外、Binance の24時間制限）は自動的に再接続し、その間は REST で価格を確認します。定期チェック（例：5分ごと）をおすすめします。</string>
     <string name="interval_desc_polling">アプリは選択した間隔で起動し、1回のリクエスト（REST）で価格を確認して再びスリープします。バッテリー消費は少なくなりますが、アラートは最大で選択した間隔だけ遅れることがあります。</string>
     <string name="interval_desc_no_exact">「アラームとリマインダー」の権限がオフのため、Android がチェックを遅らせることがあります。権限ガイドでオンにできます。</string>
 
@@ -123,6 +124,9 @@
     <string name="perm_notifications">通知</string>
     <string name="perm_battery">バックグラウンドでの無制限の使用</string>
     <string name="perm_exact_alarms">アラームとリマインダー</string>
+    <string name="perm_alert_channel">通知チャンネル「価格アラート」がオフです</string>
+    <string name="perm_background_data">データセーバーがバックグラウンドでの確認をブロックしています</string>
+    <string name="main_open_settings">設定を開く</string>
 
     <string name="wizard_welcome_title">BTC Alert へようこそ</string>
     <string name="wizard_welcome_text">BTC Alert はビットコインの価格を追跡し、設定した最小値まで下がったとき、または最大値まで上がったときにお知らせします。\n\n画面がオフのときもアラートを受け取るには、いくつかの設定が必要です。このガイドで手順を順番に説明します。</string>

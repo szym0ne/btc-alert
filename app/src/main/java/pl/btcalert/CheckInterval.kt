@@ -29,11 +29,15 @@ enum class CheckInterval(val minutes: Int, @StringRes val label: Int) {
     fun nextDelayMs(): Long = minutes * 60_000L
 
     companion object {
+        /** Dla nowej instalacji: „Co 5 minut” (tryb na żywo jest niezalecany). */
+        val DEFAULT = MIN_5
+
         /**
          * Interwał z zapisanej liczby minut. Dłuższe niż tydzień (dawne „co 2 tygodnie” i „co
-         * miesiąc”) to teraz „co tydzień” – nie mogą przejść na „Na żywo”, które zużywa najwięcej baterii.
+         * miesiąc”) to teraz „co tydzień”, a inna nieznana wartość – domyślne „co 5 minut”. Nigdy
+         * nie „Na żywo”, które zużywa najwięcej baterii i danych (0 = świadomie wybrany tryb na żywo).
          */
         fun fromMinutes(minutes: Int): CheckInterval =
-            entries.firstOrNull { it.minutes == minutes } ?: if (minutes > WEEK_1.minutes) WEEK_1 else LIVE
+            entries.firstOrNull { it.minutes == minutes } ?: if (minutes > WEEK_1.minutes) WEEK_1 else DEFAULT
     }
 }

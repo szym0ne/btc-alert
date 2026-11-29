@@ -1,6 +1,82 @@
 # Do zrobienia przy następnej kompilacji
 
-Brak zaplanowanych zmian.
+Brak zaplanowanych zmian. Wersja 1.1.8 to pierwsza kandydatka do publikacji – jeśli testy
+(przede wszystkim stałe powiadomienie i alerty na HyperOS) wypadną dobrze.
+
+Do sprawdzenia w 1.1.8 – oprócz punktów dla 1.1.6 i 1.1.7 niżej:
+- alert z nocy po odblokowaniu rano jest nadal na liście, a nie w „nieistotnych”;
+- na Androidzie 13+ kreator nie ma kroku „Alarmy i przypomnienia”, a sprawdzenia są punktualne;
+- wyłączenie kanału „Alerty cenowe” pokazuje ostrzeżenie w aplikacji;
+- nowa instalacja (po odinstalowaniu) ma domyślnie „Co 5 minut”.
+
+## Zmiany w 1.1.8 (ustalone i wprowadzone 29.11.2026, w testach)
+
+- **Tryb na żywo „Niezalecane”** (dla użytkownika „must have” przed publikacją). Podpis
+  w wyborze trybu: „Niezalecane: bardzo duże zużycie baterii i danych · cena co sekundę ·
+  najszybsze alerty” (`interval_live_sub`). Opis kończy się zdaniem „Zalecamy sprawdzanie
+  okresowe, np. co 5 minut.” (`interval_desc_live`).
+- **Domyślnie „Co 5 minut”** zamiast trybu na żywo dla nowych instalacji
+  (`CheckInterval.DEFAULT`). Nieznana zapisana wartość też daje „co 5 minut”, nigdy „Na żywo”.
+  Zapisane ustawienia się nie zmieniają.
+- **Pod „Okresowo”** zdanie „Im rzadziej, tym mniejsze zużycie baterii i danych”
+  (`interval_periodic_hint`) – zamiast proponowanej przez użytkownika grafiki (klin zużycia
+  od MAX przy „co minutę” do MIN przy „co tydzień”). Grafika w wąskim okienku zabrałaby
+  miejsce na nazwy i wymagała osobnego rysunku dla trybu jasnego i ciemnego.
+- Teksty we wszystkich 12 językach.
+- **Poprawki z przeglądu przed publikacją, punkty 1–7 niżej.** Użytkownik zatwierdził wszystkie
+  29.11.2026; wprowadzone w kodzie, sprawdzone testami i Lintem.
+  - 1: `Notifications.repostAlertsSilently` w `StatusService` i `PriceMonitorService` po
+    odblokowaniu.
+  - 2 i 4: `PermissionHelper.SettingIssue` – pozycje w karcie uprawnień, każda z przyciskiem
+    „Otwórz ustawienia”. Nowe teksty `perm_alert_channel`, `perm_background_data`,
+    `main_open_settings`.
+  - 3: `allowBackup="false"`, `xml/data_extraction_rules.xml`, `xml/backup_rules.xml`.
+  - 5: `USE_EXACT_ALARM` (Android 13+), `SCHEDULE_EXACT_ALARM` z `maxSdkVersion="32"`.
+  - 6: `priceAlert` zwraca, czy alert się pokazał; przywrócenie liczy się dopiero po pokazaniu.
+  - 7: wskazówka o trybie „Nie przeszkadzać” w README.
+
+## Przegląd przed publikacją (29.11.2026) – znaleziska, wszystkie wprowadzone (1.1.8)
+
+Przegląd całego kodu według scenariuszy: restart, aktualizacja, zamknięcie przez system,
+uprawnienia, czas, sieć i źródła ceny, działania użytkownika, progi.
+
+1. **HyperOS może zwijać także alerty, nie tylko stałe powiadomienie.** 29.11 zwinął przy
+   odblokowaniu wszystkie stare powiadomienia (BTC Alert, Kaspersky, Screen Time). Alert sprzed
+   kilku godzin (np. z nocy) może więc trafić do „nieistotnych”. Poprawka: przy ponownym
+   wysłaniu po odblokowaniu wysłać po cichu także alerty z listy, ten sam obiekt
+   z `FLAG_ONLY_ALERT_ONCE`. Działa przy stałym powiadomieniu albo na żywo. Do sprawdzenia nocą
+   z alertem na liście.
+2. **Wyłączony kanał „Alerty” nie jest wykrywany.** Aplikacja sprawdza tylko powiadomienia
+   całej aplikacji. Wyłączony kanał alertów oznacza alerty po cichu niewidoczne. Poprawka:
+   pozycja w karcie brakujących uprawnień i przycisk do ustawień kanału.
+3. **Kopia zapasowa Androida (`allowBackup="true"`).** Na nowym telefonie po przywróceniu kopii:
+   - kreator jest pomijany, więc nie prosi o uprawnienia;
+   - wraca stan starych alertów, a od 1.1.7 mogą się nawet pokazać stare alerty;
+   - monitoring jest „włączony” bez alarmów do pierwszego otwarcia.
+
+   Poprawka: wyłączyć kopię ustawień (`allowBackup="false"` i reguły `dataExtractionRules`
+   także dla przenoszenia między urządzeniami).
+4. **Oszczędzanie danych (Data Saver).** Bez stałego powiadomienia sprawdzenia w tle nie mają
+   internetu i po cichu się nie udają. Poprawka: ostrzeżenie w karcie uprawnień
+   z przyciskiem do „Nieograniczonego użycia danych”.
+5. **Dokładne alarmy** (ważniejsze przy domyślnym „co 5 minut”). Pominięcie kroku kreatora daje
+   niedokładne alarmy i opóźnienia. Opcja: `USE_EXACT_ALARM` (Android 13+, przyznawane przy
+   instalacji). Pasuje do F-Droid i GitHub, a w Google Play wymaga uzasadnienia.
+6. Drobne: przywrócenie alertu po restarcie przy wyłączonych powiadomieniach liczy się jako
+   wykonane, choć nic się nie pokazało.
+7. Dokumentacja: w trybie „Nie przeszkadzać” alert jest cichy, dopóki użytkownik nie pozwoli
+   kanałowi „Alerty” go omijać – wskazówka w README.
+
+Bez zastrzeżeń:
+- restart (od 1.1.7), aktualizacja, zamknięcie przez HyperOS, „Wymuś zatrzymanie” (łańcuch
+  alarmów odnawia otwarcie aplikacji);
+- cofnięte „Alarmy i przypomnienia” (alarm niedokładny) i zmiana zegara lub strefy (alarmy
+  `ELAPSED_REALTIME`);
+- brak sieci (ponowna próba po 5 min) i Binance zablokowany w części krajów (zapas
+  `data-api.binance.vision`, potem CoinGecko);
+- NBP w weekendy, ponowne łączenie na żywo i limit 24 h;
+- równoległe sprawdzenia (`@Synchronized`), zapis stanu przy `goAsync`, oba progi naraz;
+- nazwy enumów po R8.
 
 Do sprawdzenia w 1.1.7 – oprócz punktów dla 1.1.6 niżej:
 - **Restart z alertem na liście:** alert ma wrócić po uruchomieniu bez dźwięku, z tą samą treścią
@@ -256,9 +332,14 @@ poprzedni. Eksperyment sprawdzał takie pomysły:
 
 ## Wprowadzone
 
-Ostatnio wprowadzone – wersja 1.1.7 (29.11.2026, w testach): alert wraca po restarcie
-telefonu, najdłuższy interwał to tydzień, „Najwyżej raz na minutę”, „…baterii i danych”
-i „Co godzinę + 🔓” – szczegóły wyżej, w części „Zmiany w 1.1.7”.
+Ostatnio wprowadzone – wersja 1.1.8 (29.11.2026, w testach, pierwsza kandydatka do
+publikacji): tryb na żywo „Niezalecane”, domyślnie „Co 5 minut” oraz poprawki z przeglądu
+przed publikacją (alerty po odblokowaniu, ostrzeżenia o kanale alertów i oszczędzaniu danych,
+`USE_EXACT_ALARM`, bez kopii zapasowej) – szczegóły wyżej, w części „Zmiany w 1.1.8”.
+
+Wersja 1.1.7 (29.11.2026, testowa): alert wraca po restarcie telefonu, najdłuższy interwał to
+tydzień, „Najwyżej raz na minutę”, „…baterii i danych” i „Co godzinę + 🔓” – szczegóły wyżej,
+w części „Zmiany w 1.1.7”.
 
 Wersja 1.1.6 (29.11.2026, testowa): przełączniki „Sprawdzaj też po odblokowaniu” i „Ukryj cenę
 między min a max”, krótszy wiersz „Sprawdzenie … · następne …”, daty bez roku i samo „Na żywo”

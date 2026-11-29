@@ -280,10 +280,10 @@ object Notifications {
         threshold: Double,
         currency: String,
         restore: Boolean = false,
-    ) {
+    ): Boolean {
         ensureChannels(context)
         val nm = NotificationManagerCompat.from(context)
-        if (!nm.areNotificationsEnabled()) return
+        if (!nm.areNotificationsEnabled()) return false // nic się nie pokaże – wywołujący może spróbować później
         val locale = context.appLocale()
         fun money(v: Double) = formatPrice(v, currency, locale, wholeUnits = true)
         fun time(t: Long) = formatTime(t, locale, withSeconds = false)
@@ -331,9 +331,32 @@ object Notifications {
             b.setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
         }
         nm.notify(side.notificationId, b.build())
+        return true
     }
 
     private const val GROUP_RESTORED = "pl.btcalert.restored_"
+
+    /**
+     * Po odblokowaniu: alerty z listy wysłane ponownie po cichu, bez zmiany treści (ten sam obiekt
+     * z [Notification.FLAG_ONLY_ALERT_ONCE]). HyperOS 3 przy odblokowaniu zwija starsze
+     * powiadomienia – także alerty, np. z nocy – a każda aktualizacja po zwinięciu je przywraca
+     * ([REPOST_AFTER_UNLOCK_MS]).
+     */
+    @SuppressLint("MissingPermission")
+    fun repostAlertsSilently(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val active = try {
+            nm.activeNotifications
+        } catch (e: Exception) {
+            return
+        }
+        for (sbn in active) {
+            if (sbn.id != ID_ALERT_LOW && sbn.id != ID_ALERT_HIGH) continue
+            val n = sbn.notification
+            n.flags = n.flags or Notification.FLAG_ONLY_ALERT_ONCE
+            nm.notify(sbn.tag, sbn.id, n)
+        }
+    }
 
     /** Czy alert tego progu jest teraz na liście powiadomień. */
     fun isAlertShown(context: Context, side: AlertSide): Boolean = try {

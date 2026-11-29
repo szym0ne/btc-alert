@@ -29,8 +29,13 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_RECENT_CURRENCY, null)?.takeIf { Currencies.of(it) != null }
         set(v) = sp.edit().putString(KEY_RECENT_CURRENCY, v).apply()
 
+    /**
+     * Częstotliwość sprawdzania. Domyślnie (nowa instalacja) „Co 5 minut”: tryb na żywo jest
+     * niezalecany (bardzo duże zużycie baterii i danych). Do 1.1.7 domyślny był tryb na żywo –
+     * kto zapisał ustawienia, ma je nadal (klucz jest zapisany przy „Zapisz”).
+     */
     var checkInterval: CheckInterval
-        get() = CheckInterval.fromMinutes(sp.getInt(KEY_INTERVAL, CheckInterval.LIVE.minutes))
+        get() = CheckInterval.fromMinutes(sp.getInt(KEY_INTERVAL, CheckInterval.DEFAULT.minutes))
         set(v) = sp.edit().putInt(KEY_INTERVAL, v.minutes).apply()
 
     /** Czy użytkownik włączył monitoring (używane m.in. po restarcie telefonu). */

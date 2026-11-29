@@ -48,8 +48,9 @@
 
     <string name="interval_title">Fiyat kontrolü</string>
     <string name="interval_live">Gerçek zamanlı (WebSocket)</string>
-    <string name="interval_live_sub">Yaklaşık her saniye fiyat · en hızlı uyarılar · daha yüksek pil ve veri tüketimi</string>
+    <string name="interval_live_sub">Önerilmez: çok yüksek pil ve veri tüketimi · her saniye fiyat · en hızlı uyarılar</string>
     <string name="interval_group_periodic">Düzenli aralıklarla</string>
+    <string name="interval_periodic_hint">Ne kadar seyrek, pil ve veri tüketimi o kadar az</string>
     <string name="interval_1m">Her dakika</string>
     <string name="interval_5m">5 dakikada bir</string>
     <string name="interval_10m">10 dakikada bir</string>
@@ -61,7 +62,7 @@
     <string name="interval_24h">Günde bir</string>
     <string name="interval_3d">3 günde bir</string>
     <string name="interval_1w">Haftada bir</string>
-    <string name="interval_desc_live">Uygulama Binance ile kalıcı bir bağlantı kurar ve fiyatı anlık olarak alır. Bağlantı koparsa (ağ değişikliği, sinyal yok, Binance’in 24 saat sınırı) otomatik olarak yeniden bağlanır ve bu sırada fiyatı REST ile kontrol eder.</string>
+    <string name="interval_desc_live">Uygulama Binance ile kalıcı bir bağlantı kurar ve fiyatı anlık olarak alır. Bağlantı koparsa (ağ değişikliği, sinyal yok, Binance’in 24 saat sınırı) otomatik olarak yeniden bağlanır ve bu sırada fiyatı REST ile kontrol eder. Periyodik kontrolü öneririz, örneğin 5 dakikada bir.</string>
     <string name="interval_desc_polling">Uygulama seçilen aralıkta uyanır, fiyatı tek bir istekle (REST) kontrol eder ve yeniden uykuya geçer. Daha az pil tüketir ancak bir uyarı seçilen aralık kadar gecikebilir.</string>
     <string name="interval_desc_no_exact">“Alarmlar ve hatırlatıcılar” izni kapalı olduğundan Android kontrolleri geciktirebilir. Bu izni izin sihirbazından açabilirsiniz.</string>
 
@@ -123,6 +124,9 @@
     <string name="perm_notifications">Bildirimler</string>
     <string name="perm_battery">Arka planda kısıtlamasız kullanım</string>
     <string name="perm_exact_alarms">Alarmlar ve hatırlatıcılar</string>
+    <string name="perm_alert_channel">“Fiyat uyarıları” bildirim kanalı kapalı</string>
+    <string name="perm_background_data">Veri Tasarrufu arka plan kontrollerini engelliyor</string>
+    <string name="main_open_settings">Ayarları aç</string>
 
     <string name="wizard_welcome_title">BTC Alert’e hoş geldiniz</string>
     <string name="wizard_welcome_text">BTC Alert, Bitcoin fiyatını takip eder ve fiyat belirlediğiniz minimuma düştüğünde veya maksimuma çıktığında sizi uyarır.\n\nUyarıların ekran kapalıyken de gelmesi için birkaç ayar gerekir. Bu sihirbaz size adım adım yol gösterir.</string>

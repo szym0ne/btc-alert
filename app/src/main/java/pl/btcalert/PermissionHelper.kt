@@ -2,9 +2,11 @@ package pl.btcalert
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -83,6 +85,39 @@ object PermissionHelper {
         if (needExactAlarms && !exactAlarmsAllowed(context)) add(R.string.perm_exact_alarms)
     }
 
+    /** Ustawienia, których kreator nie poprawi – w karcie każde ma własny przycisk ([openFix]). */
+    enum class SettingIssue(@StringRes val label: Int) {
+        /** Kanał „Alerty cenowe” wyłączony w ustawieniach Androida – alerty byłyby niewidoczne. */
+        ALERT_CHANNEL(R.string.perm_alert_channel),
+
+        /** „Oszczędzanie danych” blokuje internet w tle – sprawdzenia bez stałego powiadomienia się nie udają. */
+        BACKGROUND_DATA(R.string.perm_background_data),
+    }
+
+    /**
+     * [needBackgroundData] – tryb okresowy bez stałego powiadomienia: tylko wtedy sprawdzenia działają
+     * w tle (z usługą stałego powiadomienia aplikacja liczy się jako pierwszoplanowa i ma internet).
+     */
+    fun settingIssues(context: Context, needBackgroundData: Boolean): List<SettingIssue> = buildList {
+        if (notificationsEnabled(context) && alertChannelBlocked(context)) add(SettingIssue.ALERT_CHANNEL)
+        if (needBackgroundData && backgroundDataRestricted(context)) add(SettingIssue.BACKGROUND_DATA)
+    }
+
+    fun openFix(context: Context, issue: SettingIssue) = when (issue) {
+        SettingIssue.ALERT_CHANNEL -> openChannelSettings(context, Notifications.CHANNEL_ALERT)
+        SettingIssue.BACKGROUND_DATA -> openBackgroundDataSettings(context)
+    }
+
+    /** Kanał alertów wyłączony przez użytkownika (powiadomienia aplikacji mogą być przy tym włączone). */
+    private fun alertChannelBlocked(context: Context): Boolean =
+        context.getSystemService(NotificationManager::class.java)
+            .getNotificationChannel(Notifications.CHANNEL_ALERT)?.importance == NotificationManager.IMPORTANCE_NONE
+
+    /** Android „Oszczędzanie danych” włączone, a aplikacja nie ma „nieograniczonego użycia danych”. */
+    private fun backgroundDataRestricted(context: Context): Boolean =
+        context.getSystemService(ConnectivityManager::class.java).restrictBackgroundStatus ==
+            ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+
     fun openNotificationSettings(context: Context) {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -93,12 +128,21 @@ object PermissionHelper {
      * Ustawienia kanału stałego powiadomienia – tu użytkownik może je zminimalizować albo wyciszyć
      * (aplikacja nie może sama obniżyć ważności powiadomienia usługi działającej w tle).
      */
-    fun openStatusNotificationSettings(context: Context) {
+    fun openStatusNotificationSettings(context: Context) = openChannelSettings(context, Notifications.CHANNEL_MONITOR)
+
+    private fun openChannelSettings(context: Context, channelId: String) {
         Notifications.ensureChannels(context)
         val channel = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            .putExtra(Settings.EXTRA_CHANNEL_ID, Notifications.CHANNEL_MONITOR)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
         if (!tryStart(context, channel)) openNotificationSettings(context)
+    }
+
+    /** „Nieograniczone użycie danych” dla tej aplikacji (wyjątek od oszczędzania danych). */
+    private fun openBackgroundDataSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS)
+            .setData(Uri.parse("package:${context.packageName}"))
+        tryStart(context, intent) || tryStart(context, appDetailsIntent(context))
     }
 
     /** Systemowe okno „Zezwolić na działanie w tle bez ograniczeń?” dla tej aplikacji. */

@@ -66,8 +66,9 @@
     <!-- Check frequency -->
     <string name="interval_title">Price checks</string>
     <string name="interval_live">Real time (WebSocket)</string>
-    <string name="interval_live_sub">Price about every second · fastest alerts · higher battery and data use</string>
+    <string name="interval_live_sub">Not recommended: very high battery and data use · price every second · fastest alerts</string>
     <string name="interval_group_periodic">Periodically</string>
+    <string name="interval_periodic_hint">The less often, the lower the battery and data use</string>
     <string name="interval_1m">Every minute</string>
     <string name="interval_5m">Every 5 minutes</string>
     <string name="interval_10m">Every 10 minutes</string>
@@ -79,7 +80,7 @@
     <string name="interval_24h">Once a day</string>
     <string name="interval_3d">Every 3 days</string>
     <string name="interval_1w">Every week</string>
-    <string name="interval_desc_live">The app keeps a permanent connection to Binance and gets the price as it changes. If the connection drops (network switch, no signal, Binance\'s 24-hour limit), it reconnects automatically and checks the price over REST in the meantime.</string>
+    <string name="interval_desc_live">The app keeps a permanent connection to Binance and gets the price as it changes. If the connection drops (network switch, no signal, Binance\'s 24-hour limit), it reconnects automatically and checks the price over REST in the meantime. We recommend periodic checks, e.g. every 5 minutes.</string>
     <string name="interval_desc_polling">The app wakes up at the chosen interval, checks the price with a single request (REST) and goes back to sleep. Uses less battery, but an alert can be delayed by up to the chosen interval.</string>
     <string name="interval_desc_no_exact">The “Alarms &amp; reminders” permission is off, so Android may delay the checks. You can turn it on in the permission guide.</string>
 
@@ -145,6 +146,9 @@
     <string name="perm_notifications">Notifications</string>
     <string name="perm_battery">Unrestricted background use</string>
     <string name="perm_exact_alarms">Alarms &amp; reminders</string>
+    <string name="perm_alert_channel">Notification channel “Price alerts” is turned off</string>
+    <string name="perm_background_data">Data Saver blocks background checks</string>
+    <string name="main_open_settings">Open settings</string>
 
     <string name="wizard_welcome_title">Welcome to BTC Alert</string>
     <string name="wizard_welcome_text">BTC Alert tracks the Bitcoin price and notifies you when it drops to your minimum or rises to your maximum.\n\nTo get alerts with the screen off too, a few settings are needed. This guide walks you through them step by step.</string>
