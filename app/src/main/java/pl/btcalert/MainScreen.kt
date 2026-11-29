@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -115,6 +116,8 @@ fun MainScreen(
 
     var interval by remember { mutableStateOf(prefs.checkInterval) }
     var statusNotification by remember { mutableStateOf(prefs.statusNotificationEnabled) }
+    var checkOnUnlock by remember { mutableStateOf(prefs.checkOnUnlock) }
+    var hidePrice by remember { mutableStateOf(prefs.hidePriceInRange) }
     var errorRes by remember { mutableStateOf<Int?>(null) }
     var saveTick by remember { mutableIntStateOf(0) }
     var showIntervalDialog by remember { mutableStateOf(false) }
@@ -269,6 +272,19 @@ fun MainScreen(
             value = stringResource(interval.label),
             onClick = { showIntervalDialog = true },
         )
+        if (!interval.isLive) {
+            DependentSwitchRow(
+                title = R.string.main_unlock_check,
+                onText = R.string.main_unlock_check_on,
+                offText = R.string.main_unlock_check_off,
+                checked = checkOnUnlock,
+                available = statusNotification,
+                onChange = {
+                    checkOnUnlock = it
+                    prefs.checkOnUnlock = it
+                },
+            )
+        }
 
         errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
 
@@ -324,6 +340,18 @@ fun MainScreen(
                 MonitorController.applyStatusNotificationSetting(context)
             },
             onOpenSettings = { PermissionHelper.openStatusNotificationSettings(context) },
+        )
+        DependentSwitchRow(
+            title = R.string.main_hide_price,
+            onText = R.string.main_hide_price_on,
+            offText = R.string.main_hide_price_off,
+            checked = hidePrice,
+            available = statusNotification,
+            onChange = {
+                hidePrice = it
+                prefs.hidePriceInRange = it
+                Notifications.showStatus(context.applicationContext) // od razu nowy wygląd powiadomienia
+            },
         )
         SettingRow(
             title = stringResource(R.string.main_theme),
@@ -555,6 +583,50 @@ private fun StatusNotificationRow(
             Text(stringResource(R.string.main_status_notif_live_note), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.main_status_notif_open)) }
         }
+    }
+}
+
+/**
+ * Przełącznik zależny od stałego powiadomienia: „Sprawdzaj też po odblokowaniu” (o odblokowaniu
+ * dowiaduje się tylko usługa tego powiadomienia) i „Ukryj cenę między min a max”. Bez stałego
+ * powiadomienia nieaktywny i wyłączony na ekranie, z podpisem „Wymaga stałego powiadomienia”.
+ * Zapisany wybór wraca po ponownym włączeniu powiadomienia.
+ */
+@Composable
+private fun DependentSwitchRow(
+    title: Int,
+    onText: Int,
+    offText: Int,
+    checked: Boolean,
+    available: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    val on = checked && available
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = available) { onChange(!checked) }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(title),
+                style = MaterialTheme.typography.titleSmall,
+                color = if (available) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+            )
+            Text(
+                stringResource(
+                    when {
+                        !available -> R.string.main_needs_status_notif
+                        on -> onText
+                        else -> offText
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Switch(checked = on, onCheckedChange = onChange, enabled = available)
     }
 }
 

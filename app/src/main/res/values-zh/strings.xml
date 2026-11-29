@@ -35,6 +35,13 @@
     <string name="main_status_notif_off">关闭</string>
     <string name="main_status_notif_live_note">在实时模式下，Android 要求显示此通知，应用无法自行隐藏。将其划掉后不会再次出现；你可以在 Android 的通知设置中将其最小化。</string>
     <string name="main_status_notif_open">通知设置</string>
+    <string name="main_hide_price">价格在最低与最高之间时隐藏</string>
+    <string name="main_hide_price_on">展开通知后可见</string>
+    <string name="main_hide_price_off">始终显示价格</string>
+    <string name="main_unlock_check">解锁后也检查</string>
+    <string name="main_unlock_check_on">每分钟最多一次，下次检查从此时开始计算</string>
+    <string name="main_unlock_check_off">仅按设定的间隔</string>
+    <string name="main_needs_status_notif">需要常驻通知</string>
     <string name="range_min">最低 %1$s</string>
     <string name="range_max">最高 %1$s</string>
     <string name="currency_source_nbp">NBP 汇率</string>
@@ -85,9 +92,9 @@
     <string name="channel_alert_desc">当 BTC 价格达到你设置的最低值或最高值时提醒</string>
     <string name="notif_ongoing_title">BTC Alert 已启用</string>
     <string name="notif_price_line">BTC：%1$s · %2$s</string>
-    <string name="notif_mode_live">实时（约每秒）</string>
-    <string name="notif_last_check">上次检查 %1$s</string>
-    <string name="notif_next_check">下次约 %1$s</string>
+    <string name="notif_mode_live">实时</string>
+    <string name="notif_last_check">检查 %1$s</string>
+    <string name="notif_next_check">下次 %1$s</string>
     <string name="notif_fetching">正在获取价格…</string>
     <string name="action_stop">停止</string>
     <string name="alert_low_title">📉 BTC 已跌至你的最低值！</string>

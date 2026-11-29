@@ -35,6 +35,13 @@
     <string name="main_status_notif_off">Desactivada</string>
     <string name="main_status_notif_live_note">En el modo en tiempo real Android exige esta notificación y la aplicación no puede ocultarla por sí misma. No volverá a aparecer si la deslizas, y puedes minimizarla en los ajustes de notificaciones de Android.</string>
     <string name="main_status_notif_open">Ajustes de notificación</string>
+    <string name="main_hide_price">Ocultar el precio entre mín. y máx.</string>
+    <string name="main_hide_price_on">Se ve al expandir la notificación</string>
+    <string name="main_hide_price_off">Precio siempre visible</string>
+    <string name="main_unlock_check">Comprobar también al desbloquear</string>
+    <string name="main_unlock_check_on">Como máximo una vez por minuto; la siguiente comprobación cuenta desde ese momento</string>
+    <string name="main_unlock_check_off">Solo según el intervalo</string>
+    <string name="main_needs_status_notif">Requiere la notificación permanente</string>
     <string name="range_min">mín. %1$s</string>
     <string name="range_max">máx. %1$s</string>
     <string name="currency_source_nbp">tipo de cambio del NBP</string>
@@ -85,9 +92,9 @@
     <string name="channel_alert_desc">Alerta cuando el precio de BTC alcanza tu mínimo o máximo</string>
     <string name="notif_ongoing_title">BTC Alert activo</string>
     <string name="notif_price_line">BTC: %1$s · %2$s</string>
-    <string name="notif_mode_live">Tiempo real (cada segundo aprox.)</string>
-    <string name="notif_last_check">Última comprobación %1$s</string>
-    <string name="notif_next_check">próxima aprox. %1$s</string>
+    <string name="notif_mode_live">Tiempo real</string>
+    <string name="notif_last_check">Comprobación %1$s</string>
+    <string name="notif_next_check">próxima %1$s</string>
     <string name="notif_fetching">Obteniendo el precio…</string>
     <string name="action_stop">Detener</string>
     <string name="alert_low_title">📉 ¡BTC ha bajado a tu mínimo!</string>

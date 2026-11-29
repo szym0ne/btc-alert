@@ -174,6 +174,22 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_STATUS_NOTIFICATION, true)
         set(v) = sp.edit().putBoolean(KEY_STATUS_NOTIFICATION, v).apply()
 
+    /**
+     * „Ukryj cenę między min a max”: gdy cena jest w zakresie, zwinięte stałe powiadomienie
+     * pokazuje tylko tryb (np. „Co 5 minut”), a cenę dopiero po rozwinięciu.
+     */
+    var hidePriceInRange: Boolean
+        get() = sp.getBoolean(KEY_HIDE_PRICE_IN_RANGE, false)
+        set(v) = sp.edit().putBoolean(KEY_HIDE_PRICE_IN_RANGE, v).apply()
+
+    /**
+     * „Sprawdzaj też po odblokowaniu” (tryby okresowe). Działa tylko przy włączonym stałym
+     * powiadomieniu – o odblokowaniu dowiaduje się jego usługa ([StatusService]).
+     */
+    var checkOnUnlock: Boolean
+        get() = sp.getBoolean(KEY_CHECK_ON_UNLOCK, false)
+        set(v) = sp.edit().putBoolean(KEY_CHECK_ON_UNLOCK, v).apply()
+
     /** Planowany czas następnego sprawdzenia w trybie okresowym (System.currentTimeMillis), 0 = brak. */
     var nextCheckAt: Long
         get() = sp.getLong(KEY_NEXT_CHECK, 0L)
@@ -236,6 +252,8 @@ class Prefs(context: Context) {
         private const val KEY_FX_JSON = "fx_rates_json"
         private const val KEY_THEME = "theme_mode"
         private const val KEY_STATUS_NOTIFICATION = "status_notification"
+        private const val KEY_CHECK_ON_UNLOCK = "check_on_unlock"
+        private const val KEY_HIDE_PRICE_IN_RANGE = "hide_price_in_range"
         private const val KEY_LAST_EUR = "last_price_eur"
         private const val KEY_LAST_EUR_AT = "last_eur_at"
         private const val KEY_LAST_EUR_SOURCE = "last_eur_source"

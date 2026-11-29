@@ -43,6 +43,8 @@ class StatusService : Service() {
         override fun onReceive(context: Context, intent: Intent) {
             handler.removeCallbacks(repost)
             handler.postDelayed(repost, Notifications.REPOST_AFTER_UNLOCK_MS)
+            // „Sprawdzaj też po odblokowaniu” – działa tylko tu, bo tylko ta usługa słyszy odblokowanie.
+            if (Prefs(context).checkOnUnlock) MonitorController.checkOnUnlock(context)
         }
     }
 

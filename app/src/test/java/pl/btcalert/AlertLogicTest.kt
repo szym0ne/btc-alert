@@ -242,4 +242,14 @@ class AlertLogicTest {
         assertEquals(PriceZone.IN_RANGE, AlertLogic.zone(300_000.0, null, max))
         assertEquals(PriceZone.IN_RANGE, AlertLogic.zone(500_000.0, min, null))
     }
+
+    @Test
+    fun hidePriceOnlyBetweenMinAndMax() {
+        // „Ukryj cenę między min a max”: zwinięte stałe powiadomienie bez ceny tylko w zakresie.
+        assertTrue(AlertLogic.hidesPrice(true, PriceZone.IN_RANGE))
+        assertFalse(AlertLogic.hidesPrice(true, PriceZone.BELOW))
+        assertFalse(AlertLogic.hidesPrice(true, PriceZone.ABOVE))
+        assertFalse(AlertLogic.hidesPrice(true, null)) // ceny jeszcze nie ma
+        assertFalse(AlertLogic.hidesPrice(false, PriceZone.IN_RANGE))
+    }
 }

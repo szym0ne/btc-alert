@@ -35,6 +35,13 @@
     <string name="main_status_notif_off">Kapalı</string>
     <string name="main_status_notif_live_note">Gerçek zamanlı modda Android bu bildirimi zorunlu tutar ve uygulama onu kendi başına gizleyemez. Kaydırarak kapattığınızda tekrar görünmez; Android bildirim ayarlarından küçültebilirsiniz.</string>
     <string name="main_status_notif_open">Bildirim ayarları</string>
+    <string name="main_hide_price">Fiyatı min. ile maks. arasında gizle</string>
+    <string name="main_hide_price_on">Bildirim genişletilince görünür</string>
+    <string name="main_hide_price_off">Fiyat her zaman görünür</string>
+    <string name="main_unlock_check">Kilit açıldığında da kontrol et</string>
+    <string name="main_unlock_check_on">Dakikada en fazla bir kez, sonraki kontrol o andan itibaren sayılır</string>
+    <string name="main_unlock_check_off">Yalnızca seçilen aralıkta</string>
+    <string name="main_needs_status_notif">Kalıcı bildirim gerektirir</string>
     <string name="range_min">min. %1$s</string>
     <string name="range_max">maks. %1$s</string>
     <string name="currency_source_nbp">NBP kuru</string>
@@ -85,9 +92,9 @@
     <string name="channel_alert_desc">BTC fiyatı minimum veya maksimum değerinize ulaştığında uyarı</string>
     <string name="notif_ongoing_title">BTC Alert etkin</string>
     <string name="notif_price_line">BTC: %1$s · %2$s</string>
-    <string name="notif_mode_live">Gerçek zamanlı (yaklaşık her saniye)</string>
-    <string name="notif_last_check">Son kontrol %1$s</string>
-    <string name="notif_next_check">sonraki yaklaşık %1$s</string>
+    <string name="notif_mode_live">Gerçek zamanlı</string>
+    <string name="notif_last_check">Kontrol %1$s</string>
+    <string name="notif_next_check">sonraki %1$s</string>
     <string name="notif_fetching">Fiyat alınıyor…</string>
     <string name="action_stop">Durdur</string>
     <string name="alert_low_title">📉 BTC minimum değerinize düştü!</string>

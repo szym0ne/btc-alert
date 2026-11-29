@@ -104,16 +104,31 @@ object MonitorController {
      * wysyła kolejnych zapytań.
      */
     fun refreshOnOpen(context: Context) {
+        if (autoRefreshDue()) refreshNow(context)
+    }
+
+    /**
+     * „Sprawdzaj też po odblokowaniu” (tryby okresowe, wywołuje [StatusService]): zwykłe
+     * sprawdzenie, tak jak z harmonogramu – także z przypomnieniem „nadal…” – a następne liczy się
+     * od tej chwili. Najwyżej raz na minutę, wspólnie ze sprawdzeniem przy otwarciu aplikacji.
+     */
+    fun checkOnUnlock(context: Context) {
+        if (!autoRefreshDue()) return
+        val app = context.applicationContext
+        app.sendBroadcast(Intent(app, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_UNLOCK_CHECK))
+    }
+
+    /** Sprawdzenie przy otwarciu aplikacji albo po odblokowaniu – najwyżej raz na minutę. */
+    private fun autoRefreshDue(): Boolean {
         val elapsed = SystemClock.elapsedRealtime()
         val due = openRefreshDue(
             now = System.currentTimeMillis(),
             lastCheckAt = PriceState.state.value.updatedAt,
             elapsed = elapsed,
-            lastAttemptElapsed = lastOpenRefresh,
+            lastAttemptElapsed = lastAutoRefresh,
         )
-        if (!due) return
-        lastOpenRefresh = elapsed
-        refreshNow(context)
+        if (due) lastAutoRefresh = elapsed
+        return due
     }
 
     /**
@@ -128,9 +143,13 @@ object MonitorController {
         return true
     }
 
-    /** Kiedy (czas od uruchomienia telefonu) ostatnio sprawdzaliśmy cenę przy otwarciu aplikacji. */
+    /**
+     * Kiedy (czas od uruchomienia telefonu) ostatnio sprawdzaliśmy cenę przy otwarciu aplikacji
+     * albo po odblokowaniu. Wspólny czas: odblokowanie i zaraz potem otwarcie aplikacji to jedno
+     * zapytanie, a nie dwa.
+     */
     @Volatile
-    private var lastOpenRefresh: Long? = null
+    private var lastAutoRefresh: Long? = null
 
     private const val OPEN_REFRESH_EVERY_MS = 60_000L
     private const val STALE_SCHEDULE_MS = 2 * 60_000L

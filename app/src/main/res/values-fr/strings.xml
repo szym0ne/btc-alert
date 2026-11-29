@@ -35,6 +35,13 @@
     <string name="main_status_notif_off">Désactivée</string>
     <string name="main_status_notif_live_note">En mode temps réel, Android exige cette notification et l’application ne peut pas la masquer elle-même. Elle ne réapparaîtra pas si vous la balayez, et vous pouvez la réduire dans les paramètres de notification d’Android.</string>
     <string name="main_status_notif_open">Paramètres de notification</string>
+    <string name="main_hide_price">Masquer le prix entre min et max</string>
+    <string name="main_hide_price_on">Visible en développant la notification</string>
+    <string name="main_hide_price_off">Prix toujours visible</string>
+    <string name="main_unlock_check">Vérifier aussi après le déverrouillage</string>
+    <string name="main_unlock_check_on">Au plus une fois par minute, la vérification suivante compte à partir de ce moment</string>
+    <string name="main_unlock_check_off">Uniquement selon l’intervalle</string>
+    <string name="main_needs_status_notif">Nécessite la notification permanente</string>
     <string name="range_min">min %1$s</string>
     <string name="range_max">max %1$s</string>
     <string name="currency_source_nbp">taux de la NBP</string>
@@ -85,9 +92,9 @@
     <string name="channel_alert_desc">Alerte quand le prix du BTC atteint votre minimum ou votre maximum</string>
     <string name="notif_ongoing_title">BTC Alert actif</string>
     <string name="notif_price_line">BTC : %1$s · %2$s</string>
-    <string name="notif_mode_live">Temps réel (environ chaque seconde)</string>
-    <string name="notif_last_check">Dernière vérification %1$s</string>
-    <string name="notif_next_check">prochaine vers %1$s</string>
+    <string name="notif_mode_live">Temps réel</string>
+    <string name="notif_last_check">Vérification %1$s</string>
+    <string name="notif_next_check">prochaine %1$s</string>
     <string name="notif_fetching">Récupération du prix…</string>
     <string name="action_stop">Arrêter</string>
     <string name="alert_low_title">📉 Le BTC est descendu à votre minimum !</string>

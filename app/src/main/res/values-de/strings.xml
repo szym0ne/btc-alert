@@ -35,6 +35,13 @@
     <string name="main_status_notif_off">Aus</string>
     <string name="main_status_notif_live_note">Im Echtzeitmodus verlangt Android diese Benachrichtigung, und die App kann sie nicht selbst ausblenden. Nach dem Wegwischen erscheint sie nicht wieder, und in den Android-Benachrichtigungseinstellungen kannst du sie minimieren.</string>
     <string name="main_status_notif_open">Benachrichtigungseinstellungen</string>
+    <string name="main_hide_price">Preis zwischen min. und max. ausblenden</string>
+    <string name="main_hide_price_on">Sichtbar nach dem Aufklappen der Benachrichtigung</string>
+    <string name="main_hide_price_off">Preis immer sichtbar</string>
+    <string name="main_unlock_check">Auch nach dem Entsperren prüfen</string>
+    <string name="main_unlock_check_on">Höchstens einmal pro Minute, die nächste Prüfung zählt ab diesem Zeitpunkt</string>
+    <string name="main_unlock_check_off">Nur im gewählten Intervall</string>
+    <string name="main_needs_status_notif">Erfordert die dauerhafte Benachrichtigung</string>
     <string name="range_min">min. %1$s</string>
     <string name="range_max">max. %1$s</string>
     <string name="currency_source_nbp">NBP-Kurs</string>
@@ -85,9 +92,9 @@
     <string name="channel_alert_desc">Alarm, wenn der BTC-Preis dein Minimum oder Maximum erreicht</string>
     <string name="notif_ongoing_title">BTC Alert aktiv</string>
     <string name="notif_price_line">BTC: %1$s · %2$s</string>
-    <string name="notif_mode_live">Echtzeit (etwa jede Sekunde)</string>
-    <string name="notif_last_check">Letzte Prüfung %1$s</string>
-    <string name="notif_next_check">nächste gegen %1$s</string>
+    <string name="notif_mode_live">Echtzeit</string>
+    <string name="notif_last_check">Prüfung %1$s</string>
+    <string name="notif_next_check">nächste %1$s</string>
     <string name="notif_fetching">Preis wird abgerufen…</string>
     <string name="action_stop">Stopp</string>
     <string name="alert_low_title">📉 BTC ist auf dein Minimum gefallen!</string>

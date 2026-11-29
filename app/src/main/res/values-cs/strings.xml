@@ -35,6 +35,13 @@
     <string name="main_status_notif_off">Vypnuto</string>
     <string name="main_status_notif_live_note">V režimu v reálném čase Android toto oznámení vyžaduje a aplikace ho nemůže sama skrýt. Po odsunutí se už nevrátí a v nastavení oznámení Androidu ho můžete minimalizovat.</string>
     <string name="main_status_notif_open">Nastavení oznámení</string>
+    <string name="main_hide_price">Skrýt cenu mezi min. a max.</string>
+    <string name="main_hide_price_on">Zobrazí se po rozbalení oznámení</string>
+    <string name="main_hide_price_off">Cena vždy viditelná</string>
+    <string name="main_unlock_check">Kontrolovat i po odemčení</string>
+    <string name="main_unlock_check_on">Nejvýše jednou za minutu, další kontrola se počítá od té chvíle</string>
+    <string name="main_unlock_check_off">Jen podle intervalu</string>
+    <string name="main_needs_status_notif">Vyžaduje trvalé oznámení</string>
     <string name="range_min">min. %1$s</string>
     <string name="range_max">max. %1$s</string>
     <string name="currency_source_nbp">kurz NBP</string>
@@ -85,9 +92,9 @@
     <string name="channel_alert_desc">Upozornění, když cena BTC dosáhne vašeho minima nebo maxima</string>
     <string name="notif_ongoing_title">BTC Alert aktivní</string>
     <string name="notif_price_line">BTC: %1$s · %2$s</string>
-    <string name="notif_mode_live">V reálném čase (zhruba každou sekundu)</string>
-    <string name="notif_last_check">Poslední kontrola %1$s</string>
-    <string name="notif_next_check">další kolem %1$s</string>
+    <string name="notif_mode_live">V reálném čase</string>
+    <string name="notif_last_check">Kontrola %1$s</string>
+    <string name="notif_next_check">další %1$s</string>
     <string name="notif_fetching">Načítání ceny…</string>
     <string name="action_stop">Zastavit</string>
     <string name="alert_low_title">📉 BTC kleslo na vaše minimum!</string>

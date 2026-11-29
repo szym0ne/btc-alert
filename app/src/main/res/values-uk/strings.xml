@@ -35,6 +35,13 @@
     <string name="main_status_notif_off">Вимкнено</string>
     <string name="main_status_notif_live_note">У режимі реального часу Android вимагає цього сповіщення, і додаток не може сам його приховати. Якщо змахнути його, воно вже не повернеться, а згорнути його можна в налаштуваннях сповіщень Android.</string>
     <string name="main_status_notif_open">Налаштування сповіщення</string>
+    <string name="main_hide_price">Приховувати ціну між мін. і макс.</string>
+    <string name="main_hide_price_on">Видно після розгортання сповіщення</string>
+    <string name="main_hide_price_off">Ціна завжди видима</string>
+    <string name="main_unlock_check">Перевіряти також після розблокування</string>
+    <string name="main_unlock_check_on">Не частіше ніж раз на хвилину, наступна перевірка рахується від цього моменту</string>
+    <string name="main_unlock_check_off">Лише за вибраним інтервалом</string>
+    <string name="main_needs_status_notif">Потрібне постійне сповіщення</string>
     <string name="range_min">мін. %1$s</string>
     <string name="range_max">макс. %1$s</string>
     <string name="currency_source_nbp">курс NBP</string>
@@ -85,9 +92,9 @@
     <string name="channel_alert_desc">Сповіщення, коли ціна BTC досягне вашого мінімуму або максимуму</string>
     <string name="notif_ongoing_title">BTC Alert активний</string>
     <string name="notif_price_line">BTC: %1$s · %2$s</string>
-    <string name="notif_mode_live">Реальний час (приблизно щосекунди)</string>
-    <string name="notif_last_check">Остання перевірка %1$s</string>
-    <string name="notif_next_check">наступна близько %1$s</string>
+    <string name="notif_mode_live">Реальний час</string>
+    <string name="notif_last_check">Перевірка %1$s</string>
+    <string name="notif_next_check">наступна %1$s</string>
     <string name="notif_fetching">Отримання ціни…</string>
     <string name="action_stop">Зупинити</string>
     <string name="alert_low_title">📉 BTC впав до вашого мінімуму!</string>

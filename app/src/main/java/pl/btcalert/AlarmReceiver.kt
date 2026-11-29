@@ -10,8 +10,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Odbiera alarmy i akcje z powiadomień: okresowe sprawdzenie ceny, strażnika trybu na żywo,
- * odświeżenie (przycisk i otwarcie aplikacji), przycisk „Zatrzymaj” i przesunięcie stałego
- * powiadomienia, a w alertach przycisk „Zatrzymaj monitoring” i usunięcie alertu z listy.
+ * odświeżenie (przycisk i otwarcie aplikacji), sprawdzenie po odblokowaniu (opcja), przycisk
+ * „Zatrzymaj” i przesunięcie stałego powiadomienia, a w alertach przycisk „Zatrzymaj monitoring”
+ * i usunięcie alertu z listy.
  */
 class AlarmReceiver : BroadcastReceiver() {
 
@@ -60,6 +61,13 @@ class AlarmReceiver : BroadcastReceiver() {
                 else PriceProcessor.checkOnce(ctx, checkAlerts = prefs.monitoring, reminders = false)
             }
 
+            // „Sprawdzaj też po odblokowaniu”: zwykłe sprawdzenie, tak jak z harmonogramu (także
+            // „nadal…”), a następne liczy się od tej chwili.
+            ACTION_UNLOCK_CHECK -> {
+                if (!prefs.monitoring || interval.isLive || !prefs.checkOnUnlock) return
+                poll(ctx, interval, reminders = true)
+            }
+
             // Przycisk „Zatrzymaj” w stałym powiadomieniu (działa w każdym trybie).
             ACTION_STOP -> MonitorController.stop(ctx)
 
@@ -104,6 +112,7 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_POLL = "pl.btcalert.POLL"
         const val ACTION_WATCHDOG = "pl.btcalert.WATCHDOG"
         const val ACTION_REFRESH = "pl.btcalert.REFRESH"
+        const val ACTION_UNLOCK_CHECK = "pl.btcalert.UNLOCK_CHECK"
         const val ACTION_STOP = "pl.btcalert.STOP_MONITORING"
         const val ACTION_STATUS_DISMISSED = "pl.btcalert.STATUS_DISMISSED"
         const val ACTION_ALERT_STOP = "pl.btcalert.ALERT_STOP"

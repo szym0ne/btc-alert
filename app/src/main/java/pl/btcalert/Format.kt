@@ -5,6 +5,8 @@ import android.text.format.DateUtils
 import java.math.RoundingMode
 import java.text.DateFormat
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -51,14 +53,28 @@ fun formatRate(value: Double, locale: Locale): String =
         maximumFractionDigits = 4
     }.format(value)
 
-/** Dziś: sama godzina; inny dzień: data i godzina. */
+/**
+ * Dziś: sama godzina. Inny dzień: data i godzina, a rok tylko wtedy, gdy data jest w innym roku
+ * niż dzisiejsza ([showYear]), np. „2.12, 12:14”, ale pod koniec 2026 „2.01.2027, 12:14”.
+ * Kolejność i separatory według języka (np. po angielsku „12/2, 12:14 PM”).
+ */
 fun formatTime(millis: Long, locale: Locale, withSeconds: Boolean = true): String {
     val format = if (DateUtils.isToday(millis)) {
         DateFormat.getTimeInstance(if (withSeconds) DateFormat.MEDIUM else DateFormat.SHORT, locale)
     } else {
-        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
+        val skeleton = if (showYear(millis, System.currentTimeMillis())) "yMdjm" else "Mdjm"
+        SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale)
     }
     return format.format(Date(millis))
+}
+
+/** Czy pokazać rok: [millis] wypada w innym roku kalendarzowym niż [now] (strefa czasowa telefonu). */
+fun showYear(millis: Long, now: Long): Boolean {
+    val c = Calendar.getInstance()
+    c.timeInMillis = now
+    val thisYear = c.get(Calendar.YEAR)
+    c.timeInMillis = millis
+    return c.get(Calendar.YEAR) != thisYear
 }
 
 /**

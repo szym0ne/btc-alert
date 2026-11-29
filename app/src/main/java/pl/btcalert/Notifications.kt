@@ -75,18 +75,27 @@ object Notifications {
     /**
      * Stałe, ciche powiadomienie – wspólne dla wszystkich trybów. Tytuł pokazuje stan ceny:
      * „📉 BTC poniżej minimum”, „📈 BTC powyżej maksimum”, a w zakresie „BTC Alert aktywny”.
+     * Z opcją „Ukryj cenę między min a max” zwinięte powiadomienie w zakresie pokazuje tylko tryb
+     * („Co 5 minut”), a cenę dopiero po rozwinięciu.
      */
     fun status(context: Context): Notification {
+        val prefs = Prefs(context)
         val text = statusText(context)
-        val title = when (currentZone(context)) {
+        val zone = currentZone(context)
+        val title = when (zone) {
             PriceZone.BELOW -> R.string.notif_title_below
             PriceZone.ABOVE -> R.string.notif_title_above
             else -> R.string.notif_ongoing_title
         }
+        val collapsed = if (AlertLogic.hidesPrice(prefs.hidePriceInRange, zone)) {
+            statusMode(context, prefs.checkInterval, PriceState.state.value)
+        } else {
+            text.substringBefore('\n')
+        }
         return NotificationCompat.Builder(context, CHANNEL_MONITOR)
             .setSmallIcon(R.drawable.ic_stat_btc)
             .setContentTitle(context.getString(title))
-            .setContentText(text.substringBefore('\n'))
+            .setContentText(collapsed)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
             .setSilent(true)
@@ -104,9 +113,9 @@ object Notifications {
 
     /**
      * Treść stałego powiadomienia, np.:
-     *  BTC: 385 412 PLN · Na żywo (ok. co 1 s)
+     *  BTC: 385 412 PLN · Na żywo
      *  BTC: 385 412 PLN · Co 5 minut
-     *  Ostatnie sprawdzenie 14:05 · następne ok. 14:10
+     *  Sprawdzenie 14:05 · następne 14:10
      *  min 350 000 PLN · max 400 000 PLN
      * Kwoty bez części dziesiętnej – czytelniej (na ekranie aplikacji są z groszami).
      */
@@ -119,11 +128,7 @@ object Notifications {
 
         val price = currentPrice(prefs, s)
         val priceText = price?.let { formatPrice(it, currency, locale, wholeUnits = true) } ?: "—"
-        val mode = when {
-            !interval.isLive -> context.getString(interval.label)
-            s.status.state == ConnState.LIVE -> context.getString(R.string.notif_mode_live)
-            else -> s.status.label(context) // np. „Ponowne łączenie… (próba 2)”
-        }
+        val mode = statusMode(context, interval, s)
         val lines = mutableListOf(context.getString(R.string.notif_price_line, priceText, mode))
 
         if (!interval.isLive) {
@@ -142,6 +147,13 @@ object Notifications {
         ).joinToString(" · ")
         if (range.isNotEmpty()) lines += range
         return lines.joinToString("\n")
+    }
+
+    /** Tryb w stałym powiadomieniu: interwał („Co 5 minut”), „Na żywo” albo stan połączenia. */
+    private fun statusMode(context: Context, interval: CheckInterval, s: PriceState.Snapshot): String = when {
+        !interval.isLive -> context.getString(interval.label)
+        s.status.state == ConnState.LIVE -> context.getString(R.string.notif_mode_live)
+        else -> s.status.label(context) // np. „Ponowne łączenie… (próba 2)”
     }
 
     /** Cena w zapisanej walucie: bieżąca albo z ostatniego sprawdzenia. */

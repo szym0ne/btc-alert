@@ -1,9 +1,37 @@
 # Historia wersji
 
-## 1.1.5 – w testach
+## 1.1.6 – w testach
 
-`versionName` 1.1.5, `versionCode` 7 (29.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.4.
-Tag `v1.1.5` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+`versionName` 1.1.6, `versionCode` 8 (29.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.5.
+Tag `v1.1.6` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+
+- Nowy przełącznik „Sprawdzaj też po odblokowaniu” pod „Sprawdzanie ceny”, tylko w trybach
+  okresowych, domyślnie wyłączony:
+  - każde odblokowanie to zwykłe sprawdzenie ceny, z alertami i przypomnieniami „nadal…”,
+    a następne sprawdzenie liczy się od tej chwili;
+  - najwyżej raz na minutę, wspólnie ze sprawdzeniem przy otwarciu aplikacji;
+  - działa tylko przy włączonym stałym powiadomieniu, bo o odblokowaniu dowiaduje się tylko jego
+    usługa. Bez niego przełącznik jest nieaktywny, z podpisem „Wymaga stałego powiadomienia”.
+- Nowy przełącznik „Ukryj cenę między min a max” pod „Stałe powiadomienie”, domyślnie wyłączony:
+  - gdy cena jest w zakresie, zwinięte powiadomienie pokazuje tylko „BTC Alert aktywny”
+    i interwał, np. „Co 5 minut”;
+  - po rozwinięciu widać wszystko jak dotąd: cenę, godziny sprawdzeń, min i max;
+  - poniżej min albo powyżej max cena jest zawsze widoczna;
+  - także ten przełącznik wymaga stałego powiadomienia.
+- Krótszy wiersz w stałym powiadomieniu: „Sprawdzenie 12:45 · następne 12:50” zamiast „Ostatnie
+  sprawdzenie 12:45 · następne ok. 12:50”, który na telefonie się zawijał.
+- Daty bez roku, np. „następne 2.12, 12:14” zamiast „2.12.2026 12:14”. Rok jest tylko wtedy, gdy
+  data wypada w innym roku niż bieżący, np. pod koniec 2026 „2.01.2027, 12:14”. Dotyczy także
+  ekranu aplikacji.
+- W trybie na żywo stałe powiadomienie pokazuje samo „Na żywo” zamiast „Na żywo (ok. co 1 s)”.
+  Cenę sprawdza mniej więcej co sekundę, ale w powiadomieniu odświeża ją co 15 s, więc „co 1 s”
+  myliło.
+
+Nowe teksty od razu we wszystkich 12 językach.
+
+## 1.1.5 – wersja testowa, 29.11.2026
+
+`versionName` 1.1.5, `versionCode` 7, commit `f48c6d6`. Nie wydana osobno – jej zmiany są w 1.1.6.
 
 - Alerty bez marginesu 0,5%: zdarzeniem jest każde przejście ceny przez próg, zauważone przy
   sprawdzeniu ceny. „↩️ wrócił” pojawia się, gdy tylko cena wróci nad minimum (pod maksimum),

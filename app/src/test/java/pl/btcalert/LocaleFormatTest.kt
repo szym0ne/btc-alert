@@ -2,7 +2,10 @@ package pl.btcalert
 
 import androidx.compose.ui.text.AnnotatedString
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
 import java.util.Locale
 
 /** Zapis liczb w każdym języku aplikacji i region telefonu przy języku wybranym z listy. */
@@ -67,5 +70,19 @@ class LocaleFormatTest {
         assertEquals(tag("es"), formatLocale(tag("es"), listOf(tag("es")))) // telefon bez regionu
         assertEquals(tag("pt-BR"), formatLocale(tag("pt-BR"), listOf(tag("pt-PT")))) // region wybrany razem z językiem
         assertEquals(tag("zh-CN"), formatLocale(tag("zh-CN"), listOf(tag("zh-TW"))))
+    }
+
+    /** Data i godzina w strefie czasowej telefonu (tak jak liczy [showYear]). */
+    private fun at(year: Int, month: Int, day: Int, hour: Int = 12): Long =
+        Calendar.getInstance().apply { clear(); set(year, month - 1, day, hour, 0) }.timeInMillis
+
+    @Test
+    fun yearOnlyWhenTheDateIsInAnotherYear() {
+        val endOf2026 = at(2026, 12, 30)
+        assertFalse(showYear(at(2026, 12, 2), endOf2026)) // „następne 2.12, 12:14”
+        assertTrue(showYear(at(2027, 1, 2), endOf2026)) // następne sprawdzenie już w 2027
+        val newYear = at(2027, 1, 1)
+        assertTrue(showYear(at(2026, 12, 30), newYear)) // ostatnie sprawdzenie jeszcze w 2026
+        assertFalse(showYear(at(2027, 1, 2), newYear))
     }
 }

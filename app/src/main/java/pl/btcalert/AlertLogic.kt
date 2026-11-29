@@ -81,6 +81,12 @@ object AlertLogic {
     fun elapsed(now: Long, since: Long, period: Long): Boolean =
         since <= 0 || now - since !in 0 until period - TOLERANCE_MS
 
+    /**
+     * „Ukryj cenę między min a max”: czy zwinięte stałe powiadomienie ma pokazać tylko tryb, bez
+     * ceny. Tylko w zakresie – poniżej min, powyżej max i przy nieznanej cenie cena jest widoczna.
+     */
+    fun hidesPrice(setting: Boolean, zone: PriceZone?): Boolean = setting && zone == PriceZone.IN_RANGE
+
     /** Położenie ceny względem progów, wprost z ceny – tak samo jak alerty; null – nie znamy ceny. */
     fun zone(price: Double?, min: Double?, max: Double?): PriceZone? = when {
         price == null -> null

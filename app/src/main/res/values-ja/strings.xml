@@ -35,6 +35,13 @@
     <string name="main_status_notif_off">オフ</string>
     <string name="main_status_notif_live_note">リアルタイムモードでは Android がこの通知を必要とするため、アプリ側で非表示にすることはできません。スワイプして消すと再表示されません。Android の通知設定で最小化できます。</string>
     <string name="main_status_notif_open">通知設定</string>
+    <string name="main_hide_price">最小〜最大の間は価格を非表示</string>
+    <string name="main_hide_price_on">通知を展開すると表示されます</string>
+    <string name="main_hide_price_off">価格を常に表示</string>
+    <string name="main_unlock_check">ロック解除時にも確認</string>
+    <string name="main_unlock_check_on">最大1分に1回。次回の確認はその時点から数えます</string>
+    <string name="main_unlock_check_off">設定した間隔のみ</string>
+    <string name="main_needs_status_notif">常時通知が必要です</string>
     <string name="range_min">最小 %1$s</string>
     <string name="range_max">最大 %1$s</string>
     <string name="currency_source_nbp">NBPレート</string>
@@ -85,9 +92,9 @@
     <string name="channel_alert_desc">BTC の価格が最小値または最大値に達したときのアラート</string>
     <string name="notif_ongoing_title">BTC Alert 有効</string>
     <string name="notif_price_line">BTC：%1$s · %2$s</string>
-    <string name="notif_mode_live">リアルタイム（約1秒ごと）</string>
-    <string name="notif_last_check">最終チェック %1$s</string>
-    <string name="notif_next_check">次回 %1$s 頃</string>
+    <string name="notif_mode_live">リアルタイム</string>
+    <string name="notif_last_check">チェック %1$s</string>
+    <string name="notif_next_check">次回 %1$s</string>
     <string name="notif_fetching">価格を取得中…</string>
     <string name="action_stop">停止</string>
     <string name="alert_low_title">📉 BTC が最小値まで下がりました！</string>

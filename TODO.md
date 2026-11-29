@@ -2,9 +2,70 @@
 
 Brak zaplanowanych zmian.
 
-Do sprawdzenia w 1.1.5: nocny test na Xiaomi Pad Mini. Rano po odblokowaniu stałe powiadomienie
-ma być na liście najpóźniej po ok. 2 s. Diagnoza przez adb jest opisana w części „Stałe
-powiadomienie na HyperOS” niżej.
+Do sprawdzenia w 1.1.6 (testy na jednym urządzeniu):
+- **HyperOS (Xiaomi Pad Mini):** rano po nocy stałe powiadomienie ma być na liście najpóźniej
+  ok. 2 s po odblokowaniu (poprawka z 1.1.5). Diagnoza przez adb jest opisana w części „Stałe
+  powiadomienie na HyperOS” niżej.
+- **Alerty:** „↩️ wrócił” zaraz po powrocie ceny nad minimum albo pod maksimum (bez marginesu
+  od 1.1.5).
+- **„Sprawdzaj też po odblokowaniu”:** po odblokowaniu zmieniają się cena i godzina sprawdzenia
+  w stałym powiadomieniu, najwyżej raz na minutę.
+- **„Ukryj cenę między min a max”:** czy HyperOS nie pokazuje od razu rozwiniętego powiadomienia,
+  gdy jest pierwsze albo jedyne na liście. Wtedy cena będzie widoczna bez rozwijania.
+- **Później – obejście dla „Sprawdzaj też po odblokowaniu”** bez widocznego powiadomienia: stałe
+  powiadomienie włączone w aplikacji, a kanał „Monitoring ceny” wyłączony w ustawieniach
+  Androida. Pytanie, czy usługa dalej działa na HyperOS – nocny test z adb.
+
+## Zmiany w 1.1.6 (ustalone i wprowadzone 29.11.2026, w testach)
+
+Wszystkie nowe teksty są we wszystkich 12 językach.
+
+- Stałe powiadomienie w trybie na żywo pisze samo „Na żywo” zamiast „Na żywo (ok. co 1 s)”
+  (`notif_mode_live`). Cena w powiadomieniu odświeża się co 15 s, więc „co 1 s” myliło.
+- Krótszy wiersz z godzinami w stałym powiadomieniu: „Sprawdzenie 12:45 · następne 12:50”
+  zamiast „Ostatnie sprawdzenie 12:45 · następne ok. 12:50” (na telefonie się zawijał;
+  `notif_last_check`, `notif_next_check`).
+- Data bez roku: „następne 2.12, 12:14” zamiast „2.12.2026 12:14”. Rok tylko wtedy, gdy data
+  wypada w innym roku niż bieżący – np. pod koniec 2026 „2.01.2027, 12:14” (ustalone
+  z użytkownikiem). Dotyczy też dat na ekranie aplikacji (`formatTime`, test w
+  `LocaleFormatTest`).
+- Przełącznik „Sprawdzaj też po odblokowaniu” pod „Sprawdzanie ceny” (pomysł użytkownika,
+  29.11.2026). Działa tylko w trybach okresowych i jest domyślnie wyłączony.
+  - Każde odblokowanie to zwykłe sprawdzenie (alerty, także „nadal…”), a następne liczy się od
+    tej chwili.
+  - Najwyżej raz na minutę, wspólnie ze sprawdzeniem przy otwarciu aplikacji
+    (`MonitorController.checkOnUnlock`, `AlarmReceiver.ACTION_UNLOCK_CHECK`).
+  - Wymaga stałego powiadomienia, bo odblokowanie zauważa tylko `StatusService`. Bez niego
+    przełącznik jest nieaktywny, z podpisem „Wymaga stałego powiadomienia”, a zapisany wybór
+    wraca po ponownym włączeniu.
+  - Podpisy: „Najwyżej raz na minutę, następne sprawdzenie liczy się od tej chwili” /
+    „Tylko według interwału”.
+- **Przełącznik „Ukryj cenę między min a max”** (pomysł użytkownika, 29.11.2026; najpierw
+  odłożony na po testach, ale użytkownik poprosił o niego od razu w 1.1.6). Pod „Stałe
+  powiadomienie”, aktywny tylko wtedy, gdy stałe powiadomienie jest włączone. Domyślnie
+  wyłączony, więc działanie bez zmian.
+  - Włączony, cena między min a max: zwinięte powiadomienie pokazuje tylko „BTC Alert aktywny”
+    i interwał, np. „Co 5 minut”, „Na żywo”, bez „BTC: 385 412 PLN”.
+  - Po rozwinięciu wszystko jak dziś: aktualna cena, „Sprawdzenie…”, min i max
+    (ustalone 29.11.2026). Technicznie: inny tekst zwinięty (`contentText`), ten sam
+    rozwinięty (`BigTextStyle`).
+  - Poniżej min albo powyżej max cena jest zawsze widoczna, także w zwiniętym, tak jak dziś:
+    tytuł ze stanem („📉 BTC poniżej minimum”) i cena.
+  - Przy ustawionym tylko min albo tylko max zakresem jest wszystko po właściwej stronie progu.
+    Alerty zawsze pokazują cenę.
+  - Nazwa (ustalona z użytkownikiem 29.11.2026): **„Ukryj cenę między min a max”**, podpis po
+    włączeniu „Widać ją po rozwinięciu powiadomienia”, po wyłączeniu „Cena zawsze widoczna”.
+    Wcześniej „Ukryj cenę w zakresie”, ale aplikacja nigdzie nie używa słowa „zakres”: pola to
+    „Alert przy spadku do (min)” i „Alert przy wzroście do (max)”, a powiadomienie pokazuje
+    „min … · max …”. Przy wprowadzaniu przetłumaczyć na wszystkie 12 języków.
+  - Na żywo powiadomienie nadal zmienia się co 15 s, bo rozwinięta treść zawiera cenę. Zmienia
+    się tylko to, co widać po zwinięciu.
+  - Technicznie: `Prefs.hidePriceInRange`, reguła `AlertLogic.hidesPrice` (test
+    w `AlertLogicTest`), wspólny wiersz przełącznika zależnego `DependentSwitchRow`
+    w `MainScreen`.
+
+Odrzucone 29.11.2026: na żywo zmiana stanu alertu najwyżej co minutę. To byłby ukryty margines
+czasowy, a alert przez minutę mógłby przeczyć stałemu powiadomieniu.
 
 ## Stałe powiadomienie na HyperOS (wprowadzone w 1.1.5, 29.11.2026)
 
@@ -157,8 +218,13 @@ poprzedni. Eksperyment sprawdzał takie pomysły:
 
 ## Wprowadzone
 
-Ostatnio wprowadzone – wersja 1.1.5 (29.11.2026, w testach): alerty bez marginesu 0,5% oraz
-stałe powiadomienie wysyłane ponownie po każdym odblokowaniu (HyperOS) – szczegóły wyżej.
+Ostatnio wprowadzone – wersja 1.1.6 (29.11.2026, w testach): przełączniki „Sprawdzaj też po
+odblokowaniu” i „Ukryj cenę między min a max”, krótszy wiersz „Sprawdzenie … · następne …”,
+daty bez roku i samo „Na żywo” w stałym powiadomieniu – szczegóły wyżej, w części
+„Zmiany w 1.1.6”.
+
+Wersja 1.1.5 (29.11.2026, testowa): alerty bez marginesu 0,5% oraz stałe powiadomienie
+wysyłane ponownie po każdym odblokowaniu (HyperOS) – szczegóły wyżej.
 
 Wersja 1.1.4 (29.11.2026, testowa): stan ceny w tytule stałego powiadomienia, przycisk
 „Zatrzymaj monitoring” w alercie, „wrócił” i „znowu…” w alercie z listy, kolejny alert po
