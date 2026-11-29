@@ -2,10 +2,52 @@
 
 Brak zaplanowanych zmian.
 
-## Alerty w 1.1.4 (ustalone i wprowadzone 29.11.2026, w testach)
+Do sprawdzenia w 1.1.5: nocny test na Xiaomi Pad Mini. Rano po odblokowaniu stałe powiadomienie
+ma być na liście najpóźniej po ok. 2 s. Diagnoza przez adb jest opisana w części „Stałe
+powiadomienie na HyperOS” niżej.
 
-Opis zostaje tu jako ustalenia na przyszłość. Pierwszy alert przychodzi jak w 1.1.3, przy
-przekroczeniu progu. Zmiany, bez nowych ustawień:
+## Stałe powiadomienie na HyperOS (wprowadzone w 1.1.5, 29.11.2026)
+
+Nocny test 1.1.3 na Xiaomi Pad Mini: aplikacja i usługa działały, ale HyperOS zwinął
+powiadomienie przy odblokowaniu (10:46:19,76). Ponowne wysłanie z 1.1.2 przychodziło przy
+włączeniu ekranu, czyli za wcześnie (10:46:18). Przy odblokowaniu było pomijane, bo od wysłania
+nie minęła godzina. Screen Time jest zwijany tak samo, ale wysyła powiadomienie po odblokowaniu
+i od razu wraca.
+
+Rozwiązanie: wysyłać ponownie ok. 2 s po każdym odblokowaniu (`USER_PRESENT`), bez limitu
+godzinnego i bez `SCREEN_ON`, także w trybie na żywo. Sprawdzone 29.11.2026 o 11:47 przez adb
+(włączenie ekranu bez odblokowania): powiadomienie wysłane ponownie bez zmiany treści zostało
+od razu rozwinięte („because recover”, `fold=F`).
+
+Diagnoza przez adb (`%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`):
+- `adb shell dumpsys activity service com.android.systemui` – przy wpisie `pl.btcalert`:
+  `fold=T` (zwinięte) albo `fold=F`, a w logu FoldLogger (`logFoldLater`, `isFold`);
+- `adb logcat -b events -d` – `screen_toggled`, `wm_set_keyguard_shown … keyguardGoingAway`
+  (odblokowanie) i `notification_enqueue` z `pl.btcalert` (wysłanie powiadomienia).
+
+## Alerty w 1.1.5: bez marginesu 0,5% (ustalone i wprowadzone 29.11.2026, w testach)
+
+Użytkownik: „po prostu przechodzi przez ustaloną liczbę, rejestrujemy zdarzenie w ustalonym
+interwale i tyle (bez procentowych marginesów)”, a dźwięki i ich czasy bez zmian. Powód: na
+telefonie z 1.1.4 alert mówił „spadł do minimum!” przy 58 641 USD i minimum 58 640 USD, a stałe
+powiadomienie – „BTC Alert aktywny”. Margines budziłby zastrzeżenia użytkowników.
+
+- Zdarzeniem jest każde przejście ceny przez próg, zauważone przy sprawdzeniu: przy minimum
+  cena równa minimum albo niższa to spadek, wyższa – powrót.
+- Alert na liście: powrót → „↩️ wrócił” po cichu, kolejne przejście → „znowu spadł”
+  z dźwiękiem, jeśli od poprzedniego dźwięku minęło 30 minut, wcześniej po cichu. Przy cenie
+  krążącej wokół progu alert przełącza się po cichu przy każdym sprawdzeniu.
+- Alert usunięty: nowy (z dźwiękiem) najwcześniej kwadrans po usunięciu i nie częściej niż co
+  30 minut od poprzedniego – tak jak „nadal…” w 1.1.4, ale także po kolejnym przejściu przez
+  próg. Bez tego cena krążąca wokół progu dawałaby nowy alert z dźwiękiem sekundę po usunięciu.
+  Tytuł „spadł…”, jeśli cena w międzyczasie wracała, inaczej „nadal…”.
+- Pierwszy alert i alert po „Zapisz” – od razu.
+
+## Alerty w 1.1.4 (ustalone i wprowadzone 29.11.2026, wersja testowa)
+
+Opis zostaje tu jako ustalenia na przyszłość. Wzmianki o marginesie 0,5% dotyczą 1.1.4 –
+od 1.1.5 go nie ma (wyżej). Pierwszy alert przychodzi jak w 1.1.3, przy przekroczeniu progu.
+Zmiany, bez nowych ustawień:
 
 1. **Stan w tytule stałego powiadomienia**, z tymi samymi symbolami co w alertach:
    - poniżej minimum: „📉 BTC poniżej minimum”;
@@ -115,10 +157,12 @@ poprzedni. Eksperyment sprawdzał takie pomysły:
 
 ## Wprowadzone
 
-Ostatnio wprowadzone – wersja 1.1.4 (29.11.2026, w testach): stan ceny w tytule stałego
-powiadomienia, przycisk „Zatrzymaj monitoring” w alercie, „wrócił” i „znowu…” w alercie z listy,
-kolejny alert po usunięciu poprzedniego i nowe zasady dźwięku – szczegóły wyżej, w części
-„Alerty w 1.1.4”.
+Ostatnio wprowadzone – wersja 1.1.5 (29.11.2026, w testach): alerty bez marginesu 0,5% oraz
+stałe powiadomienie wysyłane ponownie po każdym odblokowaniu (HyperOS) – szczegóły wyżej.
+
+Wersja 1.1.4 (29.11.2026, testowa): stan ceny w tytule stałego powiadomienia, przycisk
+„Zatrzymaj monitoring” w alercie, „wrócił” i „znowu…” w alercie z listy, kolejny alert po
+usunięciu poprzedniego i nowe zasady dźwięku – szczegóły wyżej, w części „Alerty w 1.1.4”.
 
 Wersja 1.1.3 (28.11.2026, testowa): kwoty w powiadomieniach (stałym
 i alertach) bez części dziesiętnej, zaokrąglone matematycznie, np. `385 412 PLN`; na ekranie

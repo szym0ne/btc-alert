@@ -91,9 +91,9 @@ object PriceProcessor {
 }
 
 /**
- * Porównuje cenę z progami i wysyła alerty (decyzje w [AlertLogic]): alert przy przekroczeniu
- * progu, „nadal…” po usunięciu alertu, gdy cena wciąż jest poza zakresem, a dla alertu, który
- * jest na liście – „wrócił” po powrocie ceny do zakresu i „znowu…” przy kolejnym przekroczeniu.
+ * Porównuje cenę z progami i wysyła alerty (decyzje w [AlertLogic]): alert przy przejściu przez
+ * próg, „nadal…” po usunięciu alertu, gdy cena wciąż jest poza zakresem, a dla alertu, który
+ * jest na liście – „wrócił” po powrocie ceny do zakresu i „znowu…” przy kolejnym przejściu.
  */
 object AlertChecker {
 
@@ -141,7 +141,7 @@ object AlertChecker {
         val now = System.currentTimeMillis()
         for (side in AlertSide.entries) {
             val s = prefs.alertState(side)
-            if (s.armed || s.removedAt > 0) continue
+            if (s.alertAt == 0L || s.removedAt > 0) continue // nie było alertu albo usunięcie już znamy
             val shown = Notifications.isAlertShown(context, side)
             shownSeenAt[side.ordinal] = if (shown) SystemClock.elapsedRealtime() else 0L
             if (!shown) prefs.setAlertState(side, AlertLogic.removed(s, now))

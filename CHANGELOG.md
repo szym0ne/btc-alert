@@ -1,9 +1,31 @@
 # Historia wersji
 
-## 1.1.4 – w testach
+## 1.1.5 – w testach
 
-`versionName` 1.1.4, `versionCode` 6 (29.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.3.
-Tag `v1.1.4` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+`versionName` 1.1.5, `versionCode` 7 (29.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.4.
+Tag `v1.1.5` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+
+- Alerty bez marginesu 0,5%: zdarzeniem jest każde przejście ceny przez próg, zauważone przy
+  sprawdzeniu ceny. „↩️ wrócił” pojawia się, gdy tylko cena wróci nad minimum (pod maksimum),
+  a „znowu spadł” przy kolejnym przejściu. W 1.1.4 oba czekały na powrót o 0,5%, więc przy
+  minimum 58 640 USD i cenie 58 641 USD alert dalej mówił „spadł do minimum!”, a stałe
+  powiadomienie „BTC Alert aktywny”.
+- Dźwięki i czasy bez zmian: dźwięk najwyżej co 30 minut dla danego progu, nowy alert po
+  usunięciu poprzedniego najwcześniej po kwadransie i nie częściej niż co 30 minut. Te limity
+  obejmują teraz także ponowne przejście przez próg po usunięciu alertu – wcześniej chronił
+  przed tym margines.
+- Poprawka (Xiaomi, HyperOS 3): stałe powiadomienie nie „znika” już po nocy. Nocny test 1.1.3
+  na Xiaomi Pad Mini pokazał, że aplikacja i usługa działały, ale HyperOS zwinął powiadomienie
+  do „nieistotnych” w chwili odblokowania (10:46:19). Poprawka z 1.1.2 wysyłała je ponownie przy
+  włączeniu ekranu, czyli sekundę za wcześnie, a przy odblokowaniu pomijała, bo od wysłania nie
+  minęła godzina. Teraz powiadomienie jest wysyłane ponownie ok. 2 s po każdym odblokowaniu,
+  także w trybie na żywo. Test przez adb potwierdził, że takie wysłanie, nawet bez zmiany
+  treści, od razu przywraca zwinięte powiadomienie. Powiadomienie zostaje ciche i ukryte na
+  ekranie blokady.
+
+## 1.1.4 – wersja testowa, 29.11.2026
+
+`versionName` 1.1.4, `versionCode` 6, commit `fba31db`. Nie wydana osobno – jej zmiany są w 1.1.5.
 
 Alerty bez nowych ustawień, zamiast odrzuconego eksperymentu z ustawieniem „Powtarzanie alertu”
 (gałąź `eksperyment-alerty`):

@@ -7,7 +7,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -166,27 +165,16 @@ object Notifications {
     var liveDismissed = false
 
     /**
-     * Kiedy ostatnio wysłano stałe powiadomienie trybu okresowego ([SystemClock.elapsedRealtime],
-     * ms). `null` – jeszcze nie w tym procesie.
+     * Po tylu ms od odblokowania ([android.content.Intent.ACTION_USER_PRESENT]) usługi wysyłają
+     * stałe powiadomienie ponownie, bez zmiany treści.
+     *
+     * HyperOS 3 (Xiaomi) w chwili zejścia blokady ekranu zwija do „nieistotnych” starsze
+     * powiadomienia, także powiadomienia usług (test 29.11.2026: tablet nieużywany przez noc).
+     * Każda aktualizacja już po zwinięciu przywraca powiadomienie na listę, a wysłana przed
+     * odblokowaniem nie pomaga. Zapas 2 s, bo zwijanie i `USER_PRESENT` dzieli kilka milisekund,
+     * a kolejność może zależeć od sposobu odblokowania. Tak samo robi Screen Time.
      */
-    @Volatile
-    var periodicPostedAt: Long? = null
-        private set
-
-    fun markPeriodicPosted() {
-        periodicPostedAt = SystemClock.elapsedRealtime()
-    }
-
-    /**
-     * Czy wysłać stałe powiadomienie ponownie, bez zmiany treści. HyperOS 3 (Xiaomi) po odblokowaniu
-     * zwija do „nieistotnych” powiadomienia niezmienione od ponad 6 godzin – także powiadomienia
-     * usług. Przy rzadkich sprawdzeniach nasze bywa starsze, więc [StatusService] odświeża je przy
-     * włączeniu ekranu i odblokowaniu, jeśli od ostatniego wysłania minęła co najmniej godzina.
-     */
-    fun statusRefreshDue(now: Long, postedAt: Long?): Boolean =
-        postedAt == null || now - postedAt !in 0 until STATUS_REFRESH_AFTER_MS
-
-    const val STATUS_REFRESH_AFTER_MS = 60 * 60_000L
+    const val REPOST_AFTER_UNLOCK_MS = 2_000L
 
     /**
      * Pokazuje / odświeża stałe powiadomienie właściwe dla bieżącego trybu (albo usuwa je,
@@ -223,7 +211,6 @@ object Notifications {
             if (enabled) {
                 // Aktualna treść od razu. Działająca usługa zachowuje je jako swoje (ten sam identyfikator).
                 nm.notify(ID_PERIODIC, status(context))
-                markPeriodicPosted()
                 StatusService.ensureStarted(context)
             } else {
                 StatusService.stop(context)

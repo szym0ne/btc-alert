@@ -1,8 +1,10 @@
 package pl.btcalert
 
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
@@ -27,6 +29,10 @@ import java.util.concurrent.Executors
  * reaguje na zmiany sieci, a gdy WebSocket jest rozłączony – sprawdza cenę zapasowo przez REST.
  * Tryby okresowe NIE używają tej usługi: sprawdzenia budzi [AlarmScheduler], a stałe powiadomienie
  * trzyma [StatusService].
+ *
+ * Po każdym odblokowaniu usługa wysyła stałe powiadomienie ponownie, tak jak [StatusService] –
+ * inaczej HyperOS 3 zwija je do „nieistotnych” do najbliższej zmiany ceny
+ * ([Notifications.REPOST_AFTER_UNLOCK_MS]).
  */
 class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
 
@@ -48,11 +54,35 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
     @Volatile
     private var running = false
 
+    /** Ponowne wysłanie stałego powiadomienia po odblokowaniu (tylko na wątku usługi). */
+    private var repostJob: Job? = null
+
+    private val unlockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            scope.launch { repostAfterUnlock() }
+        }
+    }
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(AppLanguage.wrap(base))
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        ContextCompat.registerReceiver(
+            this, unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
+    private fun repostAfterUnlock() {
+        repostJob?.cancel()
+        repostJob = scope.launch {
+            delay(Notifications.REPOST_AFTER_UNLOCK_MS)
+            updateNotification(force = true)
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
@@ -237,6 +267,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
 
     override fun onDestroy() {
         running = false
+        runCatching { unregisterReceiver(unlockReceiver) }
         networkCallback?.let { cb ->
             runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(cb) }
         }

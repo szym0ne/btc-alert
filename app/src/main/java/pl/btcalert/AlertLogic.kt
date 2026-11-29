@@ -8,9 +8,12 @@ enum class AlertSide(val notificationId: Int) {
 
 /** Stan alertu jednego progu (zapisywany w [Prefs]). */
 data class AlertState(
-    /** true – alert czeka na przekroczenie progu; false – cena jest (albo niedawno była) poza zakresem. */
-    val armed: Boolean = true,
-    /** Ostatni alert: pierwszy, „nadal…” albo „znowu…” (System.currentTimeMillis); 0 – brak albo nieznany. */
+    /**
+     * true – przy ostatnim sprawdzeniu cena była w zakresie (albo jeszcze jej nie sprawdzaliśmy);
+     * false – była na progu albo za nim. Przejście przez próg to zmiana tej wartości.
+     */
+    val inRange: Boolean = true,
+    /** Ostatni alert: „spadł…”, „nadal…” albo „znowu…” (System.currentTimeMillis); 0 – brak albo nieznany. */
     val alertAt: Long = 0L,
     /** Cena przy ostatnim alercie – do „wrócił”: „Alert o 14:05 przy 349 120 PLN…”. */
     val alertPrice: Double? = null,
@@ -26,7 +29,7 @@ data class AlertState(
 enum class AlertPost {
     NONE,
 
-    /** Przekroczenie progu: „📉 BTC spadł do minimum!”. */
+    /** Przejście przez próg: „📉 BTC spadł do minimum!”. */
     ALERT,
 
     /** Alert usunięty z listy, a cena nadal poza zakresem: „📉 BTC nadal poniżej minimum”. */
@@ -35,7 +38,7 @@ enum class AlertPost {
     /** Powrót do zakresu – zmiana alertu, który jest na liście: „↩️ BTC wrócił powyżej minimum”. */
     RETURNED,
 
-    /** Ponowne przekroczenie, gdy „wrócił” jest jeszcze na liście: „📉 BTC znowu spadł do minimum!”. */
+    /** Ponowne przejście przez próg, gdy „wrócił” jest jeszcze na liście: „📉 BTC znowu spadł do minimum!”. */
     AGAIN,
 }
 
@@ -45,16 +48,19 @@ data class AlertDecision(val state: AlertState, val post: AlertPost, val sound: 
 /** Położenie ceny względem progów – tytuł stałego powiadomienia. */
 enum class PriceZone { BELOW, IN_RANGE, ABOVE }
 
-/** Decyzje o alertach – bez Androida, żeby dało się je sprawdzić testami. */
+/**
+ * Decyzje o alertach – bez Androida, żeby dało się je sprawdzić testami.
+ *
+ * Od 1.1.5 bez marginesu: zdarzeniem jest każde przejście ceny przez próg, zauważone przy
+ * sprawdzeniu ceny. Serii dźwięków zapobiegają tylko limity czasu: dźwięk najwyżej co 30 minut,
+ * a nowe powiadomienie po usunięciu poprzedniego najwcześniej po kwadransie.
+ */
 object AlertLogic {
 
-    /** 0,5% – zapobiega serii alertów, gdy cena oscyluje wokół progu. */
-    const val HYSTERESIS = 0.005
-
-    /** Kolejny alert („nadal…”) najwcześniej 30 minut po poprzednim; tak samo dźwięk przy „znowu…”. */
+    /** Nowe powiadomienie najwcześniej 30 minut po poprzednim alercie; tak samo dźwięk przy „znowu…”. */
     const val REPEAT_MS = 30 * 60_000L
 
-    /** Kolejny alert najwcześniej kwadrans po usunięciu poprzedniego. */
+    /** Nowe powiadomienie najwcześniej kwadrans po usunięciu poprzedniego. */
     const val AFTER_REMOVAL_MS = 15 * 60_000L
 
     /**
@@ -64,16 +70,9 @@ object AlertLogic {
      */
     const val TOLERANCE_MS = 60_000L
 
-    /** Cena spadła do minimum albo wzrosła do maksimum. */
+    /** Cena spadła do minimum albo wzrosła do maksimum (jest na progu albo za nim). */
     fun crossed(side: AlertSide, price: Double, threshold: Double): Boolean =
         if (side == AlertSide.LOW) price <= threshold else price >= threshold
-
-    /** Od tej ceny alert jest znowu aktywny: 0,5% nad minimum albo 0,5% pod maksimum. */
-    fun rearmLevel(side: AlertSide, threshold: Double): Double =
-        if (side == AlertSide.LOW) threshold * (1 + HYSTERESIS) else threshold * (1 - HYSTERESIS)
-
-    private fun backInRange(side: AlertSide, price: Double, threshold: Double): Boolean =
-        if (side == AlertSide.LOW) price > rearmLevel(side, threshold) else price < rearmLevel(side, threshold)
 
     /**
      * Czy od [since] minęło co najmniej [period] (z zapasem [TOLERANCE_MS]). Brak czasu (0) albo
@@ -82,7 +81,7 @@ object AlertLogic {
     fun elapsed(now: Long, since: Long, period: Long): Boolean =
         since <= 0 || now - since !in 0 until period - TOLERANCE_MS
 
-    /** Położenie ceny względem progów, wprost z ceny (bez marginesu 0,5%); null – nie znamy ceny. */
+    /** Położenie ceny względem progów, wprost z ceny – tak samo jak alerty; null – nie znamy ceny. */
     fun zone(price: Double?, min: Double?, max: Double?): PriceZone? = when {
         price == null -> null
         min != null && price <= min -> PriceZone.BELOW
@@ -93,9 +92,10 @@ object AlertLogic {
     /**
      * Jedno sprawdzenie ceny dla jednego progu.
      *
-     * [reminders] – czy wolno wysłać „nadal…”: tak przy sprawdzeniach w tle (harmonogram, tryb
-     * na żywo), nie przy otwarciu aplikacji, „Odśwież teraz” i wyborze waluty (cenę widać wtedy
-     * na ekranie). Pierwszy alert, „wrócił” i „znowu…” przychodzą przy każdym sprawdzeniu.
+     * [reminders] – czy wolno wysłać powiadomienie odłożone przez limity („nadal…”): tak przy
+     * sprawdzeniach w tle (harmonogram, tryb na żywo), nie przy otwarciu aplikacji, „Odśwież teraz”
+     * i wyborze waluty (cenę widać wtedy na ekranie). Pierwszy alert, „wrócił” i „znowu…” przychodzą
+     * przy każdym sprawdzeniu.
      *
      * [shown] – czy alert tego progu jest teraz na liście powiadomień. Wywoływane tylko wtedy,
      * gdy od tego zależy decyzja.
@@ -109,43 +109,67 @@ object AlertLogic {
         now: Long,
         shown: () -> Boolean,
     ): AlertDecision {
-        if (crossed(side, price, threshold)) {
-            if (state.armed) {
-                // Nowe przekroczenie. Gdy na liście jest jeszcze „wrócił”, zmienia się na „znowu…” –
-                // z dźwiękiem, jeśli od poprzedniego minęło co najmniej 30 minut. Inaczej nowy alert.
-                val again = state.returnedAt > 0 && shown()
-                val sound = !again || elapsed(now, state.soundAt, REPEAT_MS)
-                val next = AlertState(
-                    armed = false,
+        if (!crossed(side, price, threshold)) {
+            if (state.inRange) return none(state)
+            // Powrót do zakresu: alert z listy po cichu zmienia się na „wrócił”.
+            if (shown()) {
+                return AlertDecision(state.copy(inRange = true, returnedAt = now), AlertPost.RETURNED, sound = false)
+            }
+            // Alertu nie ma na liście – od teraz wiemy, że został usunięty (jeśli nie wiedzieliśmy wcześniej).
+            return none(state.copy(inRange = true, returnedAt = now, removedAt = noticedRemoval(state, now)))
+        }
+        if (state.inRange) {
+            // Cena przeszła przez próg od poprzedniego sprawdzenia.
+            if (state.alertAt == 0L) return alert(state, price, now, AlertPost.ALERT) // pierwszy albo po „Zapisz”
+            if (shown()) {
+                // „wrócił” jest jeszcze na liście – zmienia się na „znowu…”, z dźwiękiem najwyżej co 30 minut.
+                val sound = elapsed(now, state.soundAt, REPEAT_MS)
+                val next = state.copy(
+                    inRange = false,
                     alertAt = now,
                     alertPrice = price,
                     soundAt = if (sound) now else state.soundAt,
-                    returnedAt = state.returnedAt,
                 )
-                return AlertDecision(next, if (again) AlertPost.AGAIN else AlertPost.ALERT, sound)
+                return AlertDecision(next, AlertPost.AGAIN, sound)
             }
-            // Cena nadal poza zakresem. Kolejny alert tylko wtedy, gdy poprzedniego nie ma już na liście.
-            if (!reminders || !elapsed(now, state.alertAt, REPEAT_MS)) return none(state)
-            if (shown()) return none(state.copy(removedAt = 0L))
-            val removedAt = if (state.removedAt > 0) state.removedAt else now
-            if (now - removedAt in 0 until AFTER_REMOVAL_MS) return none(state.copy(removedAt = removedAt))
-            val next = state.copy(alertAt = now, alertPrice = price, soundAt = now, removedAt = 0L)
-            return AlertDecision(next, AlertPost.STILL, sound = true)
+            // Poprzedni alert usunięty: nowy od razu, jeśli pozwalają limity. Inaczej poczeka (niżej) –
+            // bez tego cena krążąca wokół progu dawałaby nowy alert z dźwiękiem zaraz po usunięciu.
+            val beyond = state.copy(inRange = false)
+            if (mayPostNew(beyond, now)) return alert(beyond, price, now, AlertPost.ALERT)
+            return none(beyond.copy(removedAt = if (state.removedAt > 0) state.removedAt else now))
         }
-        if (!state.armed && backInRange(side, price, threshold)) {
-            // Powrót do zakresu: alert znowu aktywny, a ten na liście po cichu zmienia się na „wrócił”.
-            val post = if (shown()) AlertPost.RETURNED else AlertPost.NONE
-            return AlertDecision(state.copy(armed = true, removedAt = 0L, returnedAt = now), post, sound = false)
-        }
-        return none(state)
+        // Cena nadal poza zakresem. Kolejne powiadomienie tylko wtedy, gdy poprzedniego nie ma już na liście.
+        if (!reminders || !elapsed(now, state.alertAt, REPEAT_MS)) return none(state)
+        if (shown()) return none(state.copy(removedAt = 0L))
+        val noticed = state.copy(removedAt = noticedRemoval(state, now))
+        if (!mayPostNew(noticed, now)) return none(noticed)
+        // Gdy cena po poprzednim alercie wracała do zakresu, to nowy spadek, a nie „nadal…”.
+        val post = if (state.returnedAt > state.alertAt) AlertPost.ALERT else AlertPost.STILL
+        return alert(noticed, price, now, post)
     }
 
     /**
-     * Alert zniknął z listy: przesunięty, „Wyczyść wszystko” albo dotknięty. Liczy się tylko,
-     * dopóki cena jest poza zakresem – od tej chwili biegnie kwadrans do kolejnego alertu.
+     * Alert zniknął z listy: przesunięty, „Wyczyść wszystko” albo dotknięty. Od tej chwili biegnie
+     * kwadrans do kolejnego powiadomienia tego progu. Liczy się pierwszy zauważony czas.
      */
     fun removed(state: AlertState, now: Long): AlertState =
-        if (!state.armed && state.removedAt == 0L) state.copy(removedAt = now) else state
+        if (state.alertAt > 0 && state.removedAt == 0L) state.copy(removedAt = now) else state
+
+    /** Od poprzedniego alertu minęło 30 minut, a od usunięcia (jeśli je znamy) kwadrans. */
+    private fun mayPostNew(state: AlertState, now: Long): Boolean =
+        elapsed(now, state.alertAt, REPEAT_MS) &&
+            (state.removedAt <= 0 || now - state.removedAt !in 0 until AFTER_REMOVAL_MS)
+
+    /** Czas usunięcia: znany albo – gdy alert był, a nikt nie dał znać – ta chwila. */
+    private fun noticedRemoval(state: AlertState, now: Long): Long =
+        if (state.removedAt > 0 || state.alertAt == 0L) state.removedAt else now
+
+    /** Nowe powiadomienie – zawsze z dźwiękiem (limity sprawdza wywołujący). */
+    private fun alert(state: AlertState, price: Double, now: Long, post: AlertPost) = AlertDecision(
+        state.copy(inRange = false, alertAt = now, alertPrice = price, soundAt = now, removedAt = 0L),
+        post,
+        sound = true,
+    )
 
     private fun none(state: AlertState) = AlertDecision(state, AlertPost.NONE, sound = false)
 }

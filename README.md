@@ -5,7 +5,7 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.4** (gałąź
+Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.5** (gałąź
 `wersja-1.1`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
 - Kod każdej wersji jest oznaczony w Git tagiem, np. `v1.0`.
@@ -14,7 +14,7 @@ Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.4**
 - Pliki APK wydanych wersji są w folderze `releases/`, np. `BTC-Alert-v1.0.apk`, razem
   z kopią kodu (`BTC-Alert-v1.0-source.zip`).
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (1.1.4 ma 6 i 1.1.4), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  (1.1.5 ma 7 i 1.1.5), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
 - Wersja dostaje tag i trafia do `releases/` dopiero po potwierdzeniu, że działa stabilnie.
@@ -69,8 +69,8 @@ min 350 000 PLN · max 400 000 PLN
 
 - Tytuł pokazuje stan ceny (od 1.1.4): „📉 BTC poniżej minimum”, gdy cena jest równa minimum
   albo niższa, „📈 BTC powyżej maksimum”, gdy jest równa maksimum albo wyższa, a w zakresie
-  „BTC Alert aktywny”. Stan liczy się wprost z ceny, bez marginesu 0,5%. Dzięki temu po
-  usunięciu alertu nadal widać, że cena jest poza zakresem. Na żywo tytuł zmienia się od razu,
+  „BTC Alert aktywny”. Stan liczy się wprost z ceny, tak samo jak alerty (od 1.1.5 bez
+  marginesu). Dzięki temu po usunięciu alertu nadal widać, że cena jest poza zakresem. Na żywo tytuł zmienia się od razu,
   a nie dopiero przy odświeżeniu co 15 s.
   ```
   📉 BTC poniżej minimum
@@ -91,11 +91,13 @@ min 350 000 PLN · max 400 000 PLN
   wtedy powiadomienia i alarmy aplikacji, więc do jej otwarcia stawałyby też sprawdzenia ceny.
   Proces z usługą pierwszoplanową system zamyka znacznie rzadziej, a gdy to zrobi, uruchamia
   usługę ponownie (`START_STICKY`). Tak samo działa np. Screen Time.
-- HyperOS 3 po odblokowaniu zwija do „nieistotnych” powiadomienia niezmienione od ponad
-  6 godzin, także powiadomienia usług. Przy rzadkich sprawdzeniach stałe powiadomienie wyglądało
-  więc, jakby znikało po 6–10 godzinach (test na Xiaomi Pad Mini 28.11.2026: aplikacja i usługa
-  działały całą noc). Dlatego przy włączeniu ekranu i odblokowaniu usługa wysyła powiadomienie
-  ponownie, bez zmiany treści, jeśli ma ono ponad godzinę.
+- HyperOS 3 w chwili odblokowania zwija do „nieistotnych” starsze powiadomienia, także
+  powiadomienia usług, np. rano po nocy bez używania tabletu. Stałe powiadomienie wyglądało więc,
+  jakby znikało w nocy, choć aplikacja i usługa działały (testy na Xiaomi Pad Mini 28.11.2026
+  i 29.11.2026). Każda aktualizacja po zwinięciu przywraca je na listę. Dlatego od 1.1.5 usługa
+  wysyła powiadomienie ponownie, bez zmiany treści, ok. 2 s po każdym odblokowaniu, w trybach
+  okresowych i na żywo. Tak samo robi Screen Time. W 1.1.2–1.1.4 aplikacja wysyłała je przy
+  włączeniu ekranu, czyli przed zwinięciem, więc to nie pomagało.
 - Powiadomienie jest ciche, więc telefony, które ukrywają ciche powiadomienia na ekranie blokady
   (na testowanym tablecie Xiaomi tak jest domyślnie), pokazują je dopiero po odblokowaniu.
 - Usługa startuje przy włączeniu monitoringu, po restarcie telefonu, przy otwarciu aplikacji
@@ -229,32 +231,37 @@ liczbę nowych połączeń do 300 na 5 minut z jednego IP.
 ## Alerty
 
 Każdy próg ma jedno powiadomienie z alertem. Nowy alert zastępuje poprzedni, więc na liście
-nie zbierają się kolejne. Bez nowych ustawień (od 1.1.4):
+nie zbierają się kolejne. Bez nowych ustawień (od 1.1.4), bez marginesów (od 1.1.5):
 
-| Sytuacja | Alert | Dźwięk |
+| Sytuacja przy sprawdzeniu ceny | Alert | Dźwięk |
 |---|---|---|
-| Cena przekracza próg | „📉 BTC spadł do minimum!” / „📈 BTC osiągnął maksimum!” | tak |
-| Alert usunięty z listy, a cena przy kolejnym sprawdzeniu nadal poza zakresem | „📉 BTC nadal poniżej minimum” / „📈 BTC nadal powyżej maksimum” | tak |
-| Cena wraca do zakresu o co najmniej 0,5%, alert jest jeszcze na liście | zmienia się na „↩️ BTC wrócił powyżej minimum”, np. „Alert o 14:05 przy 349 120 PLN, powrót o 14:40” | nie |
-| Cena znowu przekracza próg, „wrócił” jest jeszcze na liście | zmienia się na „📉 BTC znowu spadł do minimum!”, z godzinami poprzedniego alertu i powrotu | tak, jeśli od poprzedniego dźwięku minęło co najmniej 30 minut |
+| Cena przeszła przez próg (jest na progu albo za nim) | „📉 BTC spadł do minimum!” / „📈 BTC osiągnął maksimum!” | tak |
+| Cena wróciła do zakresu, alert jest jeszcze na liście | zmienia się na „↩️ BTC wrócił powyżej minimum”, np. „Alert o 14:05 przy 349 120 PLN, powrót o 14:40” | nie |
+| Cena znowu przeszła przez próg, „wrócił” jest jeszcze na liście | zmienia się na „📉 BTC znowu spadł do minimum!”, z godzinami poprzedniego alertu i powrotu | tak, jeśli od poprzedniego dźwięku minęło co najmniej 30 minut |
+| Alert usunięty z listy, a cena nadal poza zakresem | „📉 BTC nadal poniżej minimum” / „📈 BTC nadal powyżej maksimum” (albo „spadł…”, jeśli cena w międzyczasie wracała) | tak |
 
-- **Zakres i próg 0,5%:** alert jest znowu aktywny dopiero wtedy, gdy cena wróci do zakresu
-  o co najmniej 0,5% (przy minimum 350 000 PLN – powyżej 351 750 PLN), albo po zapisaniu
-  progów. Dzięki temu wahania ceny wokół progu nie powodują serii powiadomień. Jeśli cena
-  wróci tylko trochę i znowu spadnie, to dalej ten sam alert.
-- **Kolejny alert po usunięciu** przychodzi przy pierwszym sprawdzeniu, przy którym od
-  poprzedniego alertu minęło co najmniej 30 minut, a od usunięcia co najmniej kwadrans
-  (inaczej na żywo przyszedłby sekundę po przesunięciu starego alertu). W praktyce: na żywo
-  i przy sprawdzaniu co 1, 5, 10 i 30 minut – co 30 minut, a co godzinę i rzadziej – przy
-  każdym sprawdzeniu. Alert usunięty mniej niż kwadrans przed sprawdzeniem wraca przy
-  następnym. Nie ma go przy sprawdzeniu po otwarciu aplikacji ani po „Odśwież teraz”, bo cenę
-  widać wtedy na ekranie.
+- **Bez marginesu (od 1.1.5):** zdarzeniem jest każde przejście ceny przez ustaloną liczbę,
+  zauważone przy sprawdzeniu ceny w wybranym interwale. Przy minimum 350 000 PLN cena
+  350 001 PLN to już powrót, a 350 000 PLN – spadek. Do 1.1.4 „wrócił” i kolejny alert
+  czekały na powrót ceny o 0,5% (powyżej 351 750 PLN), więc alert potrafił mówić „spadł”,
+  gdy cena była już nad minimum.
+- **Cena krążąca wokół progu:** alert z listy zmienia się po cichu między „wrócił” a „znowu
+  spadł” przy każdym sprawdzeniu, które to zauważy (na żywo nawet co kilka sekund). Dźwięk
+  najwyżej co 30 minut dla danego progu.
+- **Nowy alert po usunięciu poprzedniego** – „nadal…” albo po kolejnym przejściu przez próg
+  „spadł…” – przychodzi przy pierwszym sprawdzeniu, przy którym od poprzedniego alertu minęło
+  co najmniej 30 minut, a od usunięcia co najmniej kwadrans (inaczej na żywo przyszedłby
+  sekundę po przesunięciu starego alertu). W praktyce: na żywo i przy sprawdzaniu co 1, 5, 10
+  i 30 minut – co 30 minut, a co godzinę i rzadziej – przy każdym sprawdzeniu. Alert usunięty
+  mniej niż kwadrans przed sprawdzeniem wraca przy następnym. Odłożony alert nie przychodzi przy
+  sprawdzeniu po otwarciu aplikacji ani po „Odśwież teraz”, bo cenę widać wtedy na ekranie.
+  Pierwszy alert (gdy od poprzedniego minęło 30 minut) przychodzi od razu.
 - **Usunięcie** to przesunięcie, „Wyczyść wszystko” albo dotknięcie alertu. Dopóki alert jest
   na liście, kolejnego nie ma. Aplikacja nie wie, czy alert został przeczytany – wie tylko, czy
   jest na liście.
 - **Przycisk „Zatrzymaj monitoring”** w alercie wyłącza monitoring, a alert znika.
-- **„Zapisz”** uzbraja oba alerty od nowa. Jeśli cena jest wtedy poza zakresem, od razu
-  przychodzi nowy alert i zastępuje stary.
+- **„Zapisz”** zaczyna oba alerty od nowa, bez limitów. Jeśli cena jest wtedy poza zakresem,
+  od razu przychodzi nowy alert i zastępuje stary.
 - Aplikacja widzi cenę tylko w chwili sprawdzenia. Przy rzadkim sprawdzaniu powrót do zakresu
   i ponowny spadek między dwoma sprawdzeniami są niewidoczne – wtedy to dalej ten sam alert.
 - Po otwarciu aplikacji pola min i max służą tylko do podglądu. Kursor i klawiatura
@@ -334,8 +341,8 @@ nie może sprawdzić, czy ustawienie jest włączone, dlatego użytkownik zaznac
 
 ### Gotowy plik APK
 
-`BTC-Alert-v1.1.4-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
-w nazwie pliku. Obok jest `BTC-Alert-v1.1.4-release-test.apk` – ta sama wersja jako release
+`BTC-Alert-v1.1.5-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
+w nazwie pliku. Obok jest `BTC-Alert-v1.1.5-release-test.apk` – ta sama wersja jako release
 (opis niżej, w części „Wersja release”). Instalacja:
 1. Skopiuj plik na telefon, np. przez kabel USB, Google Drive albo e-mail do siebie.
 2. Otwórz go na telefonie i zezwól na instalację z tego źródła („Instaluj nieznane aplikacje”).
@@ -382,7 +389,7 @@ testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP, alerty): `.\gradle
 ```
 
 - R8 usuwa nieużywany kod bibliotek i skraca nazwy, a potem znikają nieużywane zasoby
-  (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.4: **1,37 MB** zamiast 9,86 MB wersji
+  (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.5: **1,37 MB** zamiast 9,86 MB wersji
   debug. W 1.1.3 kod zmniejszył się z 13 820 do 2 635 klas (z 24,0 do 2,0 MB).
 - `-PtestRelease` podpisuje APK kluczem debug z tego komputera, żeby dało się go zainstalować
   do testów, także jako aktualizację wersji debug. Bez tej opcji APK nie jest podpisany (tak

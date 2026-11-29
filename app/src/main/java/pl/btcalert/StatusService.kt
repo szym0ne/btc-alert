@@ -7,8 +7,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
-import android.os.SystemClock
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -24,9 +25,8 @@ import androidx.core.content.ContextCompat
  * przy tym jej powiadomienia i alarmy. Proces z usługą pierwszoplanową system zamyka znacznie
  * rzadziej, a jej powiadomienia nie usuwa nic poza zatrzymaniem usługi (tak działa np. Screen Time).
  *
- * Przy włączeniu ekranu i odblokowaniu usługa wysyła powiadomienie ponownie, jeśli jest starsze
- * niż godzina – inaczej HyperOS 3 zwija je po 6 godzinach do „nieistotnych”
- * ([Notifications.statusRefreshDue]).
+ * Po każdym odblokowaniu usługa wysyła powiadomienie ponownie – inaczej HyperOS 3 zwija je do
+ * „nieistotnych” ([Notifications.REPOST_AFTER_UNLOCK_MS]).
  */
 class StatusService : Service() {
 
@@ -36,23 +36,21 @@ class StatusService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private val screenReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = refreshIfStale()
+    private val handler = Handler(Looper.getMainLooper())
+    private val repost = Runnable { if (active) Notifications.showStatus(this) }
+
+    private val unlockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            handler.removeCallbacks(repost)
+            handler.postDelayed(repost, Notifications.REPOST_AFTER_UNLOCK_MS)
+        }
     }
 
     override fun onCreate() {
         super.onCreate()
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_ON)
-            addAction(Intent.ACTION_USER_PRESENT) // odblokowanie
-        }
-        ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-    }
-
-    private fun refreshIfStale() {
-        if (active && Notifications.statusRefreshDue(SystemClock.elapsedRealtime(), Notifications.periodicPostedAt)) {
-            Notifications.showStatus(this)
-        }
+        ContextCompat.registerReceiver(
+            this, unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -80,7 +78,6 @@ class StatusService : Service() {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         } else 0
         ServiceCompat.startForeground(this, Notifications.ID_PERIODIC, Notifications.status(this), type)
-        Notifications.markPeriodicPosted()
         true
     } catch (e: Exception) {
         Log.w(TAG, "Cannot enter the foreground", e)
@@ -89,7 +86,8 @@ class StatusService : Service() {
 
     override fun onDestroy() {
         active = false
-        unregisterReceiver(screenReceiver)
+        handler.removeCallbacks(repost)
+        unregisterReceiver(unlockReceiver)
         super.onDestroy()
     }
 

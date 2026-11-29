@@ -42,11 +42,14 @@ class Prefs(context: Context) {
 
     fun threshold(side: AlertSide): Double? = if (side == AlertSide.LOW) minPrice else maxPrice
 
-    /** Stan alertu progu. Klucze low_armed i high_armed są te same co do 1.1.3. */
+    /**
+     * Stan alertu progu. Klucze low_armed i high_armed są te same co do 1.1.3 – dawniej „alert
+     * uzbrojony” (cena wróciła do zakresu o 0,5%), od 1.1.5 po prostu „cena w zakresie”.
+     */
     fun alertState(side: AlertSide): AlertState {
         val k = AlertKeys.of(side)
         return AlertState(
-            armed = sp.getBoolean(k.armed, true),
+            inRange = sp.getBoolean(k.inRange, true),
             alertAt = sp.getLong(k.alertAt, 0L),
             alertPrice = getDouble(k.alertPrice),
             soundAt = sp.getLong(k.soundAt, 0L),
@@ -59,7 +62,7 @@ class Prefs(context: Context) {
         val k = AlertKeys.of(side)
         // putString(klucz, null) usuwa wartość.
         sp.edit()
-            .putBoolean(k.armed, s.armed)
+            .putBoolean(k.inRange, s.inRange)
             .putLong(k.alertAt, s.alertAt)
             .putString(k.alertPrice, s.alertPrice?.toString())
             .putLong(k.soundAt, s.soundAt)
@@ -68,13 +71,13 @@ class Prefs(context: Context) {
             .apply()
     }
 
-    /** Po zapisaniu progów: oba alerty znowu aktywne, bez śladu poprzednich. */
+    /** Po zapisaniu progów: oba alerty od nowa, bez śladu poprzednich. */
     fun resetAlerts() {
         AlertSide.entries.forEach { setAlertState(it, AlertState()) }
     }
 
     private class AlertKeys(prefix: String) {
-        val armed = "${prefix}_armed"
+        val inRange = "${prefix}_armed"
         val alertAt = "${prefix}_alert_at"
         val alertPrice = "${prefix}_alert_price"
         val soundAt = "${prefix}_sound_at"
