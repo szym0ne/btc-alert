@@ -1,5 +1,6 @@
 package pl.btcalert
 
+import android.app.KeyguardManager
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -46,6 +47,7 @@ class StatusService : Service() {
 
     private val unlockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (!isUnlock(context, intent)) return
             handler.removeCallbacks(repost)
             handler.postDelayed(repost, Notifications.REPOST_AFTER_UNLOCK_MS)
             // „Sprawdzaj też po odblokowaniu” – działa tylko tu, bo tylko ta usługa słyszy odblokowanie.
@@ -55,9 +57,7 @@ class StatusService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        ContextCompat.registerReceiver(
-            this, unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
+        registerUnlockReceiver(this, unlockReceiver)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -100,6 +100,36 @@ class StatusService : Service() {
 
     companion object {
         private const val TAG = "StatusService"
+
+        /**
+         * Odbiornik odblokowania ([Intent.ACTION_USER_PRESENT]) – wspólny dla tej usługi i
+         * [PriceMonitorService]. Musi być EXPORTED: na czystym Androidzie (Pixel, GrapheneOS) ten
+         * sygnał wysyła SystemUI, aplikacja z własnym uid, a nie system. Odbiornik NOT_EXPORTED
+         * dostaje tylko sygnały od systemu i własnej aplikacji, więc Android go pomijał (test na
+         * Pixelu 6a 30.11.2026 – w HyperOS działało). Bezpieczne: USER_PRESENT to sygnał chroniony,
+         * zwykła aplikacja nie może go wysłać.
+         */
+        fun registerUnlockReceiver(context: Context, receiver: BroadcastReceiver) {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_USER_PRESENT)
+                addAction(Intent.ACTION_SCREEN_ON) // tylko dla telefonów bez blokady ekranu – [isUnlock]
+            }
+            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        }
+
+        /**
+         * Czy sygnał oznacza odblokowanie: [Intent.ACTION_USER_PRESENT] albo włączenie ekranu
+         * w telefonie bez blokady ekranu (ustawienie „Brak”). Tam Android może nie wysyłać
+         * USER_PRESENT przy każdym włączeniu ekranu, bo nie ma czego odblokowywać. Przy blokadzie
+         * ekranu (także samym przesunięciu) w chwili włączenia ekranu blokada jest widoczna, więc
+         * czekamy na USER_PRESENT. Gdyby przyszły oba sygnały, nic się nie dubluje: ponowne wysłanie
+         * jest jedno, a sprawdzenie ceny najwyżej raz na minutę.
+         */
+        fun isUnlock(context: Context, intent: Intent): Boolean = when (intent.action) {
+            Intent.ACTION_USER_PRESENT -> true
+            Intent.ACTION_SCREEN_ON -> !context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+            else -> false
+        }
 
         /** Usługa jest na pierwszym planie (po startForeground) i nikt jej właśnie nie zatrzymuje. */
         @Volatile

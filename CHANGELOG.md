@@ -1,10 +1,25 @@
 # Historia wersji
 
-## 1.1.8 – w testach
+## 1.1.9 – w testach
 
-`versionName` 1.1.8, `versionCode` 10 (29.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.7.
-Tag `v1.1.8` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie. Pierwsza
-kandydatka do publikacji – po przeglądzie całego kodu według scenariuszy.
+`versionName` 1.1.9, `versionCode` 11 (30.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.8.
+Tag `v1.1.9` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+
+- **Poprawka: odblokowanie na czystym Androidzie (Pixel, GrapheneOS, LineageOS).** Nie działało
+  tam „Sprawdzaj też po odblokowaniu” ani ciche ponowne wysłanie powiadomień po odblokowaniu.
+  - Sygnał o odblokowaniu wysyła tam SystemUI jako osobna aplikacja (na Pixelu uid 10139).
+    Odbiornik aplikacji przyjmował sygnały tylko od systemu, więc Android go pomijał.
+  - Na Xiaomi (HyperOS) SystemUI działa jako system (uid 1000), dlatego tam wszystko działało.
+  - Teraz odbiornik przyjmuje ten sygnał od każdego nadawcy („eksportowany”). Bezpiecznie, bo
+    zwykła aplikacja nie może wysłać sygnału o odblokowaniu.
+- **Telefony bez blokady ekranu** (ustawienie „Brak”): włączenie ekranu liczy się jak
+  odblokowanie, bo Android może tam nie wysyłać sygnału o odblokowaniu. Przy blokadzie ekranu
+  bez zmian.
+
+## 1.1.8 – wersja testowa, 29.11.2026
+
+`versionName` 1.1.8, `versionCode` 10, commit `56f48ed`. Nie wydana osobno – jej zmiany są w 1.1.9.
+Pierwsza kandydatka do publikacji – po przeglądzie całego kodu według scenariuszy.
 
 - **Tryb na żywo „Niezalecane”.** W wyborze trybu podpis zaczyna się od „Niezalecane: bardzo
   duże zużycie baterii i danych”, a opis kończy zaleceniem sprawdzania okresowego, np. co

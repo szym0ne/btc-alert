@@ -5,7 +5,7 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.8** (gałąź
+Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.9** (gałąź
 `wersja-1.1`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
 - Kod każdej wersji jest oznaczony w Git tagiem, np. `v1.0`.
@@ -14,7 +14,7 @@ Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.8**
 - Pliki APK wydanych wersji są w folderze `releases/`, np. `BTC-Alert-v1.0.apk`, razem
   z kopią kodu (`BTC-Alert-v1.0-source.zip`).
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (1.1.8 ma 10 i 1.1.8), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  (1.1.9 ma 11 i 1.1.9), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
 - Wersja dostaje tag i trafia do `releases/` dopiero po potwierdzeniu, że działa stabilnie.
@@ -63,6 +63,16 @@ Użytkownik wybiera częstotliwość w ustawieniu „Sprawdzanie ceny”:
     tylko aplikacja, która akurat działa, a w trybach okresowych działa tylko usługa stałego
     powiadomienia. Bez niego przełącznik jest nieaktywny, z podpisem „Wymaga stałego
     powiadomienia”. Zapisany wybór wraca po ponownym włączeniu powiadomienia.
+  - Sygnał o odblokowaniu (`ACTION_USER_PRESENT`) na czystym Androidzie, np. Pixel albo
+    GrapheneOS, wysyła SystemUI – osobna aplikacja systemowa, a nie sam system. Dlatego
+    odbiornik musi być „eksportowany” (`RECEIVER_EXPORTED`). Do 1.1.8 nie był i na Pixelu
+    odblokowanie przechodziło niezauważone, a na HyperOS działało. Poprawka od 1.1.9. To
+    bezpieczne: zwykła aplikacja nie może wysłać tego sygnału. Na Xiaomi Pad SystemUI działa
+    jako system (uid 1000), na Pixelu jako osobna aplikacja (uid 10139) – sprawdzone przez adb
+    30.11.2026.
+  - Telefon bez blokady ekranu (ustawienie „Brak”): od 1.1.9 włączenie ekranu liczy się jak
+    odblokowanie, bo Android może tam nie wysyłać sygnału o odblokowaniu. Przy blokadzie
+    ekranu, nawet samym przesunięciu, aplikacja czeka na odblokowanie.
   - Podpis po włączeniu to krótko „Najwyżej raz na minutę” (od 1.1.7, wcześniej dłuższy, z opisem
     liczenia interwału).
   - Włączona opcja jest widoczna w stałym powiadomieniu: przy interwale jest otwarta kłódka,
@@ -427,8 +437,8 @@ nie może sprawdzić, czy ustawienie jest włączone, dlatego użytkownik zaznac
 
 ### Gotowy plik APK
 
-`BTC-Alert-v1.1.8-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
-w nazwie pliku. Obok jest `BTC-Alert-v1.1.8-release-test.apk` – ta sama wersja jako release
+`BTC-Alert-v1.1.9-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
+w nazwie pliku. Obok jest `BTC-Alert-v1.1.9-release-test.apk` – ta sama wersja jako release
 (opis niżej, w części „Wersja release”). Instalacja:
 1. Skopiuj plik na telefon, np. przez kabel USB, Google Drive albo e-mail do siebie.
 2. Otwórz go na telefonie i zezwól na instalację z tego źródła („Instaluj nieznane aplikacje”).
@@ -475,7 +485,7 @@ testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP, alerty): `.\gradle
 ```
 
 - R8 usuwa nieużywany kod bibliotek i skraca nazwy, a potem znikają nieużywane zasoby
-  (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.8: **1,38 MB** zamiast 9,89 MB wersji
+  (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.9: **1,38 MB** zamiast 9,89 MB wersji
   debug. W 1.1.3 kod zmniejszył się z 13 820 do 2 635 klas (z 24,0 do 2,0 MB).
 - `-PtestRelease` podpisuje APK kluczem debug z tego komputera, żeby dało się go zainstalować
   do testów, także jako aktualizację wersji debug. Bez tej opcji APK nie jest podpisany (tak

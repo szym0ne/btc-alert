@@ -4,7 +4,6 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
@@ -59,7 +58,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
 
     private val unlockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            scope.launch { repostAfterUnlock() }
+            if (StatusService.isUnlock(context, intent)) scope.launch { repostAfterUnlock() }
         }
     }
 
@@ -71,9 +70,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
 
     override fun onCreate() {
         super.onCreate()
-        ContextCompat.registerReceiver(
-            this, unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
+        StatusService.registerUnlockReceiver(this, unlockReceiver) // EXPORTED – powód przy tej funkcji
     }
 
     private fun repostAfterUnlock() {

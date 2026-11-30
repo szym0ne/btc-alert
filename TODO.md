@@ -1,7 +1,38 @@
 # Do zrobienia przy następnej kompilacji
 
-Brak zaplanowanych zmian. Wersja 1.1.8 to pierwsza kandydatka do publikacji – jeśli testy
-(przede wszystkim stałe powiadomienie i alerty na HyperOS) wypadną dobrze.
+Brak zaplanowanych zmian.
+
+Do sprawdzenia w 1.1.9 (zainstalować na Pixelu 6a z GrapheneOS i Redmi 7 z LineageOS, potem
+podłączyć je po kolei przez adb):
+- po odblokowaniu „Sprawdzenie” w stałym powiadomieniu pokazuje bieżącą godzinę;
+- w `dumpsys activity broadcasts` aplikacja jest na liście DELIVERED sygnału USER_PRESENT;
+- Xiaomi Pad bez zmian: nadal działa.
+
+## Zmiany w 1.1.9 (30.11.2026, w testach)
+
+- **Telefony bez blokady ekranu** (ustawienie „Brak”): włączenie ekranu liczy się jak
+  odblokowanie (`StatusService.isUnlock`: `SCREEN_ON` przy `!isKeyguardLocked`), bo Android
+  może tam nie wysyłać USER_PRESENT przy każdym włączeniu ekranu. Przy blokadzie ekranu, także
+  samym przesunięciu, czekamy na USER_PRESENT. Pomysł z rozmowy o Redmi 7 z LineageOS:
+  użytkownik nie chce ryzyka, że na innym telefonie nie zadziała.
+- **Poprawka: odblokowanie na czystym Androidzie (Pixel 6a, GrapheneOS, Android 17).**
+  „Sprawdzaj też po odblokowaniu” nie działało, a ponowne wysłanie powiadomień po odblokowaniu
+  (poprawka HyperOS z 1.1.5 i alerty z 1.1.8) też się nie odbywało.
+  - Przyczyna: `ACTION_USER_PRESENT` wysyła tam SystemUI (`com.android.systemui`, uid 10139),
+    a nie system (uid 1000). Odbiornik `RECEIVER_NOT_EXPORTED` dostaje tylko sygnały od systemu
+    i własnej aplikacji.
+  - Dowód z `dumpsys activity broadcasts`: odbiornik był zarejestrowany, ale nie było go na
+    liście odbiorców USER_PRESENT. W logach o 17:41, 17:46 i 18:03 żadnego powiadomienia
+    z aplikacji po odblokowaniu.
+  - Na HyperOS (Xiaomi Pad) działało, bo SystemUI ma tam `sharedUser=android.uid.system/1000`.
+    BTC Alert był na liście DELIVERED, co sprawdzono przez adb 30.11.2026.
+  - Poprawka: `RECEIVER_EXPORTED` (wspólna funkcja `StatusService.registerUnlockReceiver`).
+    USER_PRESENT to sygnał chroniony, więc zwykła aplikacja go nie wyśle.
+
+Wersja 1.1.8 to pierwsza kandydatka do publikacji – jeśli testy (przede wszystkim stałe
+powiadomienie i alerty na HyperOS) wypadną dobrze. Testy 30.11.2026: na Xiaomi Pad stałe
+powiadomienie po nocy wraca po odblokowaniu, a sprawdzenie po odblokowaniu działa. Na Pixelu
+sprawdzenie po odblokowaniu nie działało – poprawka wyżej.
 
 Do sprawdzenia w 1.1.8 – oprócz punktów dla 1.1.6 i 1.1.7 niżej:
 - alert z nocy po odblokowaniu rano jest nadal na liście, a nie w „nieistotnych”;
@@ -332,10 +363,14 @@ poprzedni. Eksperyment sprawdzał takie pomysły:
 
 ## Wprowadzone
 
-Ostatnio wprowadzone – wersja 1.1.8 (29.11.2026, w testach, pierwsza kandydatka do
-publikacji): tryb na żywo „Niezalecane”, domyślnie „Co 5 minut” oraz poprawki z przeglądu
-przed publikacją (alerty po odblokowaniu, ostrzeżenia o kanale alertów i oszczędzaniu danych,
-`USE_EXACT_ALARM`, bez kopii zapasowej) – szczegóły wyżej, w części „Zmiany w 1.1.8”.
+Ostatnio wprowadzone – wersja 1.1.9 (30.11.2026, w testach): odblokowanie działa na czystym
+Androidzie (Pixel, GrapheneOS, LineageOS), a włączenie ekranu bez blokady liczy się jak
+odblokowanie – szczegóły wyżej, w części „Zmiany w 1.1.9”.
+
+Wersja 1.1.8 (29.11.2026, testowa, pierwsza kandydatka do publikacji): tryb na żywo
+„Niezalecane”, domyślnie „Co 5 minut” oraz poprawki z przeglądu przed publikacją (alerty po
+odblokowaniu, ostrzeżenia o kanale alertów i oszczędzaniu danych, `USE_EXACT_ALARM`, bez kopii
+zapasowej) – szczegóły wyżej, w części „Zmiany w 1.1.8”.
 
 Wersja 1.1.7 (29.11.2026, testowa): alert wraca po restarcie telefonu, najdłuższy interwał to
 tydzień, „Najwyżej raz na minutę”, „…baterii i danych” i „Co godzinę + 🔓” – szczegóły wyżej,
