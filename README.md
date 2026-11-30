@@ -5,14 +5,16 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.0** (26.11.2026, tag `v1.0`). W testach: **1.1.9** (gałąź
-`wersja-1.1`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
+Ostatnia stabilna wersja: **1.1.9** (30.11.2026, tag `v1.1.9`, gałąź `wersja-1.1`). Poprzednia:
+**1.0** (26.11.2026, tag `v1.0`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
-- Kod każdej wersji jest oznaczony w Git tagiem, np. `v1.0`.
-  Podgląd wersji 1.0: `git checkout v1.0`. Zmiany od wersji 1.0 na osobnej gałęzi:
-  `git switch -c poprawki-1.0 v1.0`.
-- Pliki APK wydanych wersji są w folderze `releases/`, np. `BTC-Alert-v1.0.apk`, razem
-  z kopią kodu (`BTC-Alert-v1.0-source.zip`).
+- Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`.
+  Podgląd wersji: `git checkout v1.1.9`. Poprawki do niej na osobnej gałęzi:
+  `git switch -c poprawki-1.1.9 v1.1.9`.
+- Pliki wydanych wersji są w folderze `releases/`: APK (np. `BTC-Alert-v1.0.apk`) i kopia kodu
+  (`BTC-Alert-v1.0-source.zip`). Wersja 1.1.9 ma tam dwa APK: `BTC-Alert-v1.1.9-release-test.apk`
+  (ten był sprawdzany na telefonach) i `BTC-Alert-v1.1.9-debug.apk`. Jest też
+  `BTC-Alert-v1.1.9-mapping.txt`, z którego można odczytać nazwy klas w błędach wersji release.
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
   (1.1.9 ma 11 i 1.1.9), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →

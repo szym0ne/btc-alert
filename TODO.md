@@ -2,11 +2,39 @@
 
 Brak zaplanowanych zmian.
 
-Do sprawdzenia w 1.1.9 (zainstalować na Pixelu 6a z GrapheneOS i Redmi 7 z LineageOS, potem
-podłączyć je po kolei przez adb):
+Sprawdzone w 1.1.9 30.11.2026 przez adb (Pixel 6a z GrapheneOS, Redmi 7 z LineageOS
+i Xiaomi Pad):
 - po odblokowaniu „Sprawdzenie” w stałym powiadomieniu pokazuje bieżącą godzinę;
 - w `dumpsys activity broadcasts` aplikacja jest na liście DELIVERED sygnału USER_PRESENT;
 - Xiaomi Pad bez zmian: nadal działa.
+
+Pixel 6a potwierdzony 30.11.2026 (release-test 1.1.9, „Co godzinę + 🔓”):
+- od instalacji o 20:20 było 7 odblokowań. Każdy sygnał USER_PRESENT od SystemUI (uid 10139)
+  trafił do aplikacji (DELIVERED);
+- po każdym odblokowaniu stałe powiadomienie zostało wysłane 3 razy: przed pobraniem ceny,
+  z nową ceną i ponownie 2 s później;
+- po odblokowaniu o 20:51 powiadomienie pokazało „Sprawdzenie 20:51 · następne 21:51”;
+- samo włączenie ekranu, bez odblokowania, niczego nie wysyła.
+
+Redmi 7 potwierdzony 30.11.2026 (LineageOS 21, Android 14, release-test 1.1.9,
+„Co 2 godziny + 🔓”):
+- z blokadą ekranu (do 20:25) samo włączenie ekranu było pomijane. Cenę sprawdzało dopiero
+  odblokowanie: sygnał USER_PRESENT od SystemUI (uid 10170) trafił do aplikacji (DELIVERED);
+- bez blokady (od 20:26) każde włączenie ekranu daje SCREEN_ON i USER_PRESENT i oba trafiają
+  do aplikacji. Cena jest jednak sprawdzana raz (limit 1 min), a powiadomienie jest wysyłane
+  3 razy, jak na Pixelu;
+- po włączeniu ekranu o 20:56 powiadomienie pokazało „Sprawdzenie 20:56 · następne 22:56”.
+
+Xiaomi Pad potwierdzony 30.11.2026 (HyperOS 3, Android 16, release-test 1.1.9,
+„Co 3 dni + 🔓”):
+- USER_PRESENT wysyła tu SystemUI jako system (uid 1000) i sygnał trafia do aplikacji
+  (DELIVERED), jak przed 1.1.9;
+- samo włączenie ekranu bez odblokowania (20:25:15, 20:27:08 i 21:00:17) niczego nie uruchamia;
+- po odblokowaniu o 20:56 powiadomienie pokazało „Sprawdzenie 20:56 · następne 3.12, 20:56”;
+- HyperOS nie zwinął powiadomienia: FoldLogger pokazuje isFold=false po każdym odblokowaniu.
+
+Wszystkie trzy urządzenia działają poprawnie. Użytkownik potwierdził wersję 30.11.2026:
+tag `v1.1.9` (commit 3120ea7) i kopia w `releases/`.
 
 ## Zmiany w 1.1.9 (30.11.2026, w testach)
 

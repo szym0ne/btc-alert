@@ -1,9 +1,10 @@
 # Historia wersji
 
-## 1.1.9 – w testach
+## 1.1.9 – 30.11.2026
 
-`versionName` 1.1.9, `versionCode` 11 (30.11.2026), gałąź `wersja-1.1`. Zawiera wszystko z 1.1.8.
-Tag `v1.1.9` i plik w `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+`versionName` 1.1.9, `versionCode` 11, gałąź `wersja-1.1`, tag `v1.1.9`. Zawiera wszystko z 1.1.8.
+Druga stabilna wersja, sprawdzona przez adb na Pixelu 6a (GrapheneOS), Redmi 7 (LineageOS)
+i Xiaomi Pad (HyperOS). Pliki są w `releases/`.
 
 - **Poprawka: odblokowanie na czystym Androidzie (Pixel, GrapheneOS, LineageOS).** Nie działało
   tam „Sprawdzaj też po odblokowaniu” ani ciche ponowne wysłanie powiadomień po odblokowaniu.
