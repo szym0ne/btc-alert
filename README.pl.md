@@ -8,6 +8,17 @@ Moja rola: pisanie poleceń, testy na prawdziwych telefonach i tak dalej ;-)
 
 [English](README.md)
 
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="270" alt="Ekran główny: aktualna cena, waluta, minimum i maksimum, sprawdzanie ceny">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="270" alt="Ustawienia: stałe powiadomienie, ukrywanie ceny, wygląd i język">
+</p>
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="420" alt="Alert: BTC spadł do minimum, a pod nim stałe powiadomienie">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="420" alt="Ten sam alert po powrocie ceny: BTC wrócił powyżej minimum">
+</p>
+
+Zrzuty pokazują aplikację w wersji angielskiej.
+
 ## Funkcje
 
 - **Alerty** przy spadku ceny do minimum i wzroście do maksimum.

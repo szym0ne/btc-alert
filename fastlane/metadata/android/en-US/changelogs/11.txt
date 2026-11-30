@@ -2,6 +2,6 @@ First public release.
 • 14 currencies and 12 languages
 • Periodic checks from every minute to once a week, or real-time mode
 • Optional price check on every unlock
-• Silent persistent notification; the price can be hidden while it is within your range
+• Silent ongoing notification; the price can be hidden while it is within your range
 • Calmer alerts that come back after a restart
 • Fixes for Xiaomi HyperOS and for unlock detection on Pixel, GrapheneOS and LineageOS

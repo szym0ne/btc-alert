@@ -8,6 +8,15 @@ I wrote the prompts, tested the app on real phones, and so on ;-)
 
 [Polski](README.pl.md)
 
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="270" alt="Main screen: current price, currency, minimum and maximum, price checks">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="270" alt="Settings: ongoing notification, hiding the price, appearance and language">
+</p>
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="420" alt="Alert: BTC dropped to your minimum, with the ongoing notification below">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="420" alt="The same alert after the price returns: BTC is back above your minimum">
+</p>
+
 ## Features
 
 - **Alerts** when the price drops to your minimum or rises to your maximum.
@@ -18,10 +27,10 @@ I wrote the prompts, tested the app on real phones, and so on ;-)
 - **Periodic checks** from every minute to once a week (every 5 minutes by default), or
   a real-time mode that follows the price every second – not recommended, because it uses
   much more battery and data.
-- **Check on unlock** (optional): the price is also checked each time you unlock the phone,
-  at most once a minute.
-- **Persistent notification** (silent) with the price and the time of the last and next
-  check. You can hide the price while it stays between your minimum and maximum.
+- **Also check after unlocking** (optional): the price is checked each time you unlock the
+  phone, at most once a minute.
+- **Ongoing notification** (silent) with the price and the time of the last and next check.
+  With “Hide the price between min and max”, the price is hidden while it stays in your range.
 - **Alerts without noise:**
   - an alert that is still in the notification list quietly changes to “BTC is back above
     your minimum” when the price returns, and to “BTC dropped to your minimum again!” when
@@ -51,8 +60,8 @@ Your settings stay on your phone; Android backup is turned off for this app.
 | Permission | Why |
 |---|---|
 | Internet, network state | Download the price |
-| Notifications | Alerts and the persistent notification |
-| Foreground service | Keep the persistent notification and the real-time mode running |
+| Notifications | Alerts and the ongoing notification |
+| Foreground service | Keep the ongoing notification and the real-time mode running |
 | Exact alarms | Check the price on time |
 | Run at startup | Resume monitoring and bring back alerts after a restart |
 | Ignore battery optimizations | Keep Android from stopping the checks in the background |

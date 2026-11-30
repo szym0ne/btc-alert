@@ -4,7 +4,7 @@ A simple app that notifies you when the price of 1 BTC – in the fiat currency 
 • 12 languages
 • Periodic checks from every minute to once a week (every 5 minutes by default), or a real-time mode that follows the price every second (uses much more battery and data)
 • Optional price check each time you unlock the phone
-• Silent persistent notification with the price and the time of the last and next check
+• Silent ongoing notification with the price and the time of the last and next check
 • Alerts without noise: an alert quietly changes to “BTC is back above your minimum” when the price returns, and after you dismiss it, a new one comes at most every 30 minutes while the price is still outside your range
 • Alerts come back after a restart
 
