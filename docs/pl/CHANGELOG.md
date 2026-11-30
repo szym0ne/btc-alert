@@ -19,7 +19,7 @@ i Xiaomi Pad (HyperOS). Pliki są w `releases/`.
 
 ## 1.1.8 – wersja testowa, 29.11.2026
 
-`versionName` 1.1.8, `versionCode` 10, commit `56f48ed`. Nie wydana osobno – jej zmiany są w 1.1.9.
+`versionName` 1.1.8, `versionCode` 10, commit `2dddde0`. Nie wydana osobno – jej zmiany są w 1.1.9.
 Pierwsza kandydatka do publikacji – po przeglądzie całego kodu według scenariuszy.
 
 - **Tryb na żywo „Niezalecane”.** W wyborze trybu podpis zaczyna się od „Niezalecane: bardzo
@@ -47,7 +47,7 @@ Nowe teksty we wszystkich 12 językach.
 
 ## 1.1.7 – wersja testowa, 29.11.2026
 
-`versionName` 1.1.7, `versionCode` 9, commit `15ed0da`. Nie wydana osobno – jej zmiany są w 1.1.8.
+`versionName` 1.1.7, `versionCode` 9, commit `4670c3f`. Nie wydana osobno – jej zmiany są w 1.1.8.
 
 - **Alert wraca po restarcie telefonu.** Android przy restarcie usuwa wszystkie powiadomienia.
   Alert, który był wtedy na liście, wraca po uruchomieniu po cichu, z tą samą treścią i godziną.
@@ -66,7 +66,7 @@ Nowe teksty we wszystkich 12 językach.
 
 ## 1.1.6 – wersja testowa, 29.11.2026
 
-`versionName` 1.1.6, `versionCode` 8, commit `01144dd`. Nie wydana osobno – jej zmiany są w 1.1.7.
+`versionName` 1.1.6, `versionCode` 8, commit `75a92e1`. Nie wydana osobno – jej zmiany są w 1.1.7.
 
 - Nowy przełącznik „Sprawdzaj też po odblokowaniu” pod „Sprawdzanie ceny”, tylko w trybach
   okresowych, domyślnie wyłączony:
@@ -94,7 +94,7 @@ Nowe teksty od razu we wszystkich 12 językach.
 
 ## 1.1.5 – wersja testowa, 29.11.2026
 
-`versionName` 1.1.5, `versionCode` 7, commit `f48c6d6`. Nie wydana osobno – jej zmiany są w 1.1.6.
+`versionName` 1.1.5, `versionCode` 7, commit `bfce7f3`. Nie wydana osobno – jej zmiany są w 1.1.6.
 
 - Alerty bez marginesu 0,5%: zdarzeniem jest każde przejście ceny przez próg, zauważone przy
   sprawdzeniu ceny. „↩️ wrócił” pojawia się, gdy tylko cena wróci nad minimum (pod maksimum),
@@ -116,7 +116,7 @@ Nowe teksty od razu we wszystkich 12 językach.
 
 ## 1.1.4 – wersja testowa, 29.11.2026
 
-`versionName` 1.1.4, `versionCode` 6, commit `fba31db`. Nie wydana osobno – jej zmiany są w 1.1.5.
+`versionName` 1.1.4, `versionCode` 6, commit `9075e21`. Nie wydana osobno – jej zmiany są w 1.1.5.
 
 Alerty bez nowych ustawień, zamiast odrzuconego eksperymentu z ustawieniem „Powtarzanie alertu”
 (gałąź `eksperyment-alerty`):
@@ -137,7 +137,7 @@ Alerty bez nowych ustawień, zamiast odrzuconego eksperymentu z ustawieniem „P
 
 ## 1.1.3 – wersja testowa, 28.11.2026
 
-`versionName` 1.1.3, `versionCode` 5, commit `b3e2dc3`. Nie wydana osobno – jej zmiany są w 1.1.4.
+`versionName` 1.1.3, `versionCode` 5, commit `75f5b05`. Nie wydana osobno – jej zmiany są w 1.1.4.
 
 - Kwoty w powiadomieniach bez części dziesiętnej, zaokrąglone matematycznie (,50 w górę):
   cena oraz min i max w stałym powiadomieniu, cena i próg w alercie (np. `385 412 PLN` zamiast

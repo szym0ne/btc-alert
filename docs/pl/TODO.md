@@ -34,7 +34,7 @@ Xiaomi Pad potwierdzony 30.11.2026 (HyperOS 3, Android 16, release-test 1.1.9,
 - HyperOS nie zwinął powiadomienia: FoldLogger pokazuje isFold=false po każdym odblokowaniu.
 
 Wszystkie trzy urządzenia działają poprawnie. Użytkownik potwierdził wersję 30.11.2026:
-tag `v1.1.9` (commit 3120ea7) i kopia w `releases/`.
+tag `v1.1.9` (commit b4f505d) i kopia w `releases/`.
 
 ## Zmiany w 1.1.9 (30.11.2026, w testach)
 
