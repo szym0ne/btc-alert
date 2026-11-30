@@ -1,0 +1,84 @@
+# BTC Alert
+
+Prosta aplikacja na Androida, która powiadamia, gdy cena 1 BTC – w wybranej walucie –
+spadnie do ustawionego minimum albo wzrośnie do maksimum.
+
+Cały kod napisała sztuczna inteligencja: Claude Opus 5.5 firmy Anthropic.
+Moja rola: pisanie poleceń, testy na prawdziwych telefonach i tak dalej ;-)
+
+[English](README.md)
+
+## Funkcje
+
+- **Alerty** przy spadku ceny do minimum i wzroście do maksimum.
+- **14 walut:** USD, EUR, JPY, GBP, CHF, CNY, CAD, AUD, MXN, BRL, PLN, CZK, TRY, ARS.
+  Domyślna według kraju telefonu.
+- **12 języków:** polski, angielski, czeski, niemiecki, hiszpański, francuski, włoski,
+  japoński, portugalski (Brazylia), turecki, ukraiński i chiński.
+- **Sprawdzanie okresowe** od co minutę do raz na tydzień (domyślnie co 5 minut) albo
+  tryb „Na żywo” z ceną co sekundę – niezalecany, bo zużywa dużo więcej baterii i danych.
+- **„Sprawdzaj też po odblokowaniu”** (opcja): cena jest sprawdzana także przy każdym
+  odblokowaniu telefonu, najwyżej raz na minutę.
+- **Stałe powiadomienie** (ciche) z ceną i godziną ostatniego i następnego sprawdzenia.
+  Opcja „Ukryj cenę między min a max”.
+- **Alerty bez hałasu:**
+  - alert, który jest jeszcze na liście powiadomień, zmienia się po cichu na „↩️ BTC wrócił
+    powyżej minimum”, gdy cena wróci, a na „📉 BTC znowu spadł do minimum!”, gdy znowu
+    przekroczy próg – z dźwiękiem najwyżej co 30 minut;
+  - po usunięciu alertu kolejny przychodzi tylko wtedy, gdy cena nadal jest poza zakresem:
+    nie częściej niż co 30 minut i najwcześniej kwadrans po usunięciu.
+- **Alert wraca po restarcie:** alert, który był na liście powiadomień, wraca po ponownym
+  uruchomieniu telefonu.
+- Wygląd systemowy, jasny albo ciemny.
+
+## Pobieranie
+
+Plik APK jest na stronie [Releases](../../releases). Wymaga Androida 8.0 lub nowszego.
+
+## Prywatność
+
+Bez konta, reklam i analityki. Aplikacja łączy się tylko z:
+
+- **Binance** – cena BTC,
+- **CoinGecko** – zapasowe źródło ceny,
+- **NBP** – kursy walut, które nie mają pary na Binance.
+
+Ustawienia zostają na telefonie; kopia zapasowa Androida jest dla tej aplikacji wyłączona.
+
+## Uprawnienia
+
+| Uprawnienie | Po co |
+|---|---|
+| Internet, stan sieci | Pobieranie ceny |
+| Powiadomienia | Alerty i stałe powiadomienie |
+| Usługa na pierwszym planie | Stałe powiadomienie i tryb „Na żywo” |
+| Dokładne alarmy | Sprawdzanie ceny o czasie |
+| Uruchamianie przy starcie | Wznowienie monitoringu i przywrócenie alertów po restarcie |
+| Ignorowanie optymalizacji baterii | Żeby Android nie wstrzymywał sprawdzeń w tle |
+
+Przy pierwszym uruchomieniu krótki kreator prosi o te uprawnienia i wskazuje dodatkowe
+ustawienia baterii w telefonach Xiaomi, Huawei/Honor, Oppo/Realme/OnePlus, Vivo i Samsung.
+
+## Budowanie
+
+Potrzebne są JDK 17 i Android SDK (platforma 35).
+
+```sh
+./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease      # niepodpisany APK release, zmniejszony przez R8 (ok. 1,4 MB)
+./gradlew testDebugUnitTest lintDebug
+```
+
+`-PtestRelease` podpisuje wersję release lokalnym kluczem debug, do testów na własnych
+urządzeniach.
+
+## Jak powstała
+
+Aplikacja powstawała krok po kroku w rozmowie z Claude, a każdy commit ma go jako
+współautora. Testowana na Pixelu 6a (GrapheneOS), Redmi 7 (LineageOS) i Xiaomi Pad Mini
+(HyperOS). Szczegółowa dokumentacja, notatki z testów i pełna historia zmian są
+w [docs/pl](docs/pl/README.md). Krótka historia zmian po angielsku: [CHANGELOG.md](CHANGELOG.md).
+
+## Licencja
+
+[GNU General Public License v3.0 lub nowsza](LICENSE)

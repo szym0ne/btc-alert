@@ -1,0 +1,7 @@
+Pierwsze publiczne wydanie.
+• 14 walut i 12 języków
+• Sprawdzanie okresowe od co minutę do raz na tydzień albo tryb „Na żywo”
+• Opcjonalne sprawdzanie ceny przy każdym odblokowaniu
+• Ciche stałe powiadomienie; cenę można ukryć, gdy jest w zakresie
+• Spokojniejsze alerty, które wracają po restarcie
+• Poprawki dla Xiaomi HyperOS i wykrywania odblokowania na Pixelu, GrapheneOS i LineageOS

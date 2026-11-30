@@ -1,0 +1,1 @@
+Powiadomienie, gdy cena BTC spadnie do minimum lub wzrośnie do maksimum

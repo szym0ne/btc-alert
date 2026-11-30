@@ -1,4 +1,9 @@
-# BTC Alert (Android)
+# BTC Alert – szczegółowa dokumentacja (po polsku)
+
+Ta dokumentacja powstawała razem z aplikacją. Krótki opis jest w [README.md](../../README.md)
+(po angielsku) i [README.pl.md](../../README.pl.md) (po polsku). Ścieżki i polecenia poniżej
+dotyczą głównego folderu projektu. Pliki APK i folder `releases/` są tylko na komputerze
+autora, a wydania są na stronie Releases na GitHubie.
 
 Aplikacja śledzi cenę Bitcoina i wysyła powiadomienie, gdy cena spadnie do
 ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.

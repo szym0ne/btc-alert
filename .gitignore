@@ -1,12 +1,21 @@
+# Build output and caches
 .gradle/
 .kotlin/
 build/
+captures/
+*.apk
+*.aab
+
+# Local machine settings
 local.properties
 .idea/
 *.iml
-captures/
-*.apk
-# Pliki wydanych wersji (APK i kopia kodu) – kod jest w Git pod tagami v1.0, v1.1…
+
+# Signing keys – never commit
+*.keystore
+*.jks
+keystore.properties
+
+# Local copies of released files (releases are published on GitHub) and project backups
 releases/
-# Kopie zapasowe projektu (archiwa ZIP) – lepiej trzymać je także poza tym komputerem
 BTC-Alert-kopia-*.zip

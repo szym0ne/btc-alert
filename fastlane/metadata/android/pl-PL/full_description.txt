@@ -1,0 +1,13 @@
+Prosta aplikacja, która powiadamia, gdy cena 1 BTC – w wybranej walucie – spadnie do ustawionego minimum albo wzrośnie do maksimum.
+
+• 14 walut: USD, EUR, JPY, GBP, CHF, CNY, CAD, AUD, MXN, BRL, PLN, CZK, TRY, ARS
+• 12 języków
+• Sprawdzanie okresowe od co minutę do raz na tydzień (domyślnie co 5 minut) albo tryb „Na żywo” z ceną co sekundę (zużywa dużo więcej baterii i danych)
+• Opcjonalne sprawdzanie ceny przy każdym odblokowaniu telefonu
+• Ciche stałe powiadomienie z ceną i godziną ostatniego i następnego sprawdzenia
+• Alerty bez hałasu: alert zmienia się po cichu na „BTC wrócił powyżej minimum”, gdy cena wróci, a po jego usunięciu kolejny przychodzi najwyżej co 30 minut, jeśli cena nadal jest poza zakresem
+• Alert wraca po restarcie telefonu
+
+Bez konta, reklam i analityki. Aplikacja łączy się tylko z Binance (cena BTC), CoinGecko (zapasowe źródło ceny) i NBP (kursy walut).
+
+Cały kod napisała sztuczna inteligencja: Claude Opus 5.5 firmy Anthropic.
