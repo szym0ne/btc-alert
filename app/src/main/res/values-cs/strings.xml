@@ -164,4 +164,10 @@
     <string name="wizard_done_title_ok">Vše je připraveno</string>
     <string name="wizard_done_title_partial">Skoro hotovo</string>
     <string name="wizard_done_partial_text">Některá nastavení jsou vypnutá, takže upozornění nemusí být spolehlivá. K průvodci se můžete vrátit z hlavní obrazovky.</string>
+    <string name="main_check_failed">Poslední kontrola selhala %1$s · další pokus %2$s</string>
+    <string name="notif_check_failed">chyba %1$s</string>
+    <string name="alert_check_failed">Poslední kontrola selhala %1$s</string>
+    <string name="check_failed_title">Cenu se nepodařilo zkontrolovat</string>
+    <string name="check_failed_text">Selhává od %1$s · další pokus %2$s</string>
+    <string name="interval_gap_hint">Krátké poklesy a růsty mezi kontrolami mohou uniknout.</string>
 </resources>

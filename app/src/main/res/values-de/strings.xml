@@ -164,4 +164,10 @@
     <string name="wizard_done_title_ok">Alles bereit</string>
     <string name="wizard_done_title_partial">Fast fertig</string>
     <string name="wizard_done_partial_text">Einige Einstellungen sind aus, daher sind Alarme eventuell nicht zuverlässig. Du kannst diesen Assistenten jederzeit über den Hauptbildschirm erneut öffnen.</string>
+    <string name="main_check_failed">Letzte Prüfung fehlgeschlagen %1$s · nächster Versuch %2$s</string>
+    <string name="notif_check_failed">Fehler %1$s</string>
+    <string name="alert_check_failed">Letzte Prüfung fehlgeschlagen %1$s</string>
+    <string name="check_failed_title">Preis konnte nicht geprüft werden</string>
+    <string name="check_failed_text">Fehlgeschlagen seit %1$s · nächster Versuch %2$s</string>
+    <string name="interval_gap_hint">Kurze Ausschläge zwischen den Prüfungen können unbemerkt bleiben.</string>
 </resources>

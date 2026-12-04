@@ -164,4 +164,10 @@
     <string name="wizard_done_title_ok">準備完了</string>
     <string name="wizard_done_title_partial">あと少しです</string>
     <string name="wizard_done_partial_text">一部の設定がオフのため、アラートが確実に届かない可能性があります。メイン画面からいつでもこのガイドに戻れます。</string>
+    <string name="main_check_failed">前回の確認に失敗 %1$s · 次の試行 %2$s</string>
+    <string name="notif_check_failed">失敗 %1$s</string>
+    <string name="alert_check_failed">前回の確認に失敗 %1$s</string>
+    <string name="check_failed_title">価格を確認できませんでした</string>
+    <string name="check_failed_text">%1$s から失敗 · 次の試行 %2$s</string>
+    <string name="interval_gap_hint">確認の間の短い値動きは検出されないことがあります。</string>
 </resources>

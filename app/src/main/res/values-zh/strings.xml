@@ -164,4 +164,10 @@
     <string name="wizard_done_title_ok">一切就绪</string>
     <string name="wizard_done_title_partial">快完成了</string>
     <string name="wizard_done_partial_text">部分设置未开启，因此提醒可能不可靠。你可以随时从主屏幕返回本向导。</string>
+    <string name="main_check_failed">上次检查失败 %1$s · 下次尝试 %2$s</string>
+    <string name="notif_check_failed">失败 %1$s</string>
+    <string name="alert_check_failed">上次检查失败 %1$s</string>
+    <string name="check_failed_title">无法检查价格</string>
+    <string name="check_failed_text">自 %1$s 起失败 · 下次尝试 %2$s</string>
+    <string name="interval_gap_hint">两次检查之间的短暂涨跌可能不会被发现。</string>
 </resources>

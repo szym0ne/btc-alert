@@ -99,8 +99,8 @@ object AlertLogic {
      * Jedno sprawdzenie ceny dla jednego progu.
      *
      * [reminders] – czy wolno wysłać powiadomienie odłożone przez limity („nadal…”): tak przy
-     * sprawdzeniach w tle (harmonogram, tryb na żywo), nie przy otwarciu aplikacji, „Odśwież teraz”
-     * i wyborze waluty (cenę widać wtedy na ekranie). Pierwszy alert, „wrócił” i „znowu…” przychodzą
+     * sprawdzeniach w tle (harmonogram, tryb na żywo) i przy otwarciu aplikacji, nie po „Odśwież
+     * teraz” i wyborze waluty (cenę widać wtedy na ekranie). Pierwszy alert, „wrócił” i „znowu…” przychodzą
      * przy każdym sprawdzeniu.
      *
      * [shown] – czy alert tego progu jest teraz na liście powiadomień. Wywoływane tylko wtedy,

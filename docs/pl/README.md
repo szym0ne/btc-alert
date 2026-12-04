@@ -10,8 +10,9 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.1.9** (30.11.2026, tag `v1.1.9`, gałąź `wersja-1.1`). Poprzednia:
-**1.0** (26.11.2026, tag `v1.0`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
+Ostatnia stabilna wersja: **1.1.9** (30.11.2026, tag `v1.1.9`). Następne wydanie: **1.1.11** –
+wersja testowa 1.1.10 nie będzie wydana osobno. Poprzednia: **1.0** (26.11.2026, tag `v1.0`).
+Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
 - Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`.
   Podgląd wersji: `git checkout v1.1.9`. Poprawki do niej na osobnej gałęzi:
@@ -21,7 +22,7 @@ Ostatnia stabilna wersja: **1.1.9** (30.11.2026, tag `v1.1.9`, gałąź `wersja-
   (ten był sprawdzany na telefonach) i `BTC-Alert-v1.1.9-debug.apk`. Jest też
   `BTC-Alert-v1.1.9-mapping.txt`, z którego można odczytać nazwy klas w błędach wersji release.
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (1.1.9 ma 11 i 1.1.9), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  (1.1.10 ma 12 i 1.1.10), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
 - Wersja dostaje tag i trafia do `releases/` dopiero po potwierdzeniu, że działa stabilnie.
@@ -50,16 +51,23 @@ Użytkownik wybiera częstotliwość w ustawieniu „Sprawdzanie ceny”:
   I tak skracały go restart telefonu, aktualizacja i otwarcie aplikacji. Zapisane wcześniej
   zamieniają się na „co tydzień”.
 - Każde sprawdzenie liczy następne od chwili, w której się odbyło (np. 13:45 + 2 h = 15:45):
-  z harmonogramu, przyciskiem „Odśwież teraz”, przy otwarciu aplikacji i przy wyborze innej
-  waluty na ekranie. Dlatego w powiadomieniu między „Sprawdzenie” a „następne” jest
-  zawsze wybrany interwał. Gdy sprawdzenie się nie uda (np. brak internetu), kolejna próba jest
-  za 5 minut.
+  z harmonogramu, po odblokowaniu, przyciskiem „Odśwież teraz” i przy wyborze innej waluty na
+  ekranie. Inaczej otwarcie aplikacji: sprawdza cenę, ale nie przesuwa następnego sprawdzenia.
+  Wyjątek: gdy do zaplanowanego zostało mniej niż 5 minut, otwarcie je zastępuje i następne liczy
+  się od otwarcia (np. otwarcie 13:30, zaplanowane 13:32 → następne 15:30, a nie 13:32). Nie
+  dotyczy to interwałów 1 i 5 minut. Gdy sprawdzenie się nie uda (np. brak internetu), kolejna
+  próba jest za 5 minut. Nieudane sprawdzenie przy otwarciu, które nie zastąpiło zaplanowanego,
+  niczego nie zmienia w harmonogramie.
 - Aplikacja sprawdza cenę przy każdym otwarciu, także po powrocie do niej, ale najwyżej raz na
   minutę: nie, gdy ostatnie sprawdzenie albo poprzednia taka próba były mniej niż minutę temu
   (np. obrócenie ekranu, szybkie przełączanie aplikacji). Tak samo przy wyłączonym monitoringu,
   tylko bez harmonogramu. W trybie na żywo cenę dostarcza usługa.
-- Sprawdzenie przy otwarciu nie zostawia luki: to pełne sprawdzenie (także z alertami), więc
-  częste otwieranie aplikacji tylko zagęszcza sprawdzenia.
+- Sprawdzenie przy otwarciu wysyła też zaległy alert „nadal…” (z limitami 30 i 15 minut) i nie
+  odsuwa harmonogramu, więc otwieranie aplikacji tylko zagęszcza sprawdzenia. W 1.1.1–1.1.9 każde
+  otwarcie liczyło następne sprawdzenie od siebie i nie przypominało, więc częste otwieranie mogło
+  odsuwać alert o wiele godzin (Pixel 6a, 3.12.2026).
+- Cena jest znana tylko z chwili sprawdzenia. Spadek albo wzrost, który zacznie się i skończy
+  między sprawdzeniami, może umknąć – przy długim interwale częściej.
 - **„Sprawdzaj też po odblokowaniu”** (przełącznik pod „Sprawdzanie ceny”, tylko tryby
   okresowe, domyślnie wyłączony). Każde odblokowanie telefonu to wtedy zwykłe sprawdzenie, tak
   jak z harmonogramu, z alertami i przypomnieniami „nadal…”. Następne sprawdzenie liczy się od
@@ -131,6 +139,10 @@ min 350 000 PLN · max 400 000 PLN
   powiadomieniu odświeża najwyżej co 15 s (od razu przy zmianie stanu albo połączenia), żeby
   nie obciążać systemu i baterii. Dlatego powiadomienie pisze samo „Na żywo”. Do 1.1.5 było
   „Na żywo (ok. co 1 s)”, co sugerowało odświeżanie co sekundę.
+- Po nieudanym sprawdzeniu (od 1.1.10) wiersz z godzinami ma „błąd 14:10”. Bez stałego
+  powiadomienia: cichy dopisek w alercie z listy, a po 3 nieudanych próbach w tle i 10 minutach
+  ciche „Nie udało się sprawdzić ceny” (raz na serię). Otwarcie aplikacji i „Odśwież teraz” nie
+  liczą się do serii. W oknie głównym błąd jest przy źródle ceny.
 - Wiersz z godzinami jest krótki, żeby mieścił się w jednej linii: „Sprawdzenie 14:05 ·
   następne 14:10”. Do 1.1.5 było „Ostatnie sprawdzenie 14:05 · następne ok. 14:10”. Godzina
   dzisiejsza jest bez daty. Inny dzień ma datę bez roku, np. „następne 2.12, 14:05”. Rok jest
@@ -330,8 +342,8 @@ nie zbierają się kolejne. Bez nowych ustawień (od 1.1.4), bez marginesów (od
   co najmniej 30 minut, a od usunięcia co najmniej kwadrans (inaczej na żywo przyszedłby
   sekundę po przesunięciu starego alertu). W praktyce: na żywo i przy sprawdzaniu co 1, 5, 10
   i 30 minut – co 30 minut, a co godzinę i rzadziej – przy każdym sprawdzeniu. Alert usunięty
-  mniej niż kwadrans przed sprawdzeniem wraca przy następnym. Odłożony alert nie przychodzi przy
-  sprawdzeniu po otwarciu aplikacji ani po „Odśwież teraz”, bo cenę widać wtedy na ekranie.
+  mniej niż kwadrans przed sprawdzeniem wraca przy następnym. Odłożony alert przychodzi
+  też przy otwarciu aplikacji, ale nie po „Odśwież teraz”, bo cenę widać wtedy na ekranie.
   Pierwszy alert (gdy od poprzedniego minęło 30 minut) przychodzi od razu.
 - **Usunięcie** to przesunięcie, „Wyczyść wszystko” albo dotknięcie alertu. Dopóki alert jest
   na liście, kolejnego nie ma. Aplikacja nie wie, czy alert został przeczytany – wie tylko, czy
@@ -444,8 +456,8 @@ nie może sprawdzić, czy ustawienie jest włączone, dlatego użytkownik zaznac
 
 ### Gotowy plik APK
 
-`BTC-Alert-v1.1.9-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
-w nazwie pliku. Obok jest `BTC-Alert-v1.1.9-release-test.apk` – ta sama wersja jako release
+`BTC-Alert-v1.1.10-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
+w nazwie pliku. Obok jest `BTC-Alert-v1.1.10-release-test.apk` – ta sama wersja jako release
 (opis niżej, w części „Wersja release”). Instalacja:
 1. Skopiuj plik na telefon, np. przez kabel USB, Google Drive albo e-mail do siebie.
 2. Otwórz go na telefonie i zezwól na instalację z tego źródła („Instaluj nieznane aplikacje”).

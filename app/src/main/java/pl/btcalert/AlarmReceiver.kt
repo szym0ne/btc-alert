@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Odbiera alarmy i akcje z powiadomień: okresowe sprawdzenie ceny, strażnika trybu na żywo,
- * odświeżenie (przycisk i otwarcie aplikacji), sprawdzenie po odblokowaniu (opcja), przycisk
+ * odświeżenie przyciskiem, sprawdzenie przy otwarciu aplikacji i po odblokowaniu (opcja), przycisk
  * „Zatrzymaj” i przesunięcie stałego powiadomienia, a w alertach przycisk „Zatrzymaj monitoring”
  * i usunięcie alertu z listy.
  */
@@ -53,12 +53,30 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (!started) PriceProcessor.checkOnce(ctx, checkAlerts = true, reminders = true)
             }
 
-            // Przycisk „Odśwież teraz” i otwarcie aplikacji: w trybie okresowym to pełne sprawdzenie,
+            // Przycisk „Odśwież teraz”: w trybie okresowym to pełne sprawdzenie,
             // więc następne liczy się od tej chwili (np. 13:45 + 2 h = 15:45), jak po każdym sprawdzeniu.
             // Bez kolejnego alertu „nadal…” – cenę widać wtedy na ekranie.
             ACTION_REFRESH -> {
                 if (prefs.monitoring && !interval.isLive) poll(ctx, interval, reminders = false)
                 else PriceProcessor.checkOnce(ctx, checkAlerts = prefs.monitoring, reminders = false)
+            }
+
+            // Otwarcie aplikacji: sprawdzenie z alertami i przypomnieniem „nadal…”, ale bez ruszania
+            // harmonogramu – otwieranie aplikacji nie może odsuwać sprawdzeń w tle. Wyjątek: do
+            // zaplanowanego zostało mniej niż 5 minut – wtedy to sprawdzenie je zastępuje.
+            ACTION_OPEN_CHECK -> {
+                if (prefs.monitoring && !interval.isLive) {
+                    if (MonitorController.openReplacesScheduled(System.currentTimeMillis(), prefs.nextCheckAt, interval)) {
+                        poll(ctx, interval, reminders = true)
+                        return
+                    }
+                    PriceState.setStatus(LiveStatus(ConnState.POLLING))
+                    val ok = PriceProcessor.checkOnce(ctx, checkAlerts = true, reminders = true)
+                    if (!ok) CheckFailures.onFailure(ctx, background = false)
+                    Notifications.showStatus(ctx) // nowa cena i godzina sprawdzenia, „następne” bez zmian
+                } else {
+                    PriceProcessor.checkOnce(ctx, checkAlerts = prefs.monitoring, reminders = false)
+                }
             }
 
             // „Sprawdzaj też po odblokowaniu”: zwykłe sprawdzenie, tak jak z harmonogramu (także
@@ -91,7 +109,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
     /**
      * Okresowe sprawdzenie: plan następnego od teraz, pomiar ceny, odświeżenie stałego powiadomienia.
-     * [reminders] – czy wolno wysłać kolejny alert „nadal…” (nie przy sprawdzeniu po otwarciu aplikacji).
+     * [reminders] – czy wolno wysłać kolejny alert „nadal…” (nie po „Odśwież teraz”).
      */
     private suspend fun poll(ctx: Context, interval: CheckInterval, reminders: Boolean) {
         // Najpierw planujemy kolejne sprawdzenie – łańcuch nie przerwie się nawet przy błędzie.
@@ -104,6 +122,8 @@ class AlarmReceiver : BroadcastReceiver() {
         if (!ok) {
             // Brak sieci / błąd serwera – spróbuj wcześniej niż za pełny interwał.
             AlarmScheduler.schedulePoll(ctx, minOf(interval.nextDelayMs(), RETRY_MS))
+            // „Odśwież teraz” (bez przypomnień) to nie sprawdzenie w tle.
+            CheckFailures.onFailure(ctx, background = reminders)
         }
         Notifications.showStatus(ctx) // nowa cena, godzina sprawdzenia i następnego sprawdzenia
     }
@@ -112,6 +132,7 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_POLL = "pl.btcalert.POLL"
         const val ACTION_WATCHDOG = "pl.btcalert.WATCHDOG"
         const val ACTION_REFRESH = "pl.btcalert.REFRESH"
+        const val ACTION_OPEN_CHECK = "pl.btcalert.OPEN_CHECK"
         const val ACTION_UNLOCK_CHECK = "pl.btcalert.UNLOCK_CHECK"
         const val ACTION_STOP = "pl.btcalert.STOP_MONITORING"
         const val ACTION_STATUS_DISMISSED = "pl.btcalert.STATUS_DISMISSED"

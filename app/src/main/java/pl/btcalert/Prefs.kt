@@ -142,6 +142,22 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_LANGUAGE, AppLanguage.SYSTEM) ?: AppLanguage.SYSTEM
         set(v) = sp.edit().putString(KEY_LANGUAGE, v).apply()
 
+    // --- Nieudane sprawdzenia (patrz CheckFailures) ---
+
+    var failures: FailureState
+        get() = FailureState(
+            failedAt = sp.getLong(KEY_FAIL_AT, 0L),
+            firstAt = sp.getLong(KEY_FAIL_FIRST, 0L),
+            count = sp.getInt(KEY_FAIL_COUNT, 0),
+            notified = sp.getBoolean(KEY_FAIL_NOTIFIED, false),
+        )
+        set(v) = sp.edit()
+            .putLong(KEY_FAIL_AT, v.failedAt)
+            .putLong(KEY_FAIL_FIRST, v.firstAt)
+            .putInt(KEY_FAIL_COUNT, v.count)
+            .putBoolean(KEY_FAIL_NOTIFIED, v.notified)
+            .apply()
+
     // --- Ostatnia znana cena (pokazywana po ponownym otwarciu aplikacji) ---
 
     /** Ostatnia cena w USD (BTC/USDT) – z niej przeliczamy PLN po kursie NBP. */
@@ -294,6 +310,10 @@ class Prefs(context: Context) {
         private const val KEY_LAST_SOURCE = "last_source"
         private const val KEY_LAST_AT = "last_at"
         private const val KEY_NEXT_CHECK = "next_check_at"
+        private const val KEY_FAIL_AT = "fail_at"
+        private const val KEY_FAIL_FIRST = "fail_first_at"
+        private const val KEY_FAIL_COUNT = "fail_count"
+        private const val KEY_FAIL_NOTIFIED = "fail_notified"
         private const val KEY_FX_USD = "fx_usd_pln"
         private const val KEY_FX_EUR = "fx_eur_pln"
         private const val KEY_FX_DATE = "fx_date"

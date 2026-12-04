@@ -1,5 +1,33 @@
 # Historia wersji
 
+## 1.1.10 – wersja testowa, 3.12.2026
+
+`versionName` 1.1.10, `versionCode` 12, gałąź `main`. Nie wydana osobno – jej zmiany wyjdą
+na GitHubie w 1.1.11 (decyzja z 4.12.2026). Podpisany `releases/BTC-Alert-v1.1.10.apk` zostaje
+jako archiwum, bez tagu. Noc 3/4.12.2026 na Pixelu 6a, Redmi 7, Poco X6 i Xiaomi Pad (z i bez
+stałego powiadomienia): logika alertów poprawna na wszystkich czterech, sprawdzone przez adb.
+
+Tryb samolotowy 4.12.2026 (Pixel 6a, co 5 minut, bez stałego powiadomienia): nieudane próby co
+5 minut bez przerw (09:54–10:34), ciche „Nie udało się sprawdzić ceny” o 10:04, czyli przy
+3. próbie po 10 minutach. Po powrocie sieci pierwsze udane sprawdzenie w tle (10:39) samo usunęło
+to powiadomienie. Do poprawki w 1.1.11: „następna próba” w tym powiadomieniu się nie zmienia
+(o 10:30 nadal „10:09”). Niesprawdzony dopisek w alercie – na liście nie było alertu.
+
+- **Poprawka: otwieranie aplikacji nie odsuwa alertów.** W 1.1.1–1.1.9 każde otwarcie liczyło
+  następne sprawdzenie od siebie i nie wysyłało „nadal…”, więc przy „co 2 h” częste zaglądanie
+  odsuwało alert o wiele godzin (Pixel 6a, 3.12.2026). Teraz otwarcie może przypomnieć (limity 30
+  i 15 minut) i nie rusza harmonogramu. Wyjątek: gdy do zaplanowanego zostało mniej niż 5 minut,
+  a interwał jest dłuższy niż 5 minut, otwarcie je zastępuje.
+- **Nieudane sprawdzenia są widoczne** i zapamiętane także po zamknięciu aplikacji przez system:
+  - w oknie głównym przy źródle ceny: „Ostatnie sprawdzenie nieudane 13:17 · następna próba 13:22”;
+  - w stałym powiadomieniu: „Sprawdzenie 11:17 · błąd 13:17 · następne 13:22”;
+  - gdy stałe powiadomienie jest wyłączone: cichy dopisek w alercie z listy, a po 3 nieudanych
+    próbach w tle i 10 minutach ciche powiadomienie „Nie udało się sprawdzić ceny” (raz na serię,
+    znika po udanym sprawdzeniu).
+- W wyborze interwału: „Krótkie spadki i wzrosty między sprawdzeniami mogą umknąć.”
+
+Nowe teksty we wszystkich 12 językach.
+
 ## 1.1.9 – 30.11.2026
 
 `versionName` 1.1.9, `versionCode` 11, gałąź `wersja-1.1`, tag `v1.1.9`. Zawiera wszystko z 1.1.8.

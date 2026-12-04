@@ -18,7 +18,7 @@ object PriceProcessor {
 
     /**
      * [reminders] – czy przy tym sprawdzeniu wolno wysłać kolejny alert („nadal…”) po usunięciu
-     * poprzedniego: tak w tle (harmonogram, tryb na żywo), nie przy otwarciu aplikacji,
+     * poprzedniego: tak w tle (harmonogram, tryb na żywo) i przy otwarciu aplikacji, nie po
      * „Odśwież teraz” i wyborze waluty.
      * @return cena w walucie użytkownika albo null, gdy nie da się jej ustalić (np. brak kursu NBP).
      */
@@ -54,7 +54,9 @@ object PriceProcessor {
             val currency = Prefs(context).currency
             if (Currencies.needsNbp(currency)) PriceState.setFx(NbpRates.refreshIfStale(context))
             val quote = PriceSources.fetchRest(listOf(currency))
-            process(context, quote, persist = true, checkAlerts = checkAlerts, reminders = reminders) != null
+            val ok = process(context, quote, persist = true, checkAlerts = checkAlerts, reminders = reminders) != null
+            if (ok) CheckFailures.onSuccess(context)
+            ok
         }
     } catch (e: Exception) {
         // Także TimeoutCancellationException – limit czasu ustawiamy sami.
@@ -72,7 +74,9 @@ object PriceProcessor {
             val all = (currencies + prefs.currency).distinct()
             if (all.any { Currencies.needsNbp(it) }) PriceState.setFx(NbpRates.refreshIfStale(context))
             val quote = PriceSources.fetchRest(all)
-            process(context, quote, persist = true, checkAlerts = prefs.monitoring, reminders = false)
+            if (process(context, quote, persist = true, checkAlerts = prefs.monitoring, reminders = false) != null) {
+                CheckFailures.onSuccess(context)
+            }
             // To też sprawdzenie (z alertami): w trybie okresowym następne liczy się od tej chwili,
             // tak jak po każdym innym – „Ostatnie sprawdzenie” i „następne” w powiadomieniu się zgadzają.
             if (prefs.monitoring && !prefs.checkInterval.isLive) {

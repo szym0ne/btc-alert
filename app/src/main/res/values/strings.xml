@@ -187,4 +187,10 @@
     <string name="wizard_done_title_ok">All set</string>
     <string name="wizard_done_title_partial">Almost done</string>
     <string name="wizard_done_partial_text">Some settings are off, so alerts may not be reliable. You can come back to this guide from the main screen.</string>
+    <string name="main_check_failed">Last check failed %1$s · next attempt %2$s</string>
+    <string name="notif_check_failed">failed %1$s</string>
+    <string name="alert_check_failed">Last check failed %1$s</string>
+    <string name="check_failed_title">Couldn\'t check the price</string>
+    <string name="check_failed_text">Failing since %1$s · next attempt %2$s</string>
+    <string name="interval_gap_hint">Short drops and rises between checks may go unnoticed.</string>
 </resources>

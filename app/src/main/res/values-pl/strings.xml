@@ -171,4 +171,10 @@
     <string name="wizard_done_title_ok">Wszystko gotowe</string>
     <string name="wizard_done_title_partial">Prawie gotowe</string>
     <string name="wizard_done_partial_text">Część ustawień nie jest włączona, więc alerty mogą nie działać niezawodnie. Możesz wrócić do kreatora z ekranu głównego.</string>
+    <string name="main_check_failed">Ostatnie sprawdzenie nieudane %1$s · następna próba %2$s</string>
+    <string name="notif_check_failed">błąd %1$s</string>
+    <string name="alert_check_failed">Ostatnie sprawdzenie nieudane %1$s</string>
+    <string name="check_failed_title">Nie udało się sprawdzić ceny</string>
+    <string name="check_failed_text">Nieudane od %1$s · następna próba %2$s</string>
+    <string name="interval_gap_hint">Krótkie spadki i wzrosty między sprawdzeniami mogą umknąć.</string>
 </resources>

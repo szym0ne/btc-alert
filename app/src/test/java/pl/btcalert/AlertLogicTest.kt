@@ -101,11 +101,37 @@ class AlertLogicTest {
     }
 
     @Test
-    fun noDelayedAlertAtOpenOrRefreshChecks() {
+    fun noDelayedAlertAtManualRefresh() {
         val removed = AlertLogic.removed(alerted(), t0 + minute)
         assertEquals(AlertPost.NONE, low(removed, 348_000.0, t0 + 2 * 60 * minute, shown = false, reminders = false).post)
         // Pierwszy alert przychodzi także przy takim sprawdzeniu.
         assertEquals(AlertPost.ALERT, low(AlertState(), 348_000.0, t0, shown = false, reminders = false).post)
+    }
+
+    /**
+     * Pixel 6a, 3.12.2026, co 2 h: alert o 9:20, cena cały czas pod minimum, otwarcia o 11:17 i 12:24.
+     * Sprawdzenie przy otwarciu przypomina, gdy alert był usunięty – z limitami 30 i 15 minut.
+     */
+    @Test
+    fun openingTheAppRemindsWhenThePreviousAlertWasRemoved() {
+        val removed = AlertLogic.removed(alerted(), t0 + 10 * minute)
+        val at1117 = low(removed, 348_000.0, t0 + 117 * minute, shown = false)
+        assertEquals(AlertPost.STILL, at1117.post)
+        assertTrue(at1117.sound)
+        val removedAgain = AlertLogic.removed(at1117.state, t0 + 118 * minute)
+        assertEquals(AlertPost.STILL, low(removedAgain, 347_000.0, t0 + 184 * minute, shown = false).post)
+    }
+
+    @Test
+    fun openingTheAppKeepsTheLimits() {
+        val removed = AlertLogic.removed(alerted(), t0 + minute)
+        // Niecałe 30 minut po alercie.
+        assertEquals(AlertPost.NONE, low(removed, 348_000.0, t0 + 20 * minute, shown = false).post)
+        // Usunięty w chwili otwarcia (otwarcie przez dotknięcie alertu).
+        val tapped = AlertLogic.removed(alerted(), t0 + 117 * minute)
+        assertEquals(AlertPost.NONE, low(tapped, 348_000.0, t0 + 117 * minute, shown = false).post)
+        // Nadal na liście.
+        assertEquals(AlertPost.NONE, low(alerted(), 348_000.0, t0 + 117 * minute, shown = true).post)
     }
 
     @Test

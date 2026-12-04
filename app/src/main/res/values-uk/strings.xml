@@ -164,4 +164,10 @@
     <string name="wizard_done_title_ok">Усе готово</string>
     <string name="wizard_done_title_partial">Майже готово</string>
     <string name="wizard_done_partial_text">Деякі налаштування вимкнено, тож сповіщення можуть надходити ненадійно. Повернутися до цього посібника можна з головного екрана.</string>
+    <string name="main_check_failed">Остання перевірка невдала %1$s · наступна спроба %2$s</string>
+    <string name="notif_check_failed">помилка %1$s</string>
+    <string name="alert_check_failed">Остання перевірка невдала %1$s</string>
+    <string name="check_failed_title">Не вдалося перевірити ціну</string>
+    <string name="check_failed_text">Невдало з %1$s · наступна спроба %2$s</string>
+    <string name="interval_gap_hint">Короткі падіння та зростання між перевірками можуть лишитися непоміченими.</string>
 </resources>

@@ -145,7 +145,7 @@ fun MainScreen(
     LaunchedEffect(Unit) { screenFocus.requestFocus() }
 
     // Przy każdym otwarciu aplikacji, także po powrocie do niej, świeża cena – najwyżej raz na minutę
-    // (w trybie na żywo dostarcza ją usługa). W trybie okresowym następne sprawdzenie liczy się od niej.
+    // (w trybie na żywo dostarcza ją usługa). Następnego sprawdzenia w tle to nie przesuwa.
     // Alert, którego nie ma już na liście (np. dotknięty), liczy się jako usunięty.
     LaunchedEffect(resumeTick) {
         AlertChecker.noteRemoved(context)
@@ -479,7 +479,18 @@ private fun PriceCard(
                 Text(snap.status.label(context), style = MaterialTheme.typography.bodyMedium)
             }
             if (shown != null) SourceLines(shown, currency, snap.fx, locale)
-            if (snap.status.state == ConnState.POLLING && snap.nextCheckAt > 0) {
+            val failed = snap.monitoring && snap.status.state == ConnState.POLLING && snap.failedAt > 0
+            if (failed) {
+                Text(
+                    stringResource(
+                        R.string.main_check_failed,
+                        formatTime(snap.failedAt, locale, withSeconds = false),
+                        formatTime(snap.nextCheckAt, locale, withSeconds = false),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            } else if (snap.status.state == ConnState.POLLING && snap.nextCheckAt > 0) {
                 Text(
                     stringResource(R.string.main_next_check, formatTime(snap.nextCheckAt, locale)),
                     style = MaterialTheme.typography.bodySmall,
@@ -492,7 +503,8 @@ private fun PriceCard(
                     Text(noPriceMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
-            snap.error?.let {
+            // Przy „nieudane” wyżej techniczna treść błędu nic nie wnosi – zostaje tylko brak kursu.
+            snap.error?.takeIf { !failed || it == noPriceMessage }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             if (showRefresh) {
@@ -712,6 +724,7 @@ private fun IntervalDialog(
                 Text(stringResource(R.string.interval_group_periodic), style = MaterialTheme.typography.labelLarge)
                 // Lista idzie od „co minutę” do „co tydzień” – jedno zdanie zamiast grafiki zużycia.
                 Text(stringResource(R.string.interval_periodic_hint), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.interval_gap_hint), style = MaterialTheme.typography.bodySmall)
                 CheckInterval.entries.filter { !it.isLive }.forEach { option ->
                     IntervalOption(option = option, selected = selected, subtitle = null, onSelect = { selected = it })
                 }

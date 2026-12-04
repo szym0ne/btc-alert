@@ -80,6 +80,8 @@ object PriceState {
         val error: String? = null,
         val monitoring: Boolean = false,
         val nextCheckAt: Long = 0L,
+        /** Ostatnie nieudane sprawdzenie w trybie okresowym; 0 – ostatnie się udało. */
+        val failedAt: Long = 0L,
         val fx: NbpRates.Rates? = null,
     )
 
@@ -104,6 +106,7 @@ object PriceState {
                 currency = p.currency,
                 monitoring = p.monitoring,
                 nextCheckAt = p.nextCheckAt,
+                failedAt = p.failures.failedAt,
                 fx = it.fx ?: NbpRates.current(context),
                 status = when {
                     it.status.state != ConnState.STOPPED -> it.status
@@ -146,6 +149,8 @@ object PriceState {
     fun setMonitoring(monitoring: Boolean) = _state.update { it.copy(monitoring = monitoring) }
 
     fun setNextCheck(at: Long) = _state.update { it.copy(nextCheckAt = at) }
+
+    fun setFailedAt(at: Long) = _state.update { it.copy(failedAt = at) }
 
     fun setFx(fx: NbpRates.Rates?) = _state.update { it.copy(fx = fx ?: it.fx) }
 }

@@ -17,6 +17,7 @@ object MonitorController {
         PriceState.setMonitoring(true)
         AlarmScheduler.cancelAll(app)
         Notifications.liveDismissed = false
+        CheckFailures.clear(app)
 
         val interval = prefs.checkInterval
         if (interval.isLive) {
@@ -43,6 +44,7 @@ object MonitorController {
         AlarmScheduler.cancelAll(app)
         PriceMonitorService.stop(app)
         Notifications.cancelStatus(app)
+        CheckFailures.clear(app)
         PriceState.setMonitoring(false)
         PriceState.setStatus(LiveStatus(ConnState.STOPPED))
     }
@@ -88,7 +90,7 @@ object MonitorController {
     }
 
     /**
-     * Jednorazowe sprawdzenie ceny: przycisk „Odśwież teraz” i otwarcie aplikacji ([refreshOnOpen]).
+     * Jednorazowe sprawdzenie ceny: przycisk „Odśwież teraz”.
      * W trybie okresowym następne sprawdzenie liczy się od tej chwili (np. 13:45 + 2 h = 15:45),
      * tak jak po każdym sprawdzeniu.
      */
@@ -99,12 +101,15 @@ object MonitorController {
 
     /**
      * Sprawdzenie przy każdym otwarciu aplikacji, także po powrocie do niej (tryby okresowe
-     * i wyłączony monitoring – w trybie na żywo cenę dostarcza usługa). Najwyżej raz na minutę,
-     * patrz [openRefreshDue] – np. obrócenie ekranu albo szybkie przełączanie aplikacji nie
+     * i wyłączony monitoring – w trybie na żywo cenę dostarcza usługa). Może wysłać zaległy alert
+     * „nadal…”, ale nie przesuwa następnego sprawdzenia w tle (poza [openReplacesScheduled]).
+     * Najwyżej raz na minutę, patrz [openRefreshDue] – np. obrócenie ekranu albo szybkie przełączanie aplikacji nie
      * wysyła kolejnych zapytań.
      */
     fun refreshOnOpen(context: Context) {
-        if (autoRefreshDue()) refreshNow(context)
+        if (!autoRefreshDue()) return
+        val app = context.applicationContext
+        app.sendBroadcast(Intent(app, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_OPEN_CHECK))
     }
 
     /**
@@ -144,6 +149,15 @@ object MonitorController {
     }
 
     /**
+     * Czy sprawdzenie przy otwarciu aplikacji zastępuje zaplanowane (następne liczy się wtedy od
+     * otwarcia): do zaplanowanego zostało mniej niż 5 minut. Bez tego po otwarciu o 13:30 byłoby
+     * „następne 13:32”. Nie dotyczy interwałów do 5 minut – tam każde otwarcie przesuwałoby
+     * harmonogram. Zaplanowane nieznane albo zaległe ([nextCheckAt] w przeszłości) też zastępuje.
+     */
+    fun openReplacesScheduled(now: Long, nextCheckAt: Long, interval: CheckInterval): Boolean =
+        interval.nextDelayMs() > OPEN_REPLACES_MS && nextCheckAt - now < OPEN_REPLACES_MS
+
+    /**
      * Kiedy (czas od uruchomienia telefonu) ostatnio sprawdzaliśmy cenę przy otwarciu aplikacji
      * albo po odblokowaniu. Wspólny czas: odblokowanie i zaraz potem otwarcie aplikacji to jedno
      * zapytanie, a nie dwa.
@@ -152,5 +166,6 @@ object MonitorController {
     private var lastAutoRefresh: Long? = null
 
     private const val OPEN_REFRESH_EVERY_MS = 60_000L
+    private const val OPEN_REPLACES_MS = 5 * 60_000L
     private const val STALE_SCHEDULE_MS = 2 * 60_000L
 }

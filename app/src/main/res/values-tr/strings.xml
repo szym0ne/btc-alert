@@ -164,4 +164,10 @@
     <string name="wizard_done_title_ok">Her şey hazır</string>
     <string name="wizard_done_title_partial">Neredeyse hazır</string>
     <string name="wizard_done_partial_text">Bazı ayarlar kapalı olduğundan uyarılar güvenilir olmayabilir. Bu sihirbaza ana ekrandan geri dönebilirsiniz.</string>
+    <string name="main_check_failed">Son kontrol başarısız %1$s · sonraki deneme %2$s</string>
+    <string name="notif_check_failed">hata %1$s</string>
+    <string name="alert_check_failed">Son kontrol başarısız %1$s</string>
+    <string name="check_failed_title">Fiyat kontrol edilemedi</string>
+    <string name="check_failed_text">Başarısızlık başlangıcı %1$s · sonraki deneme %2$s</string>
+    <string name="interval_gap_hint">Kontroller arasındaki kısa düşüş ve yükselişler fark edilmeyebilir.</string>
 </resources>

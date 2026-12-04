@@ -1,6 +1,29 @@
 # Do zrobienia przy następnej kompilacji
 
-Brak zaplanowanych zmian.
+W 1.1.11 (następna kompilacja; po 1.1.9 jedyne wydanie na GitHubie – decyzja z 4.12.2026):
+- w karcie ceny zamiast „Aktualna cena”: „📉 BTC poniżej minimum” / „📈 BTC powyżej maksimum”, gdy
+  monitoring działa, a cena jest na progu albo za nim (zapisane progi, jak w stałym powiadomieniu);
+  ten sam styl, reszta okna bez zmian;
+- do decyzji użytkownika: dźwięk alertu na HyperOS; siatka 5 min do omówienia osobno;
+- do decyzji użytkownika: ciche „Nie udało się sprawdzić ceny” aktualizować po cichu przy każdej
+  kolejnej nieudanej próbie (tylko gdy nadal jest na liście), bo „następna próba” się starzeje
+  (test w trybie samolotowym 4.12.2026);
+- sprawdzić dopisek o błędzie w alercie: alert na liście, potem tryb samolotowy;
+- przy wydaniu: data w nagłówku 1.1.11 w `CHANGELOG.md` i napis z karty w `changelogs/13.txt`
+  (fastlane, en-US i pl-PL).
+
+W 1.1.10 (w testach):
+- otwarcie aplikacji (`ACTION_OPEN_CHECK`) sprawdza cenę, może wysłać „nadal…” i nie przesuwa
+  harmonogramu – wariant C, decyzja użytkownika z 3.12.2026. Wyjątek (też jego decyzja): do
+  zaplanowanego zostało mniej niż 5 minut, a interwał jest dłuższy niż 5 minut – otwarcie je
+  zastępuje (`MonitorController.openReplacesScheduled`).
+
+- nieudane sprawdzenia: okno główne, stałe powiadomienie, bez niego dopisek w alercie i ciche
+  powiadomienie po 3 próbach i 10 minutach (`CheckFailures`); zdanie o krótkich spadkach.
+
+Po zbudowaniu sprawdzić na urządzeniu **bez stałego powiadomienia**: po otwarciu aplikacji godzina
+alarmu się nie zmienia (`dumpsys alarm`), a „nadal…” przychodzi przy otwarciu. W trybie samolotowym: błąd w oknie, dopisek w alercie, po
+ok. 10 minutach ciche powiadomienie, a po powrocie sieci wszystko znika.
 
 Sprawdzone w 1.1.9 30.11.2026 przez adb (Pixel 6a z GrapheneOS, Redmi 7 z LineageOS
 i Xiaomi Pad):

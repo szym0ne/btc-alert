@@ -164,4 +164,10 @@
     <string name="wizard_done_title_ok">Tudo pronto</string>
     <string name="wizard_done_title_partial">Quase pronto</string>
     <string name="wizard_done_partial_text">Alguns ajustes estão desativados, então os alertas podem não ser confiáveis. Você pode voltar a este assistente pela tela principal.</string>
+    <string name="main_check_failed">Última verificação falhou %1$s · próxima tentativa %2$s</string>
+    <string name="notif_check_failed">falha %1$s</string>
+    <string name="alert_check_failed">Última verificação falhou %1$s</string>
+    <string name="check_failed_title">Não foi possível verificar o preço</string>
+    <string name="check_failed_text">Falhando desde %1$s · próxima tentativa %2$s</string>
+    <string name="interval_gap_hint">Quedas e altas curtas entre as verificações podem passar despercebidas.</string>
 </resources>

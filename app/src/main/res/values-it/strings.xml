@@ -164,4 +164,10 @@
     <string name="wizard_done_title_ok">Tutto pronto</string>
     <string name="wizard_done_title_partial">Quasi fatto</string>
     <string name="wizard_done_partial_text">Alcune impostazioni sono disattivate, quindi gli avvisi potrebbero non essere affidabili. Puoi tornare a questa guida dalla schermata principale.</string>
+    <string name="main_check_failed">Ultimo controllo non riuscito %1$s · prossimo tentativo %2$s</string>
+    <string name="notif_check_failed">errore %1$s</string>
+    <string name="alert_check_failed">Ultimo controllo non riuscito %1$s</string>
+    <string name="check_failed_title">Impossibile controllare il prezzo</string>
+    <string name="check_failed_text">Non riuscito dalle %1$s · prossimo tentativo %2$s</string>
+    <string name="interval_gap_hint">I brevi cali e rialzi tra un controllo e l’altro possono sfuggire.</string>
 </resources>

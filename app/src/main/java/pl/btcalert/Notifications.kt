@@ -26,6 +26,9 @@ object Notifications {
     const val ID_ALERT_LOW = 100
     const val ID_ALERT_HIGH = 101
 
+    /** Ciche „Nie udało się sprawdzić ceny” – tylko bez stałego powiadomienia. */
+    const val ID_CHECK_FAILED = 102
+
     private const val RC_OPEN = 0
     private const val RC_STOP = 1
     private const val RC_DISMISSED = 2
@@ -115,7 +118,7 @@ object Notifications {
      * Treść stałego powiadomienia, np.:
      *  BTC: 385 412 PLN · Na żywo
      *  BTC: 385 412 PLN · Co 5 minut
-     *  Sprawdzenie 14:05 · następne 14:10
+     *  Sprawdzenie 14:05 · następne 14:10   (po błędzie: Sprawdzenie 14:05 · błąd 14:10 · następne 14:15)
      *  min 350 000 PLN · max 400 000 PLN
      * Kwoty bez części dziesiętnej – czytelniej (na ekranie aplikacji są z groszami).
      */
@@ -134,11 +137,13 @@ object Notifications {
         if (!interval.isLive) {
             val last = s.updatedAt ?: prefs.lastUpdatedAt.takeIf { it > 0 }
             val next = prefs.nextCheckAt.takeIf { it > 0 }
+            val failed = prefs.failures.failedAt.takeIf { it > 0 }
             val parts = listOfNotNull(
                 last?.let { context.getString(R.string.notif_last_check, formatTime(it, locale, withSeconds = false)) },
+                failed?.let { context.getString(R.string.notif_check_failed, formatTime(it, locale, withSeconds = false)) },
                 next?.let { context.getString(R.string.notif_next_check, formatTime(it, locale, withSeconds = false)) },
             )
-            lines += if (last == null) context.getString(R.string.notif_fetching) else parts.joinToString(" · ")
+            lines += if (last == null && failed == null) context.getString(R.string.notif_fetching) else parts.joinToString(" · ")
         }
 
         val range = listOfNotNull(
@@ -228,6 +233,7 @@ object Notifications {
         } else {
             nm.cancel(ID_LIVE)
             if (enabled) {
+                nm.cancel(ID_CHECK_FAILED) // błąd widać w stałym powiadomieniu
                 // Aktualna treść od razu. Działająca usługa zachowuje je jako swoje (ten sam identyfikator).
                 nm.notify(ID_PERIODIC, status(context))
                 StatusService.ensureStarted(context)
@@ -357,6 +363,75 @@ object Notifications {
             nm.notify(sbn.tag, sbn.id, n)
         }
     }
+
+    /**
+     * Seria nieudanych sprawdzeń ([FailureLogic]) bez stałego powiadomienia: ciche powiadomienie.
+     * @return false, gdy powiadomienia są wyłączone.
+     */
+    @SuppressLint("MissingPermission")
+    fun checkFailed(context: Context, s: FailureState): Boolean {
+        ensureChannels(context)
+        val nm = NotificationManagerCompat.from(context)
+        if (!nm.areNotificationsEnabled()) return false
+        val locale = context.appLocale()
+        fun time(t: Long) = formatTime(t, locale, withSeconds = false)
+        val text = context.getString(R.string.check_failed_text, time(s.firstAt), time(Prefs(context).nextCheckAt))
+        nm.notify(
+            ID_CHECK_FAILED,
+            NotificationCompat.Builder(context, CHANNEL_MONITOR)
+                .setSmallIcon(R.drawable.ic_stat_btc)
+                .setContentTitle(context.getString(R.string.check_failed_title))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setSilent(true)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setContentIntent(openAppIntent(context))
+                .build()
+        )
+        return true
+    }
+
+    fun cancelCheckFailed(context: Context) {
+        NotificationManagerCompat.from(context).cancel(ID_CHECK_FAILED)
+    }
+
+    /**
+     * Bez stałego powiadomienia: po cichu dopisuje do alertów z listy „Ostatnie sprawdzenie
+     * nieudane…” ([failedAt]) albo usuwa dopisek po udanym sprawdzeniu (null).
+     */
+    @SuppressLint("MissingPermission")
+    fun markAlerts(context: Context, failedAt: Long?) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val active = try {
+            nm.activeNotifications
+        } catch (e: Exception) {
+            return
+        }
+        for (sbn in active) {
+            if (sbn.id != ID_ALERT_LOW && sbn.id != ID_ALERT_HIGH) continue
+            val extras = sbn.notification.extras
+            val marked = extras.getCharSequence(EXTRA_BASE_TEXT)
+            if (failedAt == null && marked == null) continue
+            val base = marked
+                ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+                ?: extras.getCharSequence(Notification.EXTRA_TEXT)
+                ?: continue
+            val b = Notification.Builder.recoverBuilder(context, sbn.notification)
+            if (failedAt == null) {
+                b.extras.remove(EXTRA_BASE_TEXT)
+                b.setStyle(Notification.BigTextStyle().bigText(base))
+            } else {
+                val time = formatTime(failedAt, context.appLocale(), withSeconds = false)
+                b.extras.putCharSequence(EXTRA_BASE_TEXT, base)
+                b.setStyle(Notification.BigTextStyle().bigText("$base\n" + context.getString(R.string.alert_check_failed, time)))
+            }
+            nm.notify(sbn.tag, sbn.id, b.setOnlyAlertOnce(true).build())
+        }
+    }
+
+    /** Treść alertu bez dopisku o nieudanym sprawdzeniu. */
+    private const val EXTRA_BASE_TEXT = "pl.btcalert.base_text"
 
     /** Czy alert tego progu jest teraz na liście powiadomień. */
     fun isAlertShown(context: Context, side: AlertSide): Boolean = try {
