@@ -6,10 +6,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Która cena jest pokazywana dla danej waluty i skąd pochodzi. */
+/** Which price is shown for a currency and where it comes from. */
 class PriceDisplayTest {
 
-    /** Kursy NBP: ile PLN kosztuje 1 jednostka waluty. */
+    /** NBP rates: how much 1 unit of a currency costs in PLN. */
     private val fx = NbpRates.Rates(
         mids = mapOf("USD" to 4.0, "EUR" to 4.4, "GBP" to 5.0, "JPY" to 0.025),
         date = "2026-11-25",
@@ -54,9 +54,9 @@ class PriceDisplayTest {
         assertEquals(240_000.0, pln.value, 1e-6)
         assertFalse(pln.direct)
         val gbp = snapshot().priceIn("gbp", fx)!!
-        assertEquals(60_000.0 * 4.0 / 5.0, gbp.value, 1e-6) // przez złotówki: USD → PLN → GBP
-        assertNull(snapshot().priceIn("pln", null)) // bez kursu NBP nie zgadujemy
-        assertNull(snapshot().priceIn("czk", fx)) // brak kursu CZK w tabeli
+        assertEquals(60_000.0 * 4.0 / 5.0, gbp.value, 1e-6) // through PLN: USD → PLN → GBP
+        assertNull(snapshot().priceIn("pln", null)) // without the NBP rate we do not guess
+        assertNull(snapshot().priceIn("czk", fx)) // no CZK rate in the table
     }
 
     @Test
@@ -97,7 +97,7 @@ class PriceDisplayTest {
         assertEquals(2, Currencies.of("pln")!!.fractionDigits)
         assertEquals("BTC/USDT", Currencies.of("usd")!!.pair)
         assertEquals("BTC/JPY", Currencies.of("jpy")!!.pair)
-        assertNull(Currencies.of("gbp")!!.pair) // tylko przez NBP
+        assertNull(Currencies.of("gbp")!!.pair) // only through NBP
         assertEquals("jpy", Currencies.bySymbol("BTCJPY")!!.code)
         assertTrue(Currencies.needsNbp("pln"))
         assertTrue(Currencies.needsNbp("eur"))
@@ -107,15 +107,15 @@ class PriceDisplayTest {
 
     @Test
     fun removedLongIntervalsBecomeWeekly() {
-        // „Co 2 tygodnie” (20 160 min) i „co miesiąc” (43 200 min) usunięte w 1.1.7 – zapisane
-        // wcześniej to teraz „co tydzień”, a nie „Na żywo”.
+        // "Every 2 weeks" (20,160 min) and "every month" (43,200 min) removed in 1.1.7 – saved
+        // earlier, they are now "every week", not real time.
         assertEquals(CheckInterval.WEEK_1, CheckInterval.fromMinutes(14 * 1440))
         assertEquals(CheckInterval.WEEK_1, CheckInterval.fromMinutes(30 * 1440))
         assertEquals(CheckInterval.WEEK_1, CheckInterval.fromMinutes(CheckInterval.WEEK_1.minutes))
-        assertEquals(CheckInterval.LIVE, CheckInterval.fromMinutes(0)) // świadomie wybrany tryb na żywo
-        assertEquals(CheckInterval.MIN_5, CheckInterval.fromMinutes(15)) // nieznana wartość – domyślny
-        assertEquals(CheckInterval.MIN_5, CheckInterval.DEFAULT) // nowa instalacja (od 1.1.8)
-        assertEquals(CheckInterval.WEEK_1, CheckInterval.entries.last()) // najdłuższy interwał
+        assertEquals(CheckInterval.LIVE, CheckInterval.fromMinutes(0)) // real time chosen deliberately
+        assertEquals(CheckInterval.MIN_5, CheckInterval.fromMinutes(15)) // unknown value – the default
+        assertEquals(CheckInterval.MIN_5, CheckInterval.DEFAULT) // new installation (since 1.1.8)
+        assertEquals(CheckInterval.WEEK_1, CheckInterval.entries.last()) // the longest interval
         assertEquals(3 * 24 * 60 * 60_000L, CheckInterval.DAY_3.nextDelayMs())
     }
 

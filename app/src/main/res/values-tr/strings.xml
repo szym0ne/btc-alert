@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Türkçe. Typos: „adım adım”, „sık sık” to poprawne tureckie podwojenia, nie literówki. -->
+<!-- Türkçe. Typos: „adım adım”, „sık sık” are correct Turkish reduplications, not typos. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="Typos">
     <string name="ok">Tamam</string>
     <string name="cancel">İptal</string>

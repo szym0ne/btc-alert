@@ -9,10 +9,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Odbiera alarmy i akcje z powiadomień: okresowe sprawdzenie ceny, strażnika trybu na żywo,
- * odświeżenie przyciskiem, sprawdzenie przy otwarciu aplikacji i po odblokowaniu (opcja), przycisk
- * „Zatrzymaj” i przesunięcie stałego powiadomienia, a w alertach przycisk „Zatrzymaj monitoring”
- * i usunięcie alertu z listy.
+ * Receives alarms and notification actions: the periodic price check, the real-time watchdog,
+ * manual refresh, the check on app open and after unlocking (optional), the "Stop" button and
+ * swiping away the ongoing notification, and in alerts the "Stop monitoring" button
+ * and removal of the alert from the list.
  */
 class AlarmReceiver : BroadcastReceiver() {
 
@@ -43,27 +43,27 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (!prefs.monitoring || !interval.isLive) return
                 AlarmScheduler.scheduleWatchdog(ctx)
                 val started = try {
-                    // Jeśli usługa działa – sprawdzi stan połączenia; jeśli system ją zamknął – uruchomi się od nowa.
+                    // If the service is running, it checks the connection; if the system killed it, it starts again.
                     PriceMonitorService.start(ctx, PriceMonitorService.ACTION_HEALTH_CHECK)
                     true
                 } catch (e: Exception) {
                     false
                 }
-                // Android nie pozwolił uruchomić usługi z tła – przynajmniej sprawdźmy cenę teraz.
+                // Android did not allow starting the service from the background – at least check the price now.
                 if (!started) PriceProcessor.checkOnce(ctx, checkAlerts = true, reminders = true)
             }
 
-            // Przycisk „Odśwież teraz”: w trybie okresowym to pełne sprawdzenie,
-            // więc następne liczy się od tej chwili (np. 13:45 + 2 h = 15:45), jak po każdym sprawdzeniu.
-            // Bez kolejnego alertu „nadal…” – cenę widać wtedy na ekranie.
+            // "Refresh now" button: in periodic mode this is a full check,
+            // so the next one counts from now (e.g. 13:45 + 2 h = 15:45), as after every check.
+            // No follow-up "still…" alert – the price is visible on screen then.
             ACTION_REFRESH -> {
                 if (prefs.monitoring && !interval.isLive) poll(ctx, interval, reminders = false)
                 else PriceProcessor.checkOnce(ctx, checkAlerts = prefs.monitoring, reminders = false)
             }
 
-            // Otwarcie aplikacji: sprawdzenie z alertami i przypomnieniem „nadal…”, ale bez ruszania
-            // harmonogramu – otwieranie aplikacji nie może odsuwać sprawdzeń w tle. Wyjątek: do
-            // zaplanowanego zostało mniej niż 5 minut – wtedy to sprawdzenie je zastępuje.
+            // App opened: a check with alerts and the "still…" reminder, but without touching
+            // the schedule – opening the app must not postpone background checks. Exception: less than
+            // 5 minutes left until the scheduled check – then this check replaces it.
             ACTION_OPEN_CHECK -> {
                 if (prefs.monitoring && !interval.isLive) {
                     if (MonitorController.openReplacesScheduled(System.currentTimeMillis(), prefs.nextCheckAt, interval)) {
@@ -73,23 +73,23 @@ class AlarmReceiver : BroadcastReceiver() {
                     PriceState.setStatus(LiveStatus(ConnState.POLLING))
                     val ok = PriceProcessor.checkOnce(ctx, checkAlerts = true, reminders = true)
                     if (!ok) CheckFailures.onFailure(ctx, background = false)
-                    Notifications.showStatus(ctx) // nowa cena i godzina sprawdzenia, „następne” bez zmian
+                    Notifications.showStatus(ctx) // new price and check time, "next" unchanged
                 } else {
                     PriceProcessor.checkOnce(ctx, checkAlerts = prefs.monitoring, reminders = false)
                 }
             }
 
-            // „Sprawdzaj też po odblokowaniu”: zwykłe sprawdzenie, tak jak z harmonogramu (także
-            // „nadal…”), a następne liczy się od tej chwili.
+            // "Also check after unlocking": a regular check, the same as a scheduled one (including
+            // "still…"), and the next one counts from now.
             ACTION_UNLOCK_CHECK -> {
                 if (!prefs.monitoring || interval.isLive || !prefs.checkOnUnlock) return
                 poll(ctx, interval, reminders = true)
             }
 
-            // Przycisk „Zatrzymaj” w stałym powiadomieniu (działa w każdym trybie).
+            // "Stop" button in the ongoing notification (works in every mode).
             ACTION_STOP -> MonitorController.stop(ctx)
 
-            // Przycisk „Zatrzymaj monitoring” w alercie – alert znika, tak jak po dotknięciu.
+            // "Stop monitoring" button in an alert – the alert disappears, as after tapping it.
             ACTION_ALERT_STOP -> {
                 MonitorController.stop(ctx)
                 side?.let {
@@ -98,34 +98,34 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
             }
 
-            // Alert przesunięty albo usunięty przez „Wyczyść wszystko”: od teraz liczy się kwadrans
-            // do kolejnego alertu, jeśli cena nadal będzie poza zakresem.
+            // Alert swiped away or removed by "Clear all": the 15 minutes until the next alert
+            // start now, if the price is still outside the range.
             ACTION_ALERT_REMOVED -> side?.let { AlertChecker.onRemoved(ctx, it) }
 
-            // Użytkownik przesunął stałe powiadomienie – gdy jest włączone, pokazujemy je od razu ponownie.
+            // The user swiped away the ongoing notification – if it is enabled, show it again right away.
             ACTION_STATUS_DISMISSED -> Notifications.onStatusDismissed(ctx)
         }
     }
 
     /**
-     * Okresowe sprawdzenie: plan następnego od teraz, pomiar ceny, odświeżenie stałego powiadomienia.
-     * [reminders] – czy wolno wysłać kolejny alert „nadal…” (nie po „Odśwież teraz”).
+     * Periodic check: schedule the next one from now, get the price, refresh the ongoing notification.
+     * [reminders] – whether a follow-up "still…" alert may be sent (not after "Refresh now").
      */
     private suspend fun poll(ctx: Context, interval: CheckInterval, reminders: Boolean) {
-        // Najpierw planujemy kolejne sprawdzenie – łańcuch nie przerwie się nawet przy błędzie.
+        // Schedule the next check first – the chain does not break even on an error.
         AlarmScheduler.schedulePoll(ctx, interval.nextDelayMs())
-        // Stałe powiadomienie i jego usługa od razu, jeszcze przed zapytaniem o cenę: alarm daje
-        // aplikacji tylko chwilę na uruchomienie usługi z tła (np. gdy system zamknął jej proces).
+        // The ongoing notification and its service right away, before asking for the price: an alarm gives
+        // the app only a moment to start a service from the background (e.g. when its process was killed).
         Notifications.showStatus(ctx)
         PriceState.setStatus(LiveStatus(ConnState.POLLING))
         val ok = PriceProcessor.checkOnce(ctx, checkAlerts = true, reminders = reminders)
         if (!ok) {
-            // Brak sieci / błąd serwera – spróbuj wcześniej niż za pełny interwał.
+            // No network / server error – try sooner than after the full interval.
             AlarmScheduler.schedulePoll(ctx, minOf(interval.nextDelayMs(), RETRY_MS))
-            // „Odśwież teraz” (bez przypomnień) to nie sprawdzenie w tle.
+            // "Refresh now" (no reminders) is not a background check.
             CheckFailures.onFailure(ctx, background = reminders)
         }
-        Notifications.showStatus(ctx) // nowa cena, godzina sprawdzenia i następnego sprawdzenia
+        Notifications.showStatus(ctx) // new price, time of this check and of the next one
     }
 
     companion object {
@@ -139,7 +139,7 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_ALERT_STOP = "pl.btcalert.ALERT_STOP"
         const val ACTION_ALERT_REMOVED = "pl.btcalert.ALERT_REMOVED"
 
-        /** Którego progu dotyczy akcja z alertu ([AlertSide.name]). */
+        /** Which threshold the alert action is about ([AlertSide.name]). */
         const val EXTRA_SIDE = "side"
         private const val RETRY_MS = 5 * 60_000L
     }

@@ -13,11 +13,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
 /**
- * Wygląd aplikacji: systemowy (jak w telefonie), jasny albo ciemny.
+ * App appearance: system (as on the phone), light or dark.
  *
- * Android 12+: tryb ustawiamy w systemie dla tej aplikacji (UiModeManager), więc od razu przy
- * otwieraniu okno ma właściwe tło – bez białego błysku. Android 8–11: "opakowujemy" kontekst
- * aktywności z wybranym trybem. W obu przypadkach Compose czyta wynik przez isSystemInDarkTheme().
+ * Android 12+: the mode is set in the system for this app (UiModeManager), so the window has
+ * the right background from the start – no white flash. Android 8–11: the activity context is
+ * wrapped with the chosen mode. In both cases Compose reads the result via isSystemInDarkTheme().
  */
 object AppTheme {
     const val SYSTEM = "system"
@@ -29,7 +29,7 @@ object AppTheme {
     fun set(context: Context, mode: String) {
         Prefs(context).themeMode = mode
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // System sam odtworzy aktywność w nowym trybie.
+            // The system recreates the activity in the new mode by itself.
             context.getSystemService(UiModeManager::class.java).setApplicationNightMode(
                 when (mode) {
                     DARK -> UiModeManager.MODE_NIGHT_YES
@@ -40,7 +40,7 @@ object AppTheme {
         }
     }
 
-    /** Kontekst z wybranym trybem (na Androidzie 12+ system robi to sam). */
+    /** Context with the chosen mode (on Android 12+ the system does this). */
     fun wrap(base: Context): Context {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return base
         val mode = Prefs(base).themeMode
@@ -52,7 +52,7 @@ object AppTheme {
     }
 }
 
-/** Kolory aplikacji w trybie jasnym i ciemnym. */
+/** App colors in light and dark mode. */
 object AppColors {
     val Light = lightColorScheme(primary = Color(0xFFE07B00))
     val Dark = darkColorScheme(primary = Color(0xFFFFB870), onPrimary = Color(0xFF4A2800))
@@ -69,7 +69,7 @@ object AppColors {
     @Composable
     fun success(): Color = if (isDark()) Color(0xFF81C784) else Color(0xFF2E7D32)
 
-    /** Kolor kropki stanu połączenia. */
+    /** Color of the connection state dot. */
     @Composable
     fun status(state: ConnState): Color {
         val dark = isDark()

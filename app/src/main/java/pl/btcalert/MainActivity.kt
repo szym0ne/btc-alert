@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 
 class MainActivity : ComponentActivity() {
 
-    /** Zwiększany przy każdym onResume – ekrany odświeżają wtedy status uprawnień. */
+    /** Incremented on every onResume – screens refresh the permission status then. */
     private var resumeTick by mutableIntStateOf(0)
 
     private val notifPermission =
@@ -32,12 +32,12 @@ class MainActivity : ComponentActivity() {
         }
 
     override fun attachBaseContext(newBase: Context) {
-        // Język i tryb jasny/ciemny wybrane w aplikacji (na nowszych Androidach robi to system).
+        // Language and light/dark mode chosen in the app (newer Android versions do it themselves).
         super.attachBaseContext(AppTheme.wrap(AppLanguage.wrap(newBase)))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Pasek stanu przezroczysty, ikony jasne albo ciemne zależnie od trybu.
+        // Transparent status bar, light or dark icons depending on the mode.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val prefs = Prefs(this)
@@ -80,8 +80,8 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Pokazuje systemowe okno zgody. Jeśli użytkownik już wcześniej odmówił
-     * (system nie pokaże okna ponownie), otwiera ustawienia powiadomień aplikacji.
+     * Shows the system permission dialog. If the user has already refused
+     * (the system will not show it again), opens the app's notification settings.
      */
     private fun requestNotifications() {
         val prefs = Prefs(this)
@@ -99,16 +99,16 @@ class MainActivity : ComponentActivity() {
     private fun changeLanguage(tag: String) {
         if (tag == AppLanguage.current(this)) return
         AppLanguage.set(this, tag)
-        // Usługa trybu na żywo startuje od nowa, żeby powiadomienie też zmieniło język.
+        // The real-time service restarts so that the notification changes language too.
         MonitorController.restart(applicationContext)
-        // Android 13+ odtwarza aktywność sam; na starszych robimy to ręcznie.
+        // Android 13+ recreates the activity itself; on older versions we do it.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) recreate()
     }
 
     private fun changeTheme(mode: String) {
         if (mode == AppTheme.current(this)) return
         AppTheme.set(this, mode)
-        // Android 12+ odtwarza aktywność sam; na starszych robimy to ręcznie.
+        // Android 12+ recreates the activity itself; on older versions we do it.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) recreate()
     }
 }

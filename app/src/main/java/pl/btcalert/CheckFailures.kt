@@ -2,39 +2,39 @@ package pl.btcalert
 
 import android.content.Context
 
-/** Nieudane sprawdzenia ceny od ostatniego udanego (zapisywane w [Prefs], żeby przetrwały zamknięcie aplikacji). */
+/** Failed price checks since the last successful one (stored in [Prefs] to survive the app being killed). */
 data class FailureState(
-    /** Ostatnie nieudane sprawdzenie, dowolne (System.currentTimeMillis); 0 – ostatnie się udało. */
+    /** Last failed check of any kind (System.currentTimeMillis); 0 – the last one succeeded. */
     val failedAt: Long = 0L,
-    /** Pierwsze nieudane sprawdzenie w tle z rzędu; 0 – nie było. */
+    /** First failed background check in a row; 0 – none. */
     val firstAt: Long = 0L,
-    /** Ile sprawdzeń w tle z rzędu się nie udało. */
+    /** How many background checks in a row failed. */
     val count: Int = 0,
-    /** Powiadomienie „Nie udało się sprawdzić ceny” już było – po usunięciu nie wraca. */
+    /** The "Couldn't check the price" notification was already shown – it does not return after removal. */
     val notified: Boolean = false,
 )
 
-/** Decyzje o nieudanych sprawdzeniach – bez Androida, żeby dało się je sprawdzić testami. */
+/** Decisions about failed checks – without Android, so that they can be unit tested. */
 object FailureLogic {
     const val NOTIFY_COUNT = 3
 
-    /** Przy „co minutę” trzy próby to 2 minuty (np. winda) – dlatego także co najmniej 10 minut. */
+    /** With "every minute" three attempts take 2 minutes (e.g. an elevator) – hence also at least 10 minutes. */
     const val NOTIFY_AFTER_MS = 10 * 60_000L
 
-    /** [background] – sprawdzenie w tle; otwarcie aplikacji i „Odśwież teraz” nie liczą się do serii. */
+    /** [background] – a background check; opening the app and "Refresh now" do not count. */
     fun failed(s: FailureState, now: Long, background: Boolean): FailureState =
         if (!background) s.copy(failedAt = now)
         else s.copy(failedAt = now, firstAt = if (s.firstAt > 0) s.firstAt else now, count = s.count + 1)
 
-    /** Osobne powiadomienie: po 3 nieudanych próbach w tle i 10 minutach, raz na serię. */
+    /** Separate notification: after 3 failed background attempts and 10 minutes, once per series. */
     fun shouldNotify(s: FailureState): Boolean =
         !s.notified && s.count >= NOTIFY_COUNT && s.failedAt - s.firstAt >= NOTIFY_AFTER_MS
 }
 
 /**
- * Zapis wyniku sprawdzenia w trybach okresowych i pokazanie błędu: w oknie aplikacji i w stałym
- * powiadomieniu. Gdy stałe powiadomienie jest wyłączone – dopisek w alercie z listy i osobne ciche
- * powiadomienie po serii nieudanych prób.
+ * Records check results in periodic modes and shows the error: on the main screen and in the ongoing
+ * notification. When the ongoing notification is off – a note in the listed alert and a separate silent
+ * notification after a series of failed attempts.
  */
 object CheckFailures {
 
@@ -46,7 +46,7 @@ object CheckFailures {
         Notifications.markAlerts(context, null)
     }
 
-    /** Zmiana ustawień albo zatrzymanie monitoringu – bez śladu poprzednich błędów. */
+    /** Settings changed or monitoring stopped – no trace of previous errors. */
     @Synchronized
     fun clear(context: Context) {
         Prefs(context).failures = FailureState()
@@ -54,7 +54,7 @@ object CheckFailures {
         Notifications.cancelCheckFailed(context)
     }
 
-    /** Wywoływane po zaplanowaniu następnej próby, żeby pokazać jej godzinę. */
+    /** Called after the next attempt is scheduled, to show its time. */
     @Synchronized
     fun onFailure(context: Context, background: Boolean) {
         val prefs = Prefs(context)

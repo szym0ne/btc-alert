@@ -3,11 +3,11 @@ package pl.btcalert
 import androidx.annotation.StringRes
 
 /**
- * Częstotliwość sprawdzania ceny. [LIVE] = stałe połączenie WebSocket, pozostałe = okresowe zapytania REST.
+ * How often the price is checked. [LIVE] = permanent WebSocket connection, others = periodic REST requests.
  *
- * Najdłuższy jest tydzień. „Co 2 tygodnie” i „co miesiąc” (1.1–1.1.6) zostały usunięte: jedno
- * sprawdzenie prawie nie kosztuje baterii, a tak długi interwał tylko opóźniał alerty – i tak
- * skracały go restart telefonu, aktualizacja i otwarcie aplikacji ([fromMinutes] zamienia je na tydzień).
+ * The longest is a week. "Every 2 weeks" and "every month" (1.1–1.1.6) were removed: one
+ * check costs almost no battery, and such a long interval only delayed alerts – it was anyway
+ * shortened by reboots, updates and opening the app ([fromMinutes] turns them into a week).
  */
 enum class CheckInterval(val minutes: Int, @StringRes val label: Int) {
     LIVE(0, R.string.interval_live),
@@ -25,17 +25,17 @@ enum class CheckInterval(val minutes: Int, @StringRes val label: Int) {
 
     val isLive: Boolean get() = this == LIVE
 
-    /** Czas do następnego sprawdzenia. */
+    /** Time until the next check. */
     fun nextDelayMs(): Long = minutes * 60_000L
 
     companion object {
-        /** Dla nowej instalacji: „Co 5 minut” (tryb na żywo jest niezalecany). */
+        /** For a new installation: "Every 5 minutes" (real time is not recommended). */
         val DEFAULT = MIN_5
 
         /**
-         * Interwał z zapisanej liczby minut. Dłuższe niż tydzień (dawne „co 2 tygodnie” i „co
-         * miesiąc”) to teraz „co tydzień”, a inna nieznana wartość – domyślne „co 5 minut”. Nigdy
-         * nie „Na żywo”, które zużywa najwięcej baterii i danych (0 = świadomie wybrany tryb na żywo).
+         * Interval from the stored number of minutes. Longer than a week (former "every 2 weeks" and "every
+         * month") is now "every week", any other unknown value – the default "every 5 minutes". Never
+         * real time, which uses the most battery and data (0 = real time chosen deliberately).
          */
         fun fromMinutes(minutes: Int): CheckInterval =
             entries.firstOrNull { it.minutes == minutes } ?: if (minutes > WEEK_1.minutes) WEEK_1 else DEFAULT

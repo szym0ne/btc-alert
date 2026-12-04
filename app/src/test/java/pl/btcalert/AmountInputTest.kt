@@ -29,18 +29,18 @@ class AmountInputTest {
         assertEquals("", sanitizePl("abc"))
         assertEquals("1000000", sanitizePl("1000000"))
         assertEquals("96412,5", sanitizePl("96 412,5"))
-        assertEquals("96412,5", sanitizePl("96412.5")) // kropka też jako część dziesiętna
-        assertEquals("96412,55", sanitizePl("96412,555")) // najwyżej 2 miejsca po przecinku
+        assertEquals("96412,5", sanitizePl("96412.5")) // a dot also marks the decimal part
+        assertEquals("96412,55", sanitizePl("96412,555")) // at most 2 decimal places
         assertEquals("5", sanitizePl("0005"))
         assertEquals("0", sanitizePl("0"))
         assertEquals("0,5", sanitizePl(",5"))
-        assertEquals("96412,5", sanitizePl("96,412.50")) // wklejony zapis angielski
-        assertEquals("1000000", sanitizePl("1.000.000")) // wklejony zapis z kropkami
+        assertEquals("96412,5", sanitizePl("96,412.50")) // pasted English notation
+        assertEquals("1000000", sanitizePl("1.000.000")) // pasted notation with dots
     }
 
     @Test
     fun sanitizeEnglish() {
-        assertEquals("100000", sanitizeEn("100,000")) // przecinek = separator tysięcy
+        assertEquals("100000", sanitizeEn("100,000")) // comma = thousands separator
         assertEquals("96412.50", sanitizeEn("96,412.50"))
         assertEquals("1000000", sanitizeEn("1.000.000"))
         assertEquals("0.5", sanitizeEn(".5"))
@@ -75,7 +75,7 @@ class AmountInputTest {
         assertEquals("96,412.5", t.filter(AnnotatedString("96412.5")).text.text)
     }
 
-    /** Kursor: mapowanie mieści się w granicach, rośnie i wraca do tej samej pozycji. */
+    /** Cursor: the mapping stays in bounds, grows and returns to the same position. */
     @Test
     fun cursorMapping() {
         val t = ThousandsSeparatorTransformation(pl.first, pl.second)
@@ -104,10 +104,10 @@ class AmountInputTest {
         assertEquals(100.0, NbpRates.convert(100.0, "usd", null)!!, 0.0)
         assertEquals(400.0, NbpRates.convert(100.0, "pln", rates)!!, 1e-9)
         assertEquals(100.0 * 4.0 / 4.25, NbpRates.convert(100.0, "eur", rates)!!, 1e-9)
-        assertNull(NbpRates.convert(100.0, "pln", null)) // bez kursu NBP nie zgadujemy ceny
+        assertNull(NbpRates.convert(100.0, "pln", null)) // without the NBP rate we do not guess the price
     }
 
-    /** Przeliczanie progów min/max przy zmianie waluty – zaokrąglenie do pełnych jednostek. */
+    /** Converting min/max when the currency changes – rounding to whole units. */
     @Test
     fun thresholdConversion() {
         assertEquals("408350", AmountInput.convert("100000", 4.0835, ','))
@@ -116,7 +116,7 @@ class AmountInputTest {
         assertEquals("1500", AmountInput.convert("1500,4", 1.0, ','))
     }
 
-    /** Waluty bez części dziesiętnej (JPY). */
+    /** Currencies without a decimal part (JPY). */
     @Test
     fun noFractionCurrency() {
         assertEquals("123", AmountInput.sanitize("123,45", pl.first, pl.second, fractionDigits = 0))

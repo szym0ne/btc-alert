@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 
-/** Stan połączenia / trybu sprawdzania pokazywany w aplikacji i w powiadomieniu. */
+/** Connection / checking state shown in the app and in the notification. */
 enum class ConnState { STOPPED, CONNECTING, LIVE, RECONNECTING, NO_NETWORK, POLLING }
 
 data class LiveStatus(val state: ConnState, val attempt: Int = 0)
@@ -19,29 +19,29 @@ fun LiveStatus.label(context: Context): String = when (state) {
         if (attempt > 0) context.getString(R.string.status_reconnecting_attempt, attempt)
         else context.getString(R.string.status_reconnecting)
     ConnState.NO_NETWORK -> context.getString(R.string.status_no_network)
-    // Tylko pierwsza litera mała („co 5 minut”, „alle 5 Minuten” – niemieckie rzeczowniki zostają wielką).
+    // Only the first letter is lowercased ("every 5 minutes", "alle 5 Minuten" – German nouns stay capitalized).
     ConnState.POLLING -> context.getString(
         R.string.status_polling,
         context.getString(Prefs(context).checkInterval.label).replaceFirstChar { it.lowercase(context.appLocale()) },
     )
 }
 
-/** Cena BTC prosto z pary giełdowej (np. BTC/EUR), bez przeliczania. */
+/** BTC price straight from an exchange pair (e.g. BTC/EUR), not converted. */
 data class DirectPrice(val value: Double, val at: Long, val source: PriceSource)
 
 /**
- * Cena do pokazania w danej walucie.
- * [direct] = prosto z giełdy (USD z BTC/USDT, EUR z BTC/EUR…); false = przeliczona z USD po kursie NBP.
+ * Price to show in a given currency.
+ * [direct] = straight from the exchange (USD from BTC/USDT, EUR from BTC/EUR…); false = converted from USD at the NBP rate.
  */
 data class DisplayPrice(val value: Double, val direct: Boolean, val source: PriceSource, val at: Long)
 
-/** Najstarsza cena z pary waluty, jakiej jeszcze używamy, licząc od ostatniej ceny w USD. */
+/** The oldest pair price still used, counted from the last USD price. */
 private const val DIRECT_MAX_LAG_MS = 15 * 60_000L
 
 /**
- * Waluty z parą na Binance (EUR, JPY, MXN, BRL, TRY, ARS): cena prosto z pary, a gdy jej brak
- * albo jest dużo starsza od ceny w USD – przez kurs NBP (poza ARS).
- * Pozostałe (PLN, GBP, CHF, CNY, CAD, AUD, CZK): zawsze z ceny w USD przez kurs NBP.
+ * Currencies with a Binance pair (EUR, JPY, MXN, BRL, TRY, ARS): price straight from the pair, and if it
+ * is missing or much older than the USD price – through the NBP rate (except ARS).
+ * Others (PLN, GBP, CHF, CNY, CAD, AUD, CZK): always from the USD price at the NBP rate.
  */
 fun PriceState.Snapshot.priceIn(currency: String, fx: NbpRates.Rates?): DisplayPrice? {
     val info = Currencies.of(currency) ?: return null
@@ -64,23 +64,23 @@ fun PriceState.Snapshot.priceIn(currency: String, fx: NbpRates.Rates?): DisplayP
     }
 }
 
-/** Stan współdzielony między usługą, alarmami a ekranem (w obrębie procesu aplikacji). */
+/** State shared by the service, alarms and the screen (within the app process). */
 object PriceState {
     data class Snapshot(
-        /** Ostatnia cena BTC w USD (para BTC/USDT na Binance) – podstawa przeliczeń przez NBP. */
+        /** Last BTC price in USD (BTC/USDT pair on Binance) – the basis for NBP conversions. */
         val priceUsd: Double? = null,
         val updatedAt: Long? = null,
         val source: PriceSource? = null,
-        /** Ostatnie ceny z par giełdowych (klucz: kod waluty, np. "eur", "jpy"). */
+        /** Last prices from exchange pairs (key: currency code, e.g. "eur", "jpy"). */
         val direct: Map<String, DirectPrice> = emptyMap(),
-        /** Cena w zapisanej walucie [currency] (powiadomienie i alerty). */
+        /** Price in the saved currency [currency] (notification and alerts). */
         val price: Double? = null,
         val currency: String = "usd",
         val status: LiveStatus = LiveStatus(ConnState.STOPPED),
         val error: String? = null,
         val monitoring: Boolean = false,
         val nextCheckAt: Long = 0L,
-        /** Ostatnie nieudane sprawdzenie w trybie okresowym; 0 – ostatnie się udało. */
+        /** Last failed check in periodic mode; 0 – the last one succeeded. */
         val failedAt: Long = 0L,
         val fx: NbpRates.Rates? = null,
     )
@@ -91,7 +91,7 @@ object PriceState {
     @Volatile
     private var restored = false
 
-    /** Po uruchomieniu procesu wczytuje ostatnio zapisany stan (np. cenę z ostatniego sprawdzenia). */
+    /** After the process starts, loads the last saved state (e.g. the price from the last check). */
     fun restore(context: Context) {
         if (restored) return
         restored = true
@@ -118,7 +118,7 @@ object PriceState {
         }
     }
 
-    /** Zapisuje nowe ceny (w USD i/lub z par giełdowych, z jednego źródła) i zwraca nowy stan. */
+    /** Stores new prices (in USD and/or from exchange pairs, from one source) and returns the new state. */
     fun applyQuote(quote: PriceSources.Quote, fx: NbpRates.Rates?): Snapshot = _state.updateAndGet {
         val now = System.currentTimeMillis()
         it.copy(
@@ -131,12 +131,12 @@ object PriceState {
         )
     }
 
-    /** Cena w zapisanej walucie (dla powiadomienia i alertów). */
+    /** Price in the saved currency (for the notification and alerts). */
     fun setPrice(price: Double?, currency: String, error: String?): Snapshot = _state.updateAndGet {
         it.copy(price = price, currency = currency, error = error)
     }
 
-    /** Po zapisaniu innej waluty: cena w nowej walucie od razu, z ostatnich cen. */
+    /** After saving another currency: price in the new currency right away, from the last prices. */
     fun onCurrencyChanged(currency: String) = _state.update { s ->
         if (s.currency == currency) s
         else s.copy(currency = currency, price = s.priceIn(currency, s.fx)?.value, error = null)

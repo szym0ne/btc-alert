@@ -14,30 +14,30 @@ object Notifications {
     const val CHANNEL_MONITOR = "monitor"
     const val CHANNEL_ALERT = "price_alert"
 
-    /** Stałe powiadomienie trybu na żywo – należy do usługi pierwszoplanowej. */
+    /** Ongoing notification of the real-time mode – belongs to the foreground service. */
     const val ID_LIVE = 1
 
     /**
-     * Stałe powiadomienie trybów okresowych – należy do [StatusService], która tylko je trzyma.
-     * Gdy Android nie pozwala uruchomić usługi, to samo powiadomienie jest zwykłym powiadomieniem.
+     * Ongoing notification of periodic modes – belongs to [StatusService], which only holds it.
+     * When Android does not allow starting the service, the same notification is an ordinary one.
      */
     const val ID_PERIODIC = 2
 
     const val ID_ALERT_LOW = 100
     const val ID_ALERT_HIGH = 101
 
-    /** Ciche „Nie udało się sprawdzić ceny” – tylko bez stałego powiadomienia. */
+    /** Silent "Couldn't check the price" – only without the ongoing notification. */
     const val ID_CHECK_FAILED = 102
 
     private const val RC_OPEN = 0
     private const val RC_STOP = 1
     private const val RC_DISMISSED = 2
 
-    /** Przyciski i usunięcie alertów: + [AlertSide.ordinal], żeby minimum i maksimum miały osobne. */
+    /** Buttons and removal of alerts: + [AlertSide.ordinal], so that minimum and maximum have their own. */
     private const val RC_ALERT_STOP = 10
     private const val RC_ALERT_REMOVED = 20
 
-    /** Tworzy kanały (albo aktualizuje ich nazwy po zmianie języka). */
+    /** Creates the channels (or updates their names after a language change). */
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
@@ -76,10 +76,10 @@ object Notifications {
         )
 
     /**
-     * Stałe, ciche powiadomienie – wspólne dla wszystkich trybów. Tytuł pokazuje stan ceny:
-     * „📉 BTC poniżej minimum”, „📈 BTC powyżej maksimum”, a w zakresie „BTC Alert aktywny”.
-     * Z opcją „Ukryj cenę między min a max” zwinięte powiadomienie w zakresie pokazuje tylko tryb
-     * („Co 5 minut”), a cenę dopiero po rozwinięciu.
+     * Silent ongoing notification – shared by all modes. The title shows the price state:
+     * "📉 BTC below your minimum", "📈 BTC above your maximum", and in range "BTC Alert active".
+     * With "Hide the price between min and max" the collapsed notification in range shows only the mode
+     * ("Every 5 minutes"), and the price only when expanded.
      */
     fun status(context: Context): Notification {
         val prefs = Prefs(context)
@@ -108,19 +108,19 @@ object Notifications {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openAppIntent(context))
-            // Android 14+ pozwala przesunąć każde powiadomienie – wtedy pokazujemy je od razu ponownie.
+            // Android 14+ allows swiping away any notification – it is shown again right away then.
             .setDeleteIntent(receiverIntent(context, AlarmReceiver.ACTION_STATUS_DISMISSED, RC_DISMISSED))
             .addAction(0, context.getString(R.string.action_stop), receiverIntent(context, AlarmReceiver.ACTION_STOP, RC_STOP))
             .build()
     }
 
     /**
-     * Treść stałego powiadomienia, np.:
-     *  BTC: 385 412 PLN · Na żywo
-     *  BTC: 385 412 PLN · Co 5 minut
-     *  Sprawdzenie 14:05 · następne 14:10   (po błędzie: Sprawdzenie 14:05 · błąd 14:10 · następne 14:15)
-     *  min 350 000 PLN · max 400 000 PLN
-     * Kwoty bez części dziesiętnej – czytelniej (na ekranie aplikacji są z groszami).
+     * Text of the ongoing notification, e.g.:
+     *  BTC: 385,412 PLN · Real time
+     *  BTC: 385,412 PLN · Every 5 minutes
+     *  Checked 14:05 · next 14:10   (after an error: Checked 14:05 · failed 14:10 · next 14:15)
+     *  min 350,000 PLN · max 400,000 PLN
+     * Amounts without decimals – easier to read (the main screen shows them in full).
      */
     fun statusText(context: Context): String {
         val prefs = Prefs(context)
@@ -155,62 +155,62 @@ object Notifications {
     }
 
     /**
-     * Tryb w stałym powiadomieniu: interwał („Co 5 minut”), „Na żywo” albo stan połączenia.
-     * Przy „Sprawdzaj też po odblokowaniu” ([unlockCheck]) z kłódką: „Co godzinę + 🔓”.
+     * Mode in the ongoing notification: the interval ("Every 5 minutes"), "Real time" or connection state.
+     * With "Also check after unlocking" ([unlockCheck]) a padlock is added: "Every hour + 🔓".
      */
     private fun statusMode(context: Context, interval: CheckInterval, s: PriceState.Snapshot, unlockCheck: Boolean): String =
         when {
             !interval.isLive -> context.getString(interval.label) + if (unlockCheck) UNLOCK_MARK else ""
             s.status.state == ConnState.LIVE -> context.getString(R.string.notif_mode_live)
-            else -> s.status.label(context) // np. „Ponowne łączenie… (próba 2)”
+            else -> s.status.label(context) // e.g. "Reconnecting… (attempt 2)"
         }
 
-    /** „ + 🔓” (otwarta kłódka) – dopisek przy interwale, gdy cena jest sprawdzana także po odblokowaniu. */
+    /** " + 🔓" (open padlock) – added to the interval when the price is also checked after unlocking. */
     private const val UNLOCK_MARK = " + 🔓"
 
-    /** Cena w zapisanej walucie: bieżąca albo z ostatniego sprawdzenia. */
+    /** Price in the saved currency: the current one or from the last check. */
     private fun currentPrice(prefs: Prefs, s: PriceState.Snapshot): Double? = when {
         s.price != null && s.currency == prefs.currency -> s.price
         prefs.lastPriceCurrency == prefs.currency -> prefs.lastPrice
         else -> null
     }
 
-    /** Położenie ceny względem progów – tytuł stałego powiadomienia. */
+    /** Price position relative to the thresholds – title of the ongoing notification. */
     fun currentZone(context: Context): PriceZone? {
         val prefs = Prefs(context)
         return AlertLogic.zone(currentPrice(prefs, PriceState.state.value), prefs.minPrice, prefs.maxPrice)
     }
 
     /**
-     * Użytkownik wyłączył stałe powiadomienie i przesunął powiadomienie trybu na żywo –
-     * nie pokazujemy go ponownie, dopóki monitoring nie zostanie uruchomiony od nowa.
+     * The user turned off the ongoing notification and swiped away the real-time one –
+     * it is not shown again until monitoring is started anew.
      */
     @Volatile
     var liveDismissed = false
 
     /**
-     * Po tylu ms od odblokowania ([android.content.Intent.ACTION_USER_PRESENT]) usługi wysyłają
-     * stałe powiadomienie ponownie, bez zmiany treści.
+     * This many ms after unlocking ([android.content.Intent.ACTION_USER_PRESENT]) the services post
+     * the ongoing notification again, with unchanged text.
      *
-     * HyperOS 3 (Xiaomi) w chwili zejścia blokady ekranu zwija do „nieistotnych” starsze
-     * powiadomienia, także powiadomienia usług (test 29.11.2026: tablet nieużywany przez noc).
-     * Każda aktualizacja już po zwinięciu przywraca powiadomienie na listę, a wysłana przed
-     * odblokowaniem nie pomaga. Zapas 2 s, bo zwijanie i `USER_PRESENT` dzieli kilka milisekund,
-     * a kolejność może zależeć od sposobu odblokowania. Tak samo robi Screen Time.
+     * HyperOS 3 (Xiaomi) folds older notifications into "unimportant" when the lock screen goes away,
+     * including those of services (tested 2026-11-29: tablet unused overnight).
+     * Any update after the folding brings the notification back to the list, while one posted before
+     * unlocking does not help. 2 s of margin, because folding and `USER_PRESENT` are milliseconds apart
+     * and their order may depend on the way of unlocking. Screen Time does the same.
      */
     const val REPOST_AFTER_UNLOCK_MS = 2_000L
 
     /**
-     * Pokazuje / odświeża stałe powiadomienie właściwe dla bieżącego trybu (albo usuwa je,
-     * gdy monitoring jest wyłączony).
+     * Shows / refreshes the ongoing notification for the current mode (or removes it
+     * when monitoring is off).
      *
-     * W trybach okresowych powiadomienie przejmuje [StatusService] (uruchamiana tu, jeśli nie
-     * działa), więc system nie usunie go razem z zamknięciem aplikacji w tle.
+     * In periodic modes [StatusService] takes the notification over (it is started here if not
+     * running), so the system does not remove it when it kills the app in the background.
      *
-     * Wyłączone w ustawieniach: w trybach okresowych nie ma go wcale (ani usługi). W trybie na żywo
-     * Android wymaga powiadomienia dla usługi działającej w tle – zostaje, ale po przesunięciu nie
-     * wraca. Zminimalizować je może tylko użytkownik w ustawieniach kanału (system podnosi ważność
-     * powiadomień usług ustawioną przez aplikację na „minimalną”).
+     * Turned off in settings: in periodic modes there is none at all (nor the service). In real time
+     * Android requires a notification for a service running in the background – it stays, but does not
+     * return after being swiped away. Only the user can minimize it in the channel settings (the system
+     * raises the importance of service notifications that the app set to "minimal").
      */
     @SuppressLint("MissingPermission")
     fun showStatus(context: Context) {
@@ -221,20 +221,20 @@ object Notifications {
         }
         val nm = NotificationManagerCompat.from(context)
         if (!nm.areNotificationsEnabled()) {
-            StatusService.stop(context) // powiadomień i tak nie widać
+            StatusService.stop(context) // notifications are not visible anyway
             return
         }
         ensureChannels(context)
         val enabled = prefs.statusNotificationEnabled
         if (prefs.checkInterval.isLive) {
-            StatusService.stop(context) // powiadomienie trybu na żywo należy do jego usługi
+            StatusService.stop(context) // the real-time notification belongs to its own service
             nm.cancel(ID_PERIODIC)
             if (enabled || !liveDismissed) nm.notify(ID_LIVE, status(context))
         } else {
             nm.cancel(ID_LIVE)
             if (enabled) {
-                nm.cancel(ID_CHECK_FAILED) // błąd widać w stałym powiadomieniu
-                // Aktualna treść od razu. Działająca usługa zachowuje je jako swoje (ten sam identyfikator).
+                nm.cancel(ID_CHECK_FAILED) // the error is visible in the ongoing notification
+                // Current text right away. A running service keeps it as its own (same id).
                 nm.notify(ID_PERIODIC, status(context))
                 StatusService.ensureStarted(context)
             } else {
@@ -244,12 +244,12 @@ object Notifications {
         }
     }
 
-    /** Użytkownik przesunął stałe powiadomienie. */
+    /** The user swiped away the ongoing notification. */
     fun onStatusDismissed(context: Context) {
         val prefs = Prefs(context)
         if (!prefs.monitoring) return
         if (prefs.statusNotificationEnabled) {
-            showStatus(context) // włączone – pokazujemy je od razu ponownie
+            showStatus(context) // enabled – show it again right away
         } else {
             liveDismissed = true
         }
@@ -260,21 +260,21 @@ object Notifications {
     }
 
     fun cancelStatus(context: Context) {
-        StatusService.stop(context) // powiadomienia usługi nie da się usunąć samym cancel()
+        StatusService.stop(context) // a service notification cannot be removed with cancel() alone
         val nm = NotificationManagerCompat.from(context)
         nm.cancel(ID_LIVE)
         nm.cancel(ID_PERIODIC)
     }
 
     /**
-     * Alert o progu – zawsze z tym samym identyfikatorem, więc zastępuje poprzedni:
-     *  📉 BTC spadł do minimum! · Cena: 349 120 PLN (próg: 350 000 PLN)
-     *  📉 BTC nadal poniżej minimum · Cena: …              (po usunięciu alertu)
-     *  ↩️ BTC wrócił powyżej minimum · Alert o 14:05 przy 349 120 PLN, powrót o 14:40
-     *  📉 BTC znowu spadł do minimum! · Cena: … · Wcześniej: alert o 14:05, powrót o 14:40
-     * Dźwięk według [AlertDecision.sound]: nowe powiadomienie zawsze, „wrócił” nigdy, „znowu…” najwyżej
-     * co 30 minut. Bez dźwięku zmienia się tylko powiadomienie, które jest na liście
-     * (`setOnlyAlertOnce`). Usunięcie z listy zgłasza [AlarmReceiver.ACTION_ALERT_REMOVED].
+     * Threshold alert – always with the same id, so it replaces the previous one:
+     *  📉 BTC dropped to your minimum! · Price: 349,120 PLN (threshold: 350,000 PLN)
+     *  📉 BTC is still below your minimum · Price: …       (after the alert was removed)
+     *  ↩️ BTC is back above your minimum · Alert at 14:05 (349,120 PLN), back at 14:40
+     *  📉 BTC dropped to your minimum again! · Price: … · Earlier: alert at 14:05, back at 14:40
+     * Sound according to [AlertDecision.sound]: a new notification always, "back" never, "again…" at most
+     * every 30 minutes. Only a notification that is on the list changes without sound
+     * (`setOnlyAlertOnce`). Removal from the list is reported by [AlarmReceiver.ACTION_ALERT_REMOVED].
      */
     @SuppressLint("MissingPermission")
     fun priceAlert(
@@ -289,7 +289,7 @@ object Notifications {
     ): Boolean {
         ensureChannels(context)
         val nm = NotificationManagerCompat.from(context)
-        if (!nm.areNotificationsEnabled()) return false // nic się nie pokaże – wywołujący może spróbować później
+        if (!nm.areNotificationsEnabled()) return false // nothing would be shown – the caller may try later
         val locale = context.appLocale()
         fun money(v: Double) = formatPrice(v, currency, locale, wholeUnits = true)
         fun time(t: Long) = formatTime(t, locale, withSeconds = false)
@@ -307,7 +307,7 @@ object Notifications {
         } else {
             context.getString(R.string.alert_text, money(price), money(threshold))
         }
-        // „znowu…”: także poprzedni alert i powrót – widać, że cena w międzyczasie wracała.
+        // "again…": also the previous alert and return – shows that the price came back in the meantime.
         val earlier = if (d.post == AlertPost.AGAIN && old.alertAt > 0 && old.returnedAt > 0) {
             context.getString(R.string.alert_earlier_text, time(old.alertAt), time(old.returnedAt))
         } else null
@@ -330,9 +330,9 @@ object Notifications {
             )
         if (earlier != null) b.setStyle(NotificationCompat.BigTextStyle().bigText("$text\n$earlier"))
         if (restore) {
-            // Przywrócenie po restarcie to nowe powiadomienie, więc setOnlyAlertOnce go nie wycisza.
-            // Własna grupa bez podsumowania z GROUP_ALERT_SUMMARY – tak działa setSilent(), tylko bez
-            // wspólnej grupy „silent”, w której jest już stałe powiadomienie.
+            // Restoring after a reboot posts a new notification, so setOnlyAlertOnce does not silence it.
+            // Own group without a summary and with GROUP_ALERT_SUMMARY – that is how setSilent() works, only
+            // without the common "silent" group, which already holds the ongoing notification.
             b.setGroup(GROUP_RESTORED + side.name)
             b.setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
         }
@@ -343,9 +343,9 @@ object Notifications {
     private const val GROUP_RESTORED = "pl.btcalert.restored_"
 
     /**
-     * Po odblokowaniu: alerty z listy wysłane ponownie po cichu, bez zmiany treści (ten sam obiekt
-     * z [Notification.FLAG_ONLY_ALERT_ONCE]). HyperOS 3 przy odblokowaniu zwija starsze
-     * powiadomienia – także alerty, np. z nocy – a każda aktualizacja po zwinięciu je przywraca
+     * After unlocking: listed alerts are posted again quietly, with unchanged text (the same object
+     * with [Notification.FLAG_ONLY_ALERT_ONCE]). HyperOS 3 folds older notifications on unlock –
+     * alerts too, e.g. from the night – and any update after the folding brings them back
      * ([REPOST_AFTER_UNLOCK_MS]).
      */
     @SuppressLint("MissingPermission")
@@ -365,8 +365,8 @@ object Notifications {
     }
 
     /**
-     * Seria nieudanych sprawdzeń ([FailureLogic]) bez stałego powiadomienia: ciche powiadomienie.
-     * @return false, gdy powiadomienia są wyłączone.
+     * Series of failed checks ([FailureLogic]) without the ongoing notification: a silent notification.
+     * @return false when notifications are turned off.
      */
     @SuppressLint("MissingPermission")
     fun checkFailed(context: Context, s: FailureState): Boolean {
@@ -397,8 +397,8 @@ object Notifications {
     }
 
     /**
-     * Bez stałego powiadomienia: po cichu dopisuje do alertów z listy „Ostatnie sprawdzenie
-     * nieudane…” ([failedAt]) albo usuwa dopisek po udanym sprawdzeniu (null).
+     * Without the ongoing notification: quietly adds "Last check failed…" to listed alerts
+     * ([failedAt]) or removes the note after a successful check (null).
      */
     @SuppressLint("MissingPermission")
     fun markAlerts(context: Context, failedAt: Long?) {
@@ -430,14 +430,14 @@ object Notifications {
         }
     }
 
-    /** Treść alertu bez dopisku o nieudanym sprawdzeniu. */
+    /** Alert text without the note about a failed check. */
     private const val EXTRA_BASE_TEXT = "pl.btcalert.base_text"
 
-    /** Czy alert tego progu jest teraz na liście powiadomień. */
+    /** Whether this threshold's alert is on the notification list now. */
     fun isAlertShown(context: Context, side: AlertSide): Boolean = try {
         context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == side.notificationId }
     } catch (e: Exception) {
-        true // nie wiadomo – bezpieczniej nie wysyłać kolejnego alertu
+        true // unknown – safer not to send another alert
     }
 
     fun cancelAlert(context: Context, side: AlertSide) {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tryb jasny. Tło okna = tło ekranu Compose, żeby przy otwieraniu nie było błysku. -->
+    <!-- Light mode. Window background = Compose screen background, so there is no flash on open. -->
     <style name="Theme.BtcAlert" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>

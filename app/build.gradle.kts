@@ -18,14 +18,14 @@ android {
 
     buildTypes {
         release {
-            // R8 usuwa nieużywany kod bibliotek (głównie Compose) i skraca nazwy, a potem
-            // usuwane są nieużywane zasoby – APK jest kilka razy mniejszy niż wersja debug.
+            // R8 removes unused library code (mainly Compose) and shortens names, and then
+            // unused resources are removed – the APK is several times smaller than the debug one.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Próbna wersja release do testów na telefonach: .\gradlew.bat assembleRelease -PtestRelease
-            // podpisuje ją kluczem debug z tego komputera. Bez tego APK nie jest podpisany
-            // (tak buduje F-Droid, który podpisuje go sam). Do publikacji potrzebny własny klucz wydań.
+            // Test release build for phones: .\gradlew.bat assembleRelease -PtestRelease
+            // signs it with this computer's debug key. Without it the APK is unsigned
+            // (F-Droid builds it this way and signs it itself). Publishing needs a separate release key.
             if (project.hasProperty("testRelease")) {
                 signingConfig = signingConfigs.getByName("debug")
             }
@@ -40,11 +40,11 @@ android {
     }
     buildFeatures {
         compose = true
-        // BuildConfig.VERSION_NAME – numer wersji na dole ekranu głównego.
+        // BuildConfig.VERSION_NAME – version number at the bottom of the main screen.
         buildConfig = true
     }
-    // Język można zmienić w aplikacji, więc paczka AAB (Google Play) musi zawierać
-    // wszystkie tłumaczenia – bez dzielenia na osobne pliki dla każdego języka.
+    // The language can be changed in the app, so an AAB (Google Play) must contain
+    // all translations – without splitting into separate files per language.
     bundle {
         language {
             enableSplit = false
@@ -64,7 +64,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    // WebSocket (Binance) i zapytania REST (Binance, CoinGecko, NBP)
+    // WebSocket (Binance) and REST requests (Binance, CoinGecko, NBP)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation("junit:junit:4.13.2")

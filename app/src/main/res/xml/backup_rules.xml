@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Android 8–11: bez kopii zapasowej (android:allowBackup="false" i tak ją wyłącza; reguły są dla
-    porządku – Lint wymaga ich obok data_extraction_rules.xml). Powód w AndroidManifest.xml.
+    Android 8–11: no backup (android:allowBackup="false" turns it off anyway; the rules are here
+    for order – Lint requires them next to data_extraction_rules.xml). Reason in AndroidManifest.xml.
 -->
 <full-backup-content>
     <exclude domain="root" path="." />

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Android 12+: bez kopii w chmurze i bez przenoszenia danych na nowe urządzenie (przy targetSdk 31+
-    samo android:allowBackup="false" nie wyłącza przenoszenia między urządzeniami). Powód w
-    AndroidManifest.xml przy <application>.
+    Android 12+: no cloud backup and no transfer of data to a new device (with targetSdk 31+
+    android:allowBackup="false" alone does not turn off device-to-device transfer). Reason in
+    AndroidManifest.xml at <application>.
 -->
 <data-extraction-rules>
     <cloud-backup>

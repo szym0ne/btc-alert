@@ -9,18 +9,18 @@ import android.os.Build
 import android.os.SystemClock
 
 /**
- * Budzenie aplikacji przez AlarmManager.
+ * Waking the app up with AlarmManager.
  *
- * Zwykłe timery (delay) stoją, gdy telefon głęboko śpi przy wygaszonym ekranie,
- * dlatego okresowe sprawdzenia i strażnik trybu na żywo używają alarmów "WAKEUP",
- * które budzą telefon także w trybie Doze. Dokładne alarmy wymagają uprawnienia
- * „Alarmy i przypomnienia” – bez niego używamy alarmów niedokładnych (Android może je opóźniać).
+ * Ordinary timers (delay) stop when the phone is in deep sleep with the screen off,
+ * so periodic checks and the real-time watchdog use "WAKEUP" alarms,
+ * which wake the phone also in Doze. Exact alarms need the "Alarms & reminders"
+ * permission – without it we use inexact alarms (Android may delay them).
  */
 object AlarmScheduler {
     private const val RC_POLL = 100
     private const val RC_WATCHDOG = 101
 
-    /** Co tyle strażnik sprawdza, czy tryb na żywo działa (i wznawia go, jeśli system go zamknął). */
+    /** How often the watchdog checks that real-time mode works (and resumes it if the system killed it). */
     private const val WATCHDOG_INTERVAL_MS = 15 * 60_000L
 
     fun canScheduleExact(context: Context): Boolean =
@@ -63,7 +63,7 @@ object AlarmScheduler {
                 am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi)
                 return
             } catch (e: SecurityException) {
-                // Uprawnienie cofnięte w międzyczasie – niżej alarm niedokładny.
+                // Permission revoked in the meantime – fall through to an inexact alarm.
             }
         }
         am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi)

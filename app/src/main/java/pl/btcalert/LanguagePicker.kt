@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
-/** Lista wyboru języka – wspólna dla kreatora (pierwszy krok) i ekranu głównego. */
+/** Language list – shared by the wizard (first step) and the main screen. */
 @Composable
 fun LanguageOptions(current: String, onSelect: (String) -> Unit) {
     Column {
@@ -40,8 +40,8 @@ fun LanguageOptions(current: String, onSelect: (String) -> Unit) {
 }
 
 /**
- * Nazwa języka w tym języku („Deutsch”, „日本語”), żeby każdy znalazł swój,
- * albo „Systemowy (Polski)” – język telefonu, w którym aplikacja faktycznie się pokaże.
+ * Language name in that language ("Deutsch", "日本語"), so that everyone finds theirs,
+ * or "System (Polski)" – the phone language the app will actually use.
  */
 @Composable
 fun languageOptionLabel(tag: String): String = when (tag) {
@@ -58,7 +58,7 @@ fun languageOptionLabel(tag: String): String = when (tag) {
     "ja" -> stringResource(R.string.language_ja)
     "zh-CN" -> stringResource(R.string.language_zh)
     else -> {
-        // Język telefonu, a nie aplikacji – po wybraniu np. tureckiego nadal „Systemowy (Polski)”.
+        // The phone's language, not the app's – after choosing e.g. Turkish it is still "System (Polski)".
         val context = LocalContext.current
         val systemName = remember(LocalConfiguration.current) { AppLanguage.systemLanguageName(context) }
         stringResource(R.string.language_system_with, systemName)

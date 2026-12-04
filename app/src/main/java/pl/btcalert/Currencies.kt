@@ -5,37 +5,37 @@ import java.util.Currency
 import java.util.Locale
 
 /**
- * Waluta aplikacji.
- * [binanceSymbol]: para BTC na Binance z ceną bez przeliczania (null = cena zawsze przez kurs NBP).
- * [nbpFallback]: czy przeliczać z USD po kursie NBP, gdy ceny z Binance chwilowo brak.
+ * App currency.
+ * [binanceSymbol]: BTC pair on Binance with a direct price (null = always through the NBP rate).
+ * [nbpFallback]: whether to convert from USD at the NBP rate when the Binance price is missing.
  */
 data class AppCurrency(val code: String, val binanceSymbol: String?, val nbpFallback: Boolean) {
 
     val upper: String get() = code.uppercase(Locale.ROOT)
 
-    /** Para do opisu źródła, np. "BTC/USDT", "BTC/JPY". */
+    /** Pair for the source description, e.g. "BTC/USDT", "BTC/JPY". */
     val pair: String? get() = binanceSymbol?.let { "BTC/" + it.removePrefix("BTC") }
 
-    /** Czy potrzebny jest kurs NBP – zawsze (PLN, GBP…) albo jako zapas (EUR, JPY…). */
+    /** Whether the NBP rate is needed – always (PLN, GBP…) or as a fallback (EUR, JPY…). */
     val needsNbp: Boolean get() = code != "usd" && (binanceSymbol == null || nbpFallback)
 
-    /** Liczba miejsc po przecinku: JPY 0, pozostałe 2. */
+    /** Number of decimal places: JPY 0, others 2. */
     val fractionDigits: Int
         get() = runCatching { Currency.getInstance(upper).defaultFractionDigits }.getOrDefault(2).coerceAtLeast(0)
 
-    /** Nazwa waluty w języku aplikacji, np. „złoty polski”, „Japanese Yen”. */
+    /** Currency name in the app language, e.g. "złoty polski", "Japanese Yen". */
     fun displayName(locale: Locale): String =
         runCatching { Currency.getInstance(upper).getDisplayName(locale) }.getOrDefault(upper)
 }
 
 object Currencies {
 
-    /** W kolejności wyświetlania – według światowej renomy waluty. */
+    /** In display order – by worldwide importance of the currency. */
     val all: List<AppCurrency> = listOf(
         AppCurrency("usd", "BTCUSDT", nbpFallback = false),
         AppCurrency("eur", "BTCEUR", nbpFallback = true),
         AppCurrency("jpy", "BTCJPY", nbpFallback = true),
-        AppCurrency("gbp", null, nbpFallback = true), // para BTC/GBP na Binance jest wstrzymana
+        AppCurrency("gbp", null, nbpFallback = true), // the BTC/GBP pair on Binance is suspended
         AppCurrency("chf", null, nbpFallback = true),
         AppCurrency("cny", null, nbpFallback = true),
         AppCurrency("cad", null, nbpFallback = true),
@@ -45,8 +45,8 @@ object Currencies {
         AppCurrency("pln", null, nbpFallback = true),
         AppCurrency("czk", null, nbpFallback = true),
         AppCurrency("try", "BTCTRY", nbpFallback = true),
-        // Bez zapasu NBP: BTC/ARS odzwierciedla rynkowy kurs peso, a oficjalny kurs NBP
-        // (publikowany raz w tygodniu) potrafi się od niego różnić o ponad 10%.
+        // No NBP fallback: BTC/ARS reflects the market peso rate, while the official NBP rate
+        // (published weekly) can differ from it by more than 10%.
         AppCurrency("ars", "BTCARS", nbpFallback = false),
     )
 
@@ -61,7 +61,7 @@ object Currencies {
         "LU", "MT", "NL", "PT", "SK", "SI", "ES", "AD", "MC", "SM", "VA", "ME", "XK",
     )
 
-    /** Waluta kraju (kod ISO kraju, np. "PL"); USD, gdy waluty kraju nie ma w aplikacji. */
+    /** Currency of a country (ISO code, e.g. "PL"); USD if the app does not have it. */
     fun forCountry(country: String): String = when (country.uppercase(Locale.ROOT)) {
         in euroCountries -> "eur"
         "PL" -> "pln"
@@ -79,6 +79,6 @@ object Currencies {
         else -> "usd"
     }
 
-    /** Waluta kraju ustawionego w telefonie (niezależnie od języka wybranego w aplikacji). */
+    /** Currency of the country set on the phone (regardless of the language chosen in the app). */
     fun local(context: Context): String = forCountry(AppLanguage.systemLocale(context).country)
 }

@@ -16,35 +16,35 @@ import org.json.JSONObject
 import kotlin.random.Random
 
 /**
- * Stałe połączenie WebSocket z Binance – jedno połączenie, kilka strumieni naraz:
- * zawsze BTCUSDT@miniTicker (cena w USD) i para wybranej waluty, jeśli ją ma (np. BTCEUR, BTCJPY),
- * ok. 1 wiadomość/s każdy, z automatycznym ponownym łączeniem.
+ * Permanent WebSocket connection to Binance – one connection, several streams at once:
+ * always BTCUSDT@miniTicker (price in USD) and the selected currency's pair, if any (e.g. BTCEUR, BTCJPY),
+ * about 1 message/s each, with automatic reconnecting.
  *
- * Kiedy łączymy się ponownie:
- *  - **zmiana sieci** (np. Wi-Fi → LTE): [onNetworkAvailable] z nową siecią → natychmiast,
- *  - **brak zasięgu** (np. winda): [onNetworkLost] → czekamy bez prób; po powrocie sieci → natychmiast,
- *  - **zerwane / "martwe" połączenie** (błąd, brak danych przez [STALE_MS]) → z rosnącym opóźnieniem
- *    1 s, 2 s, 4 s … maks. [MAX_BACKOFF_MS] (+ losowy rozrzut), żeby nie przekroczyć limitu połączeń Binance,
- *  - **limit 24 h Binance**: proaktywnie po [ROTATE_AFTER_MS]; jeśli Binance rozłączy wcześniej –
- *    zwykła ścieżka ponownego łączenia.
+ * When we reconnect:
+ *  - **network change** (e.g. Wi-Fi → LTE): [onNetworkAvailable] with a new network → immediately,
+ *  - **no signal** (e.g. an elevator): [onNetworkLost] → wait without trying; network back → immediately,
+ *  - **broken / "dead" connection** (error, no data for [STALE_MS]) → with growing delay
+ *    1 s, 2 s, 4 s … max. [MAX_BACKOFF_MS] (+ random jitter), not to exceed Binance's connection limit,
+ *  - **Binance 24 h limit**: proactively after [ROTATE_AFTER_MS]; if Binance disconnects earlier –
+ *    the usual reconnecting path.
  *
- * Wszystkie metody muszą być wywoływane w [scope] opartym o JEDEN wątek –
- * dzięki temu stan nie wymaga synchronizacji.
+ * All methods must be called in a [scope] based on a SINGLE thread –
+ * so the state needs no synchronization.
  */
 class BinanceLiveFeed(
     private val scope: CoroutineScope,
     private val client: OkHttpClient,
     private val listener: Listener,
-    /** Pary do śledzenia, np. ["BTCUSDT", "BTCJPY"]. */
+    /** Pairs to follow, e.g. ["BTCUSDT", "BTCJPY"]. */
     private var symbols: List<String>,
 ) {
     interface Listener {
-        /** [symbol] = para, np. "BTCUSDT" albo "BTCEUR". */
+        /** [symbol] = pair, e.g. "BTCUSDT" or "BTCEUR". */
         fun onPrice(symbol: String, price: Double)
         fun onStatus(status: LiveStatus)
     }
 
-    /** Zmiana śledzonych par (np. po zapisaniu innej waluty) – łączymy się od razu z nowym zestawem. */
+    /** Followed pairs changed (e.g. another currency saved) – connect with the new set right away. */
     fun setSymbols(newSymbols: List<String>) {
         if (newSymbols == symbols) return
         symbols = newSymbols
@@ -57,7 +57,7 @@ class BinanceLiveFeed(
     private var started = false
     private var socket: WebSocket? = null
 
-    /** Zwiększany przy porzuceniu gniazda – zdarzenia ze starych połączeń są ignorowane. */
+    /** Incremented when a socket is abandoned – events from old connections are ignored. */
     private var generation = 0
     private var attempt = 0
     private var receivedOnCurrent = false
@@ -69,11 +69,11 @@ class BinanceLiveFeed(
     var networkAvailable = false
         private set
 
-    /** True, gdy bieżące połączenie dostarcza dane. */
+    /** True when the current connection delivers data. */
     var isLive = false
         private set
 
-    /** Czas ostatniej wiadomości (SystemClock.elapsedRealtime). */
+    /** Time of the last message (SystemClock.elapsedRealtime). */
     private var lastMessageAt = 0L
 
     fun start(activeNetwork: Network?) {
@@ -90,13 +90,13 @@ class BinanceLiveFeed(
         abandonSocket(graceful = true)
     }
 
-    /** Pojawiła się sieć domyślna – nowa (zmiana Wi-Fi/LTE) albo ta sama po utracie zasięgu. */
+    /** A default network appeared – a new one (Wi-Fi/LTE change) or the same one after signal loss. */
     fun onNetworkAvailable(network: Network) {
         if (!started) return
         val sameNetwork = network == currentNetwork
         currentNetwork = network
         networkAvailable = true
-        // Ta sama sieć i mamy połączenie (np. pierwsze wywołanie zaraz po rejestracji) – nic nie robimy.
+        // Same network and we are connected (e.g. the first call right after registering) – do nothing.
         if (sameNetwork && (socket != null || reconnectJob?.isActive == true)) return
         attempt = 0
         connect()
@@ -112,8 +112,8 @@ class BinanceLiveFeed(
     }
 
     /**
-     * Wywoływane przez alarm-strażnika. Gdy telefon głęboko śpi, zwykłe timery stoją,
-     * więc to jest zabezpieczenie na wypadek "martwego" połączenia, którego nikt nie zauważył.
+     * Called by the watchdog alarm. Ordinary timers stop in deep sleep,
+     * so this is a safeguard against a "dead" connection nobody noticed.
      */
     fun checkHealth() {
         if (!started) return
@@ -129,7 +129,7 @@ class BinanceLiveFeed(
         reconnectJob?.cancel()
         abandonSocket(graceful = true)
         val gen = generation
-        // Przy kolejnych próbach na zmianę serwer główny i zapasowy.
+        // Alternate between the main and the backup server on consecutive attempts.
         val streams = symbols.joinToString("/") { it.lowercase() + "@miniTicker" }
         val url = HOSTS[attempt % HOSTS.size] + "/stream?streams=" + streams
         lastMessageAt = SystemClock.elapsedRealtime()
@@ -161,7 +161,7 @@ class BinanceLiveFeed(
             }
         })
 
-        // Strażnik danych: brak wiadomości przez STALE_MS = połączenie uznajemy za martwe.
+        // Data watchdog: no message for STALE_MS = the connection is considered dead.
         watchdogJob = scope.launch {
             while (isActive) {
                 delay(WATCHDOG_TICK_MS)
@@ -174,7 +174,7 @@ class BinanceLiveFeed(
     }
 
     private fun onOpened(gen: Int) {
-        // Binance zamyka każde połączenie po 24 h – łączymy się ponownie chwilę wcześniej, na własnych warunkach.
+        // Binance closes every connection after 24 h – reconnect a moment earlier, on our own terms.
         rotationJob = scope.launch {
             delay(ROTATE_AFTER_MS)
             if (gen == generation) {
@@ -188,8 +188,8 @@ class BinanceLiveFeed(
         val (symbol, price) = parseTicker(text) ?: return
         lastMessageAt = SystemClock.elapsedRealtime()
         if (!receivedOnCurrent) {
-            // Licznik prób zerujemy dopiero po pierwszych danych, a nie po samym otwarciu połączenia –
-            // serwer, który akceptuje i od razu zamyka, nie wywoła pętli szybkich ponownych połączeń.
+            // Reset the attempt counter only after the first data, not on merely opening a connection –
+            // a server that accepts and closes at once will not cause a fast reconnect loop.
             receivedOnCurrent = true
             attempt = 0
             isLive = true
@@ -203,7 +203,7 @@ class BinanceLiveFeed(
         abandonSocket(graceful = false)
         if (!networkAvailable) {
             listener.onStatus(LiveStatus(ConnState.NO_NETWORK))
-            return // połączymy się, gdy system zgłosi sieć (onNetworkAvailable)
+            return // connect when the system reports a network (onNetworkAvailable)
         }
         val delayMs = backoffMs(attempt)
         attempt++
@@ -226,15 +226,15 @@ class BinanceLiveFeed(
         socket = null
     }
 
-    /** Zdarzenia z wątku OkHttp przenosimy do naszego wątku; ignorujemy te ze starych połączeń. */
+    /** Events from the OkHttp thread are moved to ours; those from old connections are ignored. */
     private fun post(gen: Int, block: () -> Unit) {
         scope.launch { if (started && gen == generation) block() }
     }
 
     /**
-     * Wiadomość ze strumienia łączonego:
+     * Combined stream message:
      * {"stream":"btcusdt@miniTicker","data":{"e":"24hrMiniTicker","s":"BTCUSDT","c":"60145.36",...}}
-     * – "s" to para, "c" to ostatnia cena.
+     * – "s" is the pair, "c" is the last price.
      */
     private fun parseTicker(text: String): Pair<String, Double>? = try {
         val json = JSONObject(text)

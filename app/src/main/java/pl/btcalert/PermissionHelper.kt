@@ -15,13 +15,13 @@ import androidx.annotation.StringRes
 import androidx.core.app.NotificationManagerCompat
 import java.util.Locale
 
-/** Sprawdzanie uprawnień i otwieranie odpowiednich ekranów ustawień. */
+/** Checking permissions and opening the right settings screens. */
 object PermissionHelper {
 
-    /** Marki, które mają własne ustawienia działania w tle (autostart itp.). */
+    /** Brands with their own background settings (autostart etc.). */
     enum class Brand { XIAOMI, HUAWEI, HONOR, OPPO, REALME, ONEPLUS, VIVO, SAMSUNG, OTHER }
 
-    /** Krok kreatora dla danej marki: tytuł, opis i strona z instrukcją na dontkillmyapp.com. */
+    /** Wizard step for a brand: title, description and its guide on dontkillmyapp.com. */
     data class BackgroundGuide(
         @StringRes val title: Int,
         @StringRes val text: Int,
@@ -37,7 +37,7 @@ object PermissionHelper {
         val b = Build.BRAND.lowercase(Locale.ROOT)
         return when {
             m == "xiaomi" || b in setOf("xiaomi", "redmi", "poco") -> Brand.XIAOMI
-            m == "honor" || b == "honor" -> Brand.HONOR // przed Huawei: starsze Honory mają producenta "HUAWEI"
+            m == "honor" || b == "honor" -> Brand.HONOR // before Huawei: older Honor phones report "HUAWEI" as the manufacturer
             m == "huawei" || b == "huawei" -> Brand.HUAWEI
             m == "oneplus" || b == "oneplus" -> Brand.ONEPLUS
             m == "realme" || b == "realme" -> Brand.REALME
@@ -48,11 +48,11 @@ object PermissionHelper {
         }
     }
 
-    /** null = czysty Android (np. Pixel) – nie ma dodatkowych ustawień, krok w kreatorze jest pomijany. */
+    /** null = stock Android (e.g. Pixel) – no additional settings, the wizard step is skipped. */
     fun backgroundGuide(): BackgroundGuide? = when (brand) {
         Brand.XIAOMI -> BackgroundGuide(R.string.guide_xiaomi_title, R.string.guide_xiaomi_text, "xiaomi")
         Brand.HUAWEI -> BackgroundGuide(R.string.guide_huawei_title, R.string.guide_huawei_text, "huawei")
-        // dontkillmyapp.com nie ma osobnej strony dla Honor – ustawienia są takie jak w Huawei.
+        // dontkillmyapp.com has no separate page for Honor – the settings are like Huawei's.
         Brand.HONOR -> BackgroundGuide(R.string.guide_huawei_title, R.string.guide_huawei_text, "huawei")
         Brand.OPPO -> BackgroundGuide(R.string.guide_oppo_title, R.string.guide_oppo_text, "oppo")
         Brand.REALME -> BackgroundGuide(R.string.guide_oppo_title, R.string.guide_oppo_text, "realme")
@@ -71,13 +71,13 @@ object PermissionHelper {
 
     fun exactAlarmsAllowed(context: Context): Boolean = AlarmScheduler.canScheduleExact(context)
 
-    /** Android 12+: dokładne alarmy mogą wymagać zgody użytkownika (od Androida 14 domyślnie są wyłączone). */
+    /** Android 12+: exact alarms may need the user's consent (off by default since Android 14). */
     fun exactAlarmsNeedUserGrant(context: Context): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !exactAlarmsAllowed(context)
 
     /**
-     * Brakujące uprawnienia, które da się sprawdzić programowo (ustawień producenta, np. Autostartu, nie da się).
-     * Dokładne alarmy liczą się tylko w trybie okresowym.
+     * Missing permissions that can be checked in code (vendor settings, e.g. Autostart, cannot).
+     * Exact alarms matter only in periodic mode.
      */
     fun missingPermissions(context: Context, needExactAlarms: Boolean): List<Int> = buildList {
         if (!notificationsEnabled(context)) add(R.string.perm_notifications)
@@ -85,18 +85,18 @@ object PermissionHelper {
         if (needExactAlarms && !exactAlarmsAllowed(context)) add(R.string.perm_exact_alarms)
     }
 
-    /** Ustawienia, których kreator nie poprawi – w karcie każde ma własny przycisk ([openFix]). */
+    /** Settings the wizard cannot fix – each has its own button in the card ([openFix]). */
     enum class SettingIssue(@StringRes val label: Int) {
-        /** Kanał „Alerty cenowe” wyłączony w ustawieniach Androida – alerty byłyby niewidoczne. */
+        /** "Price alerts" channel turned off in Android settings – alerts would be invisible. */
         ALERT_CHANNEL(R.string.perm_alert_channel),
 
-        /** „Oszczędzanie danych” blokuje internet w tle – sprawdzenia bez stałego powiadomienia się nie udają. */
+        /** "Data Saver" blocks background internet – checks without the ongoing notification fail. */
         BACKGROUND_DATA(R.string.perm_background_data),
     }
 
     /**
-     * [needBackgroundData] – tryb okresowy bez stałego powiadomienia: tylko wtedy sprawdzenia działają
-     * w tle (z usługą stałego powiadomienia aplikacja liczy się jako pierwszoplanowa i ma internet).
+     * [needBackgroundData] – periodic mode without the ongoing notification: only then do checks run
+     * in the background (with the ongoing notification's service the app counts as foreground and has internet).
      */
     fun settingIssues(context: Context, needBackgroundData: Boolean): List<SettingIssue> = buildList {
         if (notificationsEnabled(context) && alertChannelBlocked(context)) add(SettingIssue.ALERT_CHANNEL)
@@ -108,12 +108,12 @@ object PermissionHelper {
         SettingIssue.BACKGROUND_DATA -> openBackgroundDataSettings(context)
     }
 
-    /** Kanał alertów wyłączony przez użytkownika (powiadomienia aplikacji mogą być przy tym włączone). */
+    /** Alert channel turned off by the user (the app's notifications may still be on). */
     private fun alertChannelBlocked(context: Context): Boolean =
         context.getSystemService(NotificationManager::class.java)
             .getNotificationChannel(Notifications.CHANNEL_ALERT)?.importance == NotificationManager.IMPORTANCE_NONE
 
-    /** Android „Oszczędzanie danych” włączone, a aplikacja nie ma „nieograniczonego użycia danych”. */
+    /** Android "Data Saver" is on and the app has no "unrestricted data usage". */
     private fun backgroundDataRestricted(context: Context): Boolean =
         context.getSystemService(ConnectivityManager::class.java).restrictBackgroundStatus ==
             ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
@@ -125,8 +125,8 @@ object PermissionHelper {
     }
 
     /**
-     * Ustawienia kanału stałego powiadomienia – tu użytkownik może je zminimalizować albo wyciszyć
-     * (aplikacja nie może sama obniżyć ważności powiadomienia usługi działającej w tle).
+     * Settings of the ongoing notification's channel – the user can minimize or silence it there
+     * (the app itself cannot lower the importance of a background service notification).
      */
     fun openStatusNotificationSettings(context: Context) = openChannelSettings(context, Notifications.CHANNEL_MONITOR)
 
@@ -138,14 +138,14 @@ object PermissionHelper {
         if (!tryStart(context, channel)) openNotificationSettings(context)
     }
 
-    /** „Nieograniczone użycie danych” dla tej aplikacji (wyjątek od oszczędzania danych). */
+    /** "Unrestricted data usage" for this app (exception from Data Saver). */
     private fun openBackgroundDataSettings(context: Context) {
         val intent = Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS)
             .setData(Uri.parse("package:${context.packageName}"))
         tryStart(context, intent) || tryStart(context, appDetailsIntent(context))
     }
 
-    /** Systemowe okno „Zezwolić na działanie w tle bez ograniczeń?” dla tej aplikacji. */
+    /** System dialog "Allow unrestricted background use?" for this app. */
     @SuppressLint("BatteryLife")
     fun requestBatteryUnrestricted(context: Context) {
         val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
@@ -155,7 +155,7 @@ object PermissionHelper {
             tryStart(context, appDetailsIntent(context))
     }
 
-    /** Ekran „Alarmy i przypomnienia” dla tej aplikacji (Android 12+). */
+    /** "Alarms & reminders" screen for this app (Android 12+). */
     fun requestExactAlarms(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
@@ -165,7 +165,7 @@ object PermissionHelper {
         tryStart(context, appDetailsIntent(context))
     }
 
-    /** Ustawienia „Oszczędzanie baterii” aplikacji w MIUI / HyperOS (nieoficjalne). */
+    /** The app's "Battery saver" settings in MIUI / HyperOS (unofficial). */
     fun openXiaomiBatterySettings(context: Context) {
         val miui = component("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity")
             .putExtra("package_name", context.packageName)
@@ -174,15 +174,15 @@ object PermissionHelper {
     }
 
     /**
-     * Ekran ustawień działania w tle właściwy dla marki (autostart, uruchamianie aplikacji itp.).
-     * Ścieżki są nieoficjalne i różnią się między wersjami systemu – próbujemy kolejno,
-     * a na końcu otwieramy ekran informacji o aplikacji.
+     * The brand's background settings screen (autostart, app launch etc.).
+     * The paths are unofficial and differ between system versions – try them one by one,
+     * and finally open the app info screen.
      */
     fun openBackgroundSettings(context: Context) {
         (backgroundIntents(context) + appDetailsIntent(context)).firstOrNull { tryStart(context, it) }
     }
 
-    /** Instrukcja krok po kroku dla marki telefonu na dontkillmyapp.com. */
+    /** Step-by-step guide for the phone brand on dontkillmyapp.com. */
     fun openDontKillMyApp(context: Context, slug: String) {
         tryStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://dontkillmyapp.com/$slug")))
     }
@@ -220,7 +220,7 @@ object PermissionHelper {
         component("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
     )
 
-    /** ColorOS: Oppo, Realme i nowsze OnePlus. */
+    /** ColorOS: Oppo, Realme and newer OnePlus. */
     private fun colorOsIntents() = listOf(
         component("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
         component("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
@@ -238,7 +238,7 @@ object PermissionHelper {
         context.startActivity(intent)
         true
     } catch (e: Exception) {
-        // ActivityNotFoundException lub SecurityException (ekran nie istnieje albo nie jest dostępny)
+        // ActivityNotFoundException or SecurityException (the screen does not exist or is not accessible)
         false
     }
 }

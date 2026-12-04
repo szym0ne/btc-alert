@@ -10,18 +10,18 @@ import android.os.SystemClock
 import java.util.Locale
 
 /**
- * Wybór języka aplikacji: systemowy albo jeden z 12 języków.
+ * App language choice: system default or one of 12 languages.
  *
- * Android 13+: korzystamy z systemowego mechanizmu języka dla aplikacji (LocaleManager) –
- * ten sam wybór jest też dostępny w Ustawieniach → Aplikacje → BTC Alert → Język.
- * Android 8–12: zapisujemy wybór sami i "opakowujemy" kontekst aktywności, usługi i odbiorników.
+ * Android 13+: uses the system per-app language mechanism (LocaleManager) –
+ * the same choice is also in Settings → Apps → BTC Alert → Language.
+ * Android 8–12: we store the choice and wrap the context of the activity, service and receivers.
  */
 object AppLanguage {
     const val SYSTEM = "system"
 
     /**
-     * Języki w kolejności na liście: alfabetycznie według nazwy w danym języku – najpierw alfabet
-     * łaciński, potem cyrylica (Українська), na końcu japoński i chiński.
+     * Languages in list order: alphabetically by their own name – Latin alphabet
+     * first, then Cyrillic (Українська), Japanese and Chinese last.
      */
     val tags = listOf("cs", "de", "en", "es", "fr", "it", "pl", "pt-BR", "tr", "uk", "ja", "zh-CN")
 
@@ -40,19 +40,19 @@ object AppLanguage {
     fun set(context: Context, tag: String) {
         Prefs(context).language = tag
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // System sam odtworzy aktywność w nowym języku.
+            // The system recreates the activity in the new language by itself.
             context.getSystemService(LocaleManager::class.java).applicationLocales =
                 if (tag == SYSTEM) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
         }
     }
 
     /**
-     * Języki ustawione w telefonie, bez języka wybranego w aplikacji.
+     * Languages set on the phone, without the one chosen in the app.
      *
-     * Od Androida 13 Resources.getSystem() i Locale.getDefault() pokazują w aplikacji już jej
-     * własny język (np. samo „tr”, bez kraju) – prawdziwe ustawienia telefonu podaje tylko
-     * LocaleManager. Wynik pamiętamy przez minutę, bo to zapytanie do systemu, a ceny formatujemy
-     * nawet co sekundę. Zmiana konfiguracji aplikacji (np. języka telefonu) unieważnia go od razu.
+     * Since Android 13, Resources.getSystem() and Locale.getDefault() in the app already return its
+     * own language (e.g. just "tr", without a country) – only LocaleManager gives the real phone
+     * settings. The result is cached for a minute, because it is a call to the system and prices are
+     * formatted every second. A configuration change (e.g. phone language) invalidates it at once.
      */
     fun systemLocales(context: Context): LocaleList {
         val inProcess = Resources.getSystem().configuration.locales
@@ -65,7 +65,7 @@ object AppLanguage {
         return locales
     }
 
-    /** Pierwszy język telefonu, np. pl-PL – z niego jest kraj (domyślna waluta) i nazwa przy „Systemowy”. */
+    /** First phone language, e.g. pl-PL – gives the country (default currency) and the name by "System". */
     fun systemLocale(context: Context): Locale =
         systemLocales(context).let { if (it.isEmpty) Locale.getDefault() else it.get(0) }
 
@@ -76,8 +76,8 @@ object AppLanguage {
     private const val SYSTEM_CACHE_MS = 60_000L
 
     /**
-     * Nazwa języka, którego aplikacja użyje przy opcji „Systemowy”:
-     * język telefonu, jeśli aplikacja go ma, w przeciwnym razie angielski.
+     * Name of the language the app will use with the "System" option:
+     * the phone language if the app has it, otherwise English.
      */
     fun systemLanguageName(context: Context): String {
         val system = systemLocale(context)
@@ -85,7 +85,7 @@ object AppLanguage {
         return effective.getDisplayLanguage(effective).replaceFirstChar { it.titlecase(effective) }
     }
 
-    /** Kontekst z wybranym językiem (na Androidzie 13+ system robi to sam). */
+    /** Context in the chosen language (on Android 13+ the system does this). */
     fun wrap(base: Context): Context {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return base
         val tag = Prefs(base).language

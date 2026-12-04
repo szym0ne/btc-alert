@@ -4,12 +4,12 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONObject
 
-/** Ustawienia i ostatni stan aplikacji zapisywane w SharedPreferences. */
+/** Settings and the last app state stored in SharedPreferences. */
 class Prefs(context: Context) {
     private val appContext: Context = context.applicationContext
     private val sp: SharedPreferences = appContext.getSharedPreferences("btc_alert", Context.MODE_PRIVATE)
 
-    // --- Progi alertów ---
+    // --- Alert thresholds ---
 
     var minPrice: Double?
         get() = getDouble(KEY_MIN)
@@ -19,37 +19,37 @@ class Prefs(context: Context) {
         get() = getDouble(KEY_MAX)
         set(v) = putDouble(KEY_MAX, v)
 
-    /** Kod waluty (usd, eur, pln…). Domyślnie waluta kraju ustawionego w telefonie. */
+    /** Currency code (usd, eur, pln…). By default the currency of the country set on the phone. */
     var currency: String
         get() = sp.getString(KEY_CURRENCY, null)?.takeIf { Currencies.of(it) != null } ?: Currencies.local(appContext)
         set(v) = sp.edit().putString(KEY_CURRENCY, v).apply()
 
-    /** Ostatnio wybrana z listy „Więcej” waluta – dostaje własny przycisk. */
+    /** Last currency picked from the "More" list – gets its own button. */
     var recentCurrency: String?
         get() = sp.getString(KEY_RECENT_CURRENCY, null)?.takeIf { Currencies.of(it) != null }
         set(v) = sp.edit().putString(KEY_RECENT_CURRENCY, v).apply()
 
     /**
-     * Częstotliwość sprawdzania. Domyślnie (nowa instalacja) „Co 5 minut”: tryb na żywo jest
-     * niezalecany (bardzo duże zużycie baterii i danych). Do 1.1.7 domyślny był tryb na żywo –
-     * kto zapisał ustawienia, ma je nadal (klucz jest zapisany przy „Zapisz”).
+     * Check frequency. By default (new installation) "Every 5 minutes": real time is not
+     * recommended (very high battery and data use). Real time was the default until 1.1.7 –
+     * whoever saved their settings still has it (the key is written on "Save").
      */
     var checkInterval: CheckInterval
         get() = CheckInterval.fromMinutes(sp.getInt(KEY_INTERVAL, CheckInterval.DEFAULT.minutes))
         set(v) = sp.edit().putInt(KEY_INTERVAL, v.minutes).apply()
 
-    /** Czy użytkownik włączył monitoring (używane m.in. po restarcie telefonu). */
+    /** Whether the user turned monitoring on (used e.g. after a reboot). */
     var monitoring: Boolean
         get() = sp.getBoolean(KEY_MONITORING, false)
         set(v) = sp.edit().putBoolean(KEY_MONITORING, v).apply()
 
-    // --- Stan alertów (patrz AlertLogic) ---
+    // --- Alert state (see AlertLogic) ---
 
     fun threshold(side: AlertSide): Double? = if (side == AlertSide.LOW) minPrice else maxPrice
 
     /**
-     * Stan alertu progu. Klucze low_armed i high_armed są te same co do 1.1.3 – dawniej „alert
-     * uzbrojony” (cena wróciła do zakresu o 0,5%), od 1.1.5 po prostu „cena w zakresie”.
+     * Threshold alert state. Keys low_armed and high_armed are the same as until 1.1.3 – formerly "alert
+     * armed" (price back in range by 0.5%), since 1.1.5 simply "price in range".
      */
     fun alertState(side: AlertSide): AlertState {
         val k = AlertKeys.of(side)
@@ -65,7 +65,7 @@ class Prefs(context: Context) {
 
     fun setAlertState(side: AlertSide, s: AlertState) {
         val k = AlertKeys.of(side)
-        // putString(klucz, null) usuwa wartość.
+        // putString(key, null) removes the value.
         sp.edit()
             .putBoolean(k.inRange, s.inRange)
             .putLong(k.alertAt, s.alertAt)
@@ -77,12 +77,12 @@ class Prefs(context: Context) {
     }
 
     /**
-     * Kiedy ostatnio wysłano albo zmieniono powiadomienie z alertem progu (System.currentTimeMillis);
-     * 0 – nie wiadomo (do 1.1.6). Do przywracania alertu po restarcie telefonu.
+     * When the threshold's alert notification was last posted or changed (System.currentTimeMillis);
+     * 0 – unknown (until 1.1.6). Used to restore the alert after a reboot.
      */
     fun alertPostedAt(side: AlertSide): Long = sp.getLong(AlertKeys.of(side).postedAt, 0L)
 
-    /** Co ostatnio pokazywało powiadomienie z alertem progu; null – nie wiadomo (do 1.1.6). */
+    /** What the threshold's alert notification last showed; null – unknown (until 1.1.6). */
     fun alertLastPost(side: AlertSide): AlertPost? =
         sp.getString(AlertKeys.of(side).lastPost, null)?.let { name -> AlertPost.entries.firstOrNull { it.name == name } }
 
@@ -91,12 +91,12 @@ class Prefs(context: Context) {
         sp.edit().putLong(k.postedAt, at).putString(k.lastPost, post.name).apply()
     }
 
-    /** Alert jest na liście, choć według zapisanego czasu „sprzed restartu” (np. po zmianie zegara). */
+    /** The alert is on the list although its stored time is "before the reboot" (e.g. after a clock change). */
     fun setAlertPostedAt(side: AlertSide, at: Long) {
         sp.edit().putLong(AlertKeys.of(side).postedAt, at).apply()
     }
 
-    /** Po zapisaniu progów: oba alerty od nowa, bez śladu poprzednich. */
+    /** After saving the thresholds: both alerts start anew, without a trace of previous ones. */
     fun resetAlerts() {
         AlertSide.entries.forEach {
             setAlertState(it, AlertState())
@@ -122,13 +122,13 @@ class Prefs(context: Context) {
         }
     }
 
-    // --- Kreator i język ---
+    // --- Wizard and language ---
 
     var onboardingDone: Boolean
         get() = sp.getBoolean(KEY_ONBOARDING, false)
         set(v) = sp.edit().putBoolean(KEY_ONBOARDING, v).apply()
 
-    /** Czy systemowe okno zgody na powiadomienia było już pokazane. */
+    /** Whether the system notification permission dialog has already been shown. */
     var notifPermissionAsked: Boolean
         get() = sp.getBoolean(KEY_NOTIF_ASKED, false)
         set(v) = sp.edit().putBoolean(KEY_NOTIF_ASKED, v).apply()
@@ -137,12 +137,12 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_AUTOSTART, false)
         set(v) = sp.edit().putBoolean(KEY_AUTOSTART, v).apply()
 
-    /** "system" albo znacznik języka z [AppLanguage.tags], np. "pl", "pt-BR". */
+    /** "system" or a language tag from [AppLanguage.tags], e.g. "pl", "pt-BR". */
     var language: String
         get() = sp.getString(KEY_LANGUAGE, AppLanguage.SYSTEM) ?: AppLanguage.SYSTEM
         set(v) = sp.edit().putString(KEY_LANGUAGE, v).apply()
 
-    // --- Nieudane sprawdzenia (patrz CheckFailures) ---
+    // --- Failed checks (see CheckFailures) ---
 
     var failures: FailureState
         get() = FailureState(
@@ -158,14 +158,14 @@ class Prefs(context: Context) {
             .putBoolean(KEY_FAIL_NOTIFIED, v.notified)
             .apply()
 
-    // --- Ostatnia znana cena (pokazywana po ponownym otwarciu aplikacji) ---
+    // --- Last known price (shown when the app is opened again) ---
 
-    /** Ostatnia cena w USD (BTC/USDT) – z niej przeliczamy PLN po kursie NBP. */
+    /** Last price in USD (BTC/USDT) – PLN is converted from it at the NBP rate. */
     val lastPriceUsd: Double? get() = getDouble(KEY_LAST_USD)
     val lastUpdatedAt: Long get() = sp.getLong(KEY_LAST_AT, 0L)
     val lastSource: PriceSource? get() = PriceSource.fromStored(sp.getString(KEY_LAST_SOURCE, null))
 
-    /** Ostatnie ceny z par giełdowych (BTC/EUR, BTC/JPY…). */
+    /** Last prices from exchange pairs (BTC/EUR, BTC/JPY…). */
     val lastDirect: Map<String, DirectPrice>
         get() {
             sp.getString(KEY_LAST_DIRECT, null)?.let { json ->
@@ -180,13 +180,13 @@ class Prefs(context: Context) {
                     }
                 }.getOrDefault(emptyMap())
             }
-            // Zapis z wersji 1.0 – była tylko para BTC/EUR.
+            // Saved by version 1.0 – there was only the BTC/EUR pair.
             val eur = getDouble(KEY_LAST_EUR) ?: return emptyMap()
             val source = PriceSource.fromStored(sp.getString(KEY_LAST_EUR_SOURCE, null)) ?: return emptyMap()
             return mapOf("eur" to DirectPrice(eur, sp.getLong(KEY_LAST_EUR_AT, 0L), source))
         }
 
-    /** Ostatnia cena w zapisanej walucie. */
+    /** Last price in the saved currency. */
     val lastPrice: Double? get() = getDouble(KEY_LAST_PRICE)
     val lastPriceCurrency: String? get() = sp.getString(KEY_LAST_CURRENCY, null)
 
@@ -195,7 +195,7 @@ class Prefs(context: Context) {
         s.direct.forEach { (code, d) ->
             direct.put(code, JSONObject().put("value", d.value).put("at", d.at).put("source", d.source.name))
         }
-        // putString(klucz, null) usuwa wartość.
+        // putString(key, null) removes the value.
         sp.edit()
             .putString(KEY_LAST_USD, s.priceUsd?.toString())
             .putLong(KEY_LAST_AT, s.updatedAt ?: 0L)
@@ -209,40 +209,40 @@ class Prefs(context: Context) {
             .apply()
     }
 
-    // --- Wygląd i stałe powiadomienie ---
+    // --- Appearance and the ongoing notification ---
 
-    /** "system", "light" albo "dark". */
+    /** "system", "light" or "dark". */
     var themeMode: String
         get() = sp.getString(KEY_THEME, AppTheme.SYSTEM) ?: AppTheme.SYSTEM
         set(v) = sp.edit().putString(KEY_THEME, v).apply()
 
-    /** Czy pokazywać stałe ciche powiadomienie „BTC Alert aktywny”. */
+    /** Whether to show the silent ongoing notification "BTC Alert active". */
     var statusNotificationEnabled: Boolean
         get() = sp.getBoolean(KEY_STATUS_NOTIFICATION, true)
         set(v) = sp.edit().putBoolean(KEY_STATUS_NOTIFICATION, v).apply()
 
     /**
-     * „Ukryj cenę między min a max”: gdy cena jest w zakresie, zwinięte stałe powiadomienie
-     * pokazuje tylko tryb (np. „Co 5 minut”), a cenę dopiero po rozwinięciu.
+     * "Hide the price between min and max": when the price is in range, the collapsed ongoing notification
+     * shows only the mode (e.g. "Every 5 minutes"), and the price only when expanded.
      */
     var hidePriceInRange: Boolean
         get() = sp.getBoolean(KEY_HIDE_PRICE_IN_RANGE, false)
         set(v) = sp.edit().putBoolean(KEY_HIDE_PRICE_IN_RANGE, v).apply()
 
     /**
-     * „Sprawdzaj też po odblokowaniu” (tryby okresowe). Działa tylko przy włączonym stałym
-     * powiadomieniu – o odblokowaniu dowiaduje się jego usługa ([StatusService]).
+     * "Also check after unlocking" (periodic modes). Works only with the ongoing notification
+     * on – its service hears about unlocking ([StatusService]).
      */
     var checkOnUnlock: Boolean
         get() = sp.getBoolean(KEY_CHECK_ON_UNLOCK, false)
         set(v) = sp.edit().putBoolean(KEY_CHECK_ON_UNLOCK, v).apply()
 
-    /** Planowany czas następnego sprawdzenia w trybie okresowym (System.currentTimeMillis), 0 = brak. */
+    /** Planned time of the next check in periodic mode (System.currentTimeMillis), 0 = none. */
     var nextCheckAt: Long
         get() = sp.getLong(KEY_NEXT_CHECK, 0L)
         set(v) = sp.edit().putLong(KEY_NEXT_CHECK, v).apply()
 
-    // --- Kurs NBP ---
+    // --- NBP rate ---
 
     var fxRates: NbpRates.Rates?
         get() {
@@ -257,7 +257,7 @@ class Prefs(context: Context) {
                     )
                 }.getOrNull()
             }
-            // Zapis z wersji 1.0 – tylko USD i EUR. fetchedAt = 0, więc przy okazji pobierze się pełna tabela.
+            // Saved by version 1.0 – only USD and EUR. fetchedAt = 0, so the full table will be fetched.
             val usd = getDouble(KEY_FX_USD) ?: return null
             val eur = getDouble(KEY_FX_EUR) ?: return null
             val date = sp.getString(KEY_FX_DATE, null) ?: return null

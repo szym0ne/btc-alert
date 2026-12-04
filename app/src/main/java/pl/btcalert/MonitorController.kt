@@ -5,11 +5,11 @@ import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
 
-/** Jedno miejsce, które włącza / wyłącza monitoring zgodnie z wybraną częstotliwością. */
+/** The single place that turns monitoring on / off according to the chosen frequency. */
 object MonitorController {
     private const val TAG = "MonitorController"
 
-    /** Uruchamia (albo przełącza) monitoring wg aktualnych ustawień. Wywoływane po „Zapisz”, po restarcie telefonu itp. */
+    /** Starts (or switches) monitoring according to current settings. Called after "Save", after a reboot etc. */
     fun start(context: Context) {
         val app = context.applicationContext
         val prefs = Prefs(app)
@@ -22,7 +22,7 @@ object MonitorController {
         val interval = prefs.checkInterval
         if (interval.isLive) {
             AlarmScheduler.scheduleWatchdog(app)
-            Notifications.showStatus(app) // stałe powiadomienie od razu; usługa przejmie je przy starcie
+            Notifications.showStatus(app) // ongoing notification right away; the service takes it over when it starts
             try {
                 PriceMonitorService.start(app, PriceMonitorService.ACTION_SETTINGS_CHANGED)
             } catch (e: Exception) {
@@ -32,8 +32,8 @@ object MonitorController {
             PriceMonitorService.stop(app)
             PriceState.setStatus(LiveStatus(ConnState.POLLING))
             AlarmScheduler.schedulePoll(app, interval.nextDelayMs())
-            Notifications.showStatus(app) // stałe powiadomienie także w trybie okresowym
-            // Pierwsze sprawdzenie od razu, kolejne wg harmonogramu.
+            Notifications.showStatus(app) // ongoing notification in periodic mode too
+            // First check right away, the following ones on schedule.
             app.sendBroadcast(Intent(app, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_POLL))
         }
     }
@@ -49,12 +49,12 @@ object MonitorController {
         PriceState.setStatus(LiveStatus(ConnState.STOPPED))
     }
 
-    /** Po restarcie telefonu, aktualizacji aplikacji lub nadaniu uprawnienia do alarmów. */
+    /** After a reboot, an app update or granting the alarm permission. */
     fun restoreIfEnabled(context: Context) {
         if (Prefs(context).monitoring) start(context)
     }
 
-    /** Pełny restart (np. po zmianie języka – nowa usługa = nowe teksty powiadomień). */
+    /** Full restart (e.g. after a language change – new service = new notification texts). */
     fun restart(context: Context) {
         val app = context.applicationContext
         if (!Prefs(app).monitoring) return
@@ -62,7 +62,7 @@ object MonitorController {
         start(app)
     }
 
-    /** Przy otwarciu aplikacji: upewnij się, że monitoring nadal działa (np. system zamknął usługę). */
+    /** On app open: make sure monitoring still works (e.g. the system killed the service). */
     fun ensureRunning(context: Context) {
         val app = context.applicationContext
         val prefs = Prefs(app)
@@ -76,23 +76,23 @@ object MonitorController {
             }
         } else {
             if (prefs.nextCheckAt < System.currentTimeMillis() - STALE_SCHEDULE_MS) {
-                // Zaplanowany alarm przepadł (np. aplikacja została wymuszenie zatrzymana) – planujemy od nowa.
+                // The scheduled alarm was lost (e.g. the app was force-stopped) – schedule again.
                 AlarmScheduler.schedulePoll(app, prefs.checkInterval.nextDelayMs())
             }
-            Notifications.showStatus(app) // na wypadek, gdyby powiadomienie zniknęło albo system zamknął jego usługę
+            Notifications.showStatus(app) // in case the notification disappeared or the system killed its service
         }
     }
 
-    /** Po włączeniu / wyłączeniu stałego powiadomienia w ustawieniach. */
+    /** After the ongoing notification is turned on / off in the settings. */
     fun applyStatusNotificationSetting(context: Context) {
         Notifications.liveDismissed = false
         Notifications.showStatus(context.applicationContext)
     }
 
     /**
-     * Jednorazowe sprawdzenie ceny: przycisk „Odśwież teraz”.
-     * W trybie okresowym następne sprawdzenie liczy się od tej chwili (np. 13:45 + 2 h = 15:45),
-     * tak jak po każdym sprawdzeniu.
+     * One-off price check: the "Refresh now" button.
+     * In periodic mode the next check counts from now (e.g. 13:45 + 2 h = 15:45),
+     * as after every check.
      */
     fun refreshNow(context: Context) {
         val app = context.applicationContext
@@ -100,11 +100,11 @@ object MonitorController {
     }
 
     /**
-     * Sprawdzenie przy każdym otwarciu aplikacji, także po powrocie do niej (tryby okresowe
-     * i wyłączony monitoring – w trybie na żywo cenę dostarcza usługa). Może wysłać zaległy alert
-     * „nadal…”, ale nie przesuwa następnego sprawdzenia w tle (poza [openReplacesScheduled]).
-     * Najwyżej raz na minutę, patrz [openRefreshDue] – np. obrócenie ekranu albo szybkie przełączanie aplikacji nie
-     * wysyła kolejnych zapytań.
+     * A check every time the app is opened or returned to (periodic modes
+     * and monitoring off – in real time the service provides the price). May send an overdue "still…"
+     * alert, but does not move the next background check (except [openReplacesScheduled]).
+     * At most once a minute, see [openRefreshDue] – e.g. rotating the screen or quickly switching apps
+     * does not send more requests.
      */
     fun refreshOnOpen(context: Context) {
         if (!autoRefreshDue()) return
@@ -113,9 +113,9 @@ object MonitorController {
     }
 
     /**
-     * „Sprawdzaj też po odblokowaniu” (tryby okresowe, wywołuje [StatusService]): zwykłe
-     * sprawdzenie, tak jak z harmonogramu – także z przypomnieniem „nadal…” – a następne liczy się
-     * od tej chwili. Najwyżej raz na minutę, wspólnie ze sprawdzeniem przy otwarciu aplikacji.
+     * "Also check after unlocking" (periodic modes, called by [StatusService]): a regular
+     * check, the same as a scheduled one – including the "still…" reminder – and the next one counts
+     * from now. At most once a minute, shared with the check on app open.
      */
     fun checkOnUnlock(context: Context) {
         if (!autoRefreshDue()) return
@@ -123,7 +123,7 @@ object MonitorController {
         app.sendBroadcast(Intent(app, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_UNLOCK_CHECK))
     }
 
-    /** Sprawdzenie przy otwarciu aplikacji albo po odblokowaniu – najwyżej raz na minutę. */
+    /** Check on app open or after unlocking – at most once a minute. */
     private fun autoRefreshDue(): Boolean {
         val elapsed = SystemClock.elapsedRealtime()
         val due = openRefreshDue(
@@ -137,10 +137,10 @@ object MonitorController {
     }
 
     /**
-     * Czy przy otwarciu aplikacji sprawdzić cenę: nie, gdy ostatnie udane sprawdzenie ([lastCheckAt],
-     * czas zegarowy) albo poprzednia taka próba ([lastAttemptElapsed], czas od uruchomienia telefonu)
-     * były mniej niż minutę temu. Zegar cofnięty przez użytkownika (ostatnie sprawdzenie „w
-     * przyszłości”) sprawdzenia nie blokuje.
+     * Whether to check the price on app open: not if the last successful check ([lastCheckAt],
+     * wall clock) or the previous attempt ([lastAttemptElapsed], time since boot)
+     * was less than a minute ago. A clock set back by the user (last check "in
+     * the future") does not block the check.
      */
     fun openRefreshDue(now: Long, lastCheckAt: Long?, elapsed: Long, lastAttemptElapsed: Long?): Boolean {
         if (lastCheckAt != null && now - lastCheckAt in 0 until OPEN_REFRESH_EVERY_MS) return false
@@ -149,18 +149,18 @@ object MonitorController {
     }
 
     /**
-     * Czy sprawdzenie przy otwarciu aplikacji zastępuje zaplanowane (następne liczy się wtedy od
-     * otwarcia): do zaplanowanego zostało mniej niż 5 minut. Bez tego po otwarciu o 13:30 byłoby
-     * „następne 13:32”. Nie dotyczy interwałów do 5 minut – tam każde otwarcie przesuwałoby
-     * harmonogram. Zaplanowane nieznane albo zaległe ([nextCheckAt] w przeszłości) też zastępuje.
+     * Whether the check on app open replaces the scheduled one (the next then counts from
+     * opening): less than 5 minutes left until it. Otherwise opening at 13:30 could show
+     * "next 13:32". Not for intervals up to 5 minutes – there every opening would move
+     * the schedule. An unknown or overdue check ([nextCheckAt] in the past) is replaced too.
      */
     fun openReplacesScheduled(now: Long, nextCheckAt: Long, interval: CheckInterval): Boolean =
         interval.nextDelayMs() > OPEN_REPLACES_MS && nextCheckAt - now < OPEN_REPLACES_MS
 
     /**
-     * Kiedy (czas od uruchomienia telefonu) ostatnio sprawdzaliśmy cenę przy otwarciu aplikacji
-     * albo po odblokowaniu. Wspólny czas: odblokowanie i zaraz potem otwarcie aplikacji to jedno
-     * zapytanie, a nie dwa.
+     * When (time since boot) the price was last checked on app open
+     * or after unlocking. Shared: unlocking and opening the app right after is one
+     * request, not two.
      */
     @Volatile
     private var lastAutoRefresh: Long? = null

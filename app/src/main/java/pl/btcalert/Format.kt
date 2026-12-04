@@ -11,20 +11,20 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Język do formatowania liczb i dat: ten, w którym aplikacja wyświetla teksty (uwzględnia wybór
- * w aplikacji), a jeśli wybrano go bez regionu – z regionem telefonu (patrz [formatLocale]).
+ * Locale for numbers and dates: the one the app shows its texts in (including the choice
+ * made in the app), and if it has no region – with the phone's region (see [formatLocale]).
  */
 fun Context.appLocale(): Locale {
     val app = resources.configuration.locales.get(0)
-    if (app.country.isNotEmpty()) return app // „Systemowy”, pt-BR, zh-CN – region już jest
+    if (app.country.isNotEmpty()) return app // "System", pt-BR, zh-CN – already have a region
     val system = AppLanguage.systemLocales(this)
     return formatLocale(app, List(system.size()) { system.get(it) })
 }
 
 /**
- * Język wybrany w aplikacji bez regionu (np. „es”) dostaje region z ustawień telefonu,
- * jeśli jest tam ten sam język: Español w Meksyku to 1,234,567.89, a nie hiszpańskie 1.234.567,89.
- * Gdy telefon nie ma tego języka, zostaje wzorcowy zapis języka (np. English → 1,234,567.89).
+ * A language chosen in the app without a region (e.g. "es") gets the region from the phone settings
+ * if the same language is there: Español in Mexico is 1,234,567.89, not the Spanish 1.234.567,89.
+ * If the phone does not have that language, its standard format stays (e.g. English → 1,234,567.89).
  */
 fun formatLocale(app: Locale, system: List<Locale>): Locale {
     if (app.country.isNotEmpty()) return app
@@ -33,9 +33,9 @@ fun formatLocale(app: Locale, system: List<Locale>): Locale {
 }
 
 /**
- * Cena z kodem waluty, np. „385 412,35 PLN”, „9 649 799 JPY” (jen nie ma części dziesiętnej).
- * [wholeUnits] – w powiadomieniach: bez części dziesiętnej, zaokrąglone matematycznie
- * (,50 w górę), np. „385 412 PLN”.
+ * Price with the currency code, e.g. "385 412,35 PLN", "9 649 799 JPY" (the yen has no decimals).
+ * [wholeUnits] – in notifications: without decimals, rounded half up
+ * (.50 goes up), e.g. "385 412 PLN".
  */
 fun formatPrice(value: Double, currency: String, locale: Locale, wholeUnits: Boolean = false): String {
     val digits = if (wholeUnits) 0 else Currencies.of(currency)?.fractionDigits ?: 2
@@ -54,9 +54,9 @@ fun formatRate(value: Double, locale: Locale): String =
     }.format(value)
 
 /**
- * Dziś: sama godzina. Inny dzień: data i godzina, a rok tylko wtedy, gdy data jest w innym roku
- * niż dzisiejsza ([showYear]), np. „2.12, 12:14”, ale pod koniec 2026 „2.01.2027, 12:14”.
- * Kolejność i separatory według języka (np. po angielsku „12/2, 12:14 PM”).
+ * Today: just the time. Another day: date and time, with the year only if it differs from
+ * the current one ([showYear]), e.g. "2.12, 12:14", but "2.01.2027, 12:14" at the end of 2026.
+ * Order and separators follow the language (e.g. "12/2, 12:14 PM" in English).
  */
 fun formatTime(millis: Long, locale: Locale, withSeconds: Boolean = true): String {
     val format = if (DateUtils.isToday(millis)) {
@@ -68,7 +68,7 @@ fun formatTime(millis: Long, locale: Locale, withSeconds: Boolean = true): Strin
     return format.format(Date(millis))
 }
 
-/** Czy pokazać rok: [millis] wypada w innym roku kalendarzowym niż [now] (strefa czasowa telefonu). */
+/** Whether to show the year: [millis] is in a different calendar year than [now] (phone time zone). */
 fun showYear(millis: Long, now: Long): Boolean {
     val c = Calendar.getInstance()
     c.timeInMillis = now
@@ -78,7 +78,7 @@ fun showYear(millis: Long, now: Long): Boolean {
 }
 
 /**
- * Parsuje cenę wpisaną przez użytkownika, akceptując zapis polski i angielski:
+ * Parses a price entered by the user, accepting Polish and English notation:
  * "96412", "96 412,50", "96,412.50", "100,000", "96.412,5".
  */
 fun parsePrice(input: String): Double? {
@@ -87,7 +87,7 @@ fun parsePrice(input: String): Double? {
     val lastComma = s.lastIndexOf(',')
     val lastDot = s.lastIndexOf('.')
     s = when {
-        // Oba separatory: ostatni z nich jest dziesiętny, drugi to separator tysięcy.
+        // Both separators: the last one is decimal, the other is the thousands separator.
         lastComma >= 0 && lastDot >= 0 ->
             if (lastComma > lastDot) s.replace(".", "").replace(',', '.') else s.replace(",", "")
         lastComma >= 0 ->
@@ -99,7 +99,7 @@ fun parsePrice(input: String): Double? {
     return s.toDoubleOrNull()?.takeIf { it > 0 && !it.isInfinite() }
 }
 
-/** "100,000" albo "1.234.567" – separator tysięcy, a nie dziesiętny. */
+/** "100,000" or "1.234.567" – a thousands separator, not a decimal one. */
 private fun isGrouping(s: String, sep: Char): Boolean {
     if (s.count { it == sep } > 1) return true
     val before = s.substringBefore(sep)

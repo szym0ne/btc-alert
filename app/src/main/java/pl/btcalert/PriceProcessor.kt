@@ -7,20 +7,20 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 
 /**
- * Wspólna ścieżka dla każdej nowej ceny (z WebSocketu i z REST):
- * zapis ceny w USD i z par giełdowych → cena w walucie użytkownika (z pary albo przez NBP) →
- * sprawdzenie progów alertów.
+ * Common path for every new price (from the WebSocket and from REST):
+ * save the USD and pair prices → price in the user's currency (from a pair or through NBP) →
+ * check the alert thresholds.
  */
 object PriceProcessor {
 
-    /** Cały jednorazowy pomiar musi zmieścić się w czasie życia BroadcastReceivera. */
+    /** The whole one-off check must fit in the lifetime of a BroadcastReceiver. */
     private const val CHECK_TIMEOUT_MS = 25_000L
 
     /**
-     * [reminders] – czy przy tym sprawdzeniu wolno wysłać kolejny alert („nadal…”) po usunięciu
-     * poprzedniego: tak w tle (harmonogram, tryb na żywo) i przy otwarciu aplikacji, nie po
-     * „Odśwież teraz” i wyborze waluty.
-     * @return cena w walucie użytkownika albo null, gdy nie da się jej ustalić (np. brak kursu NBP).
+     * [reminders] – whether this check may send another alert ("still…") after the previous one was
+     * removed: yes in the background (schedule, real time) and when the app is opened, not after
+     * "Refresh now" or a currency change.
+     * @return price in the user's currency or null if it cannot be determined (e.g. no NBP rate).
      */
     fun process(
         context: Context,
@@ -41,14 +41,14 @@ object PriceProcessor {
         return price
     }
 
-    /** „Brak kursu NBP…” albo – dla waluty bez przeliczania przez NBP (ARS) – „Brak aktualnej ceny…”. */
+    /** "No NBP rate…" or – for a currency not converted through NBP (ARS) – "No current price…". */
     fun noPriceMessage(context: Context, currency: String): String {
         val code = currency.uppercase()
         return if (Currencies.needsNbp(currency)) context.getString(R.string.error_no_fx, code)
         else context.getString(R.string.error_no_price, code)
     }
 
-    /** Jedno sprawdzenie ceny przez REST (tryb okresowy, odświeżenie, zapas). @return true, gdy się udało. */
+    /** One price check through REST (periodic mode, refresh, backup). @return true on success. */
     suspend fun checkOnce(context: Context, checkAlerts: Boolean, reminders: Boolean): Boolean = try {
         withTimeout(CHECK_TIMEOUT_MS) {
             val currency = Prefs(context).currency
@@ -59,14 +59,14 @@ object PriceProcessor {
             ok
         }
     } catch (e: Exception) {
-        // Także TimeoutCancellationException – limit czasu ustawiamy sami.
+        // Also TimeoutCancellationException – we set the time limit ourselves.
         PriceState.setError(context.getString(R.string.error_fetch, e.message ?: e.javaClass.simpleName))
         false
     }
 
     /**
-     * Świeże ceny dla walut wybieranych na ekranie (pokazanie ceny i przeliczenie progów min/max),
-     * także tych jeszcze niezapisanych. Nie wysyła alertów, gdy monitoring jest wyłączony.
+     * Fresh prices for currencies picked on screen (showing the price and converting min/max),
+     * including ones not saved yet. Sends no alerts when monitoring is off.
      */
     suspend fun refreshForDisplay(context: Context, currencies: Collection<String>): Boolean = try {
         withTimeout(CHECK_TIMEOUT_MS) {
@@ -77,8 +77,8 @@ object PriceProcessor {
             if (process(context, quote, persist = true, checkAlerts = prefs.monitoring, reminders = false) != null) {
                 CheckFailures.onSuccess(context)
             }
-            // To też sprawdzenie (z alertami): w trybie okresowym następne liczy się od tej chwili,
-            // tak jak po każdym innym – „Ostatnie sprawdzenie” i „następne” w powiadomieniu się zgadzają.
+            // This is a check too (with alerts): in periodic mode the next one counts from now,
+            // as after any other – the last check and "next" in the notification match.
             if (prefs.monitoring && !prefs.checkInterval.isLive) {
                 AlarmScheduler.schedulePoll(context, prefs.checkInterval.nextDelayMs())
                 Notifications.showStatus(context)
@@ -86,36 +86,36 @@ object PriceProcessor {
             true
         }
     } catch (e: TimeoutCancellationException) {
-        false // za długo – przeliczymy z cen, które już mamy
+        false // took too long – convert from the prices we already have
     } catch (e: CancellationException) {
-        throw e // użytkownik wybrał już inną walutę
+        throw e // the user has already picked another currency
     } catch (e: Exception) {
         false
     }
 }
 
 /**
- * Porównuje cenę z progami i wysyła alerty (decyzje w [AlertLogic]): alert przy przejściu przez
- * próg, „nadal…” po usunięciu alertu, gdy cena wciąż jest poza zakresem, a dla alertu, który
- * jest na liście – „wrócił” po powrocie ceny do zakresu i „znowu…” przy kolejnym przejściu.
+ * Compares the price with the thresholds and sends alerts (decisions in [AlertLogic]): an alert on
+ * crossing, "still…" after the alert was removed and the price is still outside the range, and for
+ * an alert on the list – "back" when the price returns to the range and "again…" on another crossing.
  */
 object AlertChecker {
 
     /**
-     * Kiedy ostatnio sprawdzanie listy powiadomień pokazało alert danego progu
-     * ([SystemClock.elapsedRealtime]); 0 – nie pokazało. W trybie na żywo cena przychodzi co
-     * sekundę, więc listę sprawdzamy najwyżej raz na [SHOWN_CACHE_MS].
+     * When checking the notification list last showed the threshold's alert
+     * ([SystemClock.elapsedRealtime]); 0 – it did not. In real time the price comes every
+     * second, so the list is checked at most once per [SHOWN_CACHE_MS].
      */
     private val shownSeenAt = LongArray(AlertSide.entries.size)
     private const val SHOWN_CACHE_MS = 60_000L
 
     @Synchronized
     fun check(context: Context, prefs: Prefs, price: Double, currency: String, reminders: Boolean) {
-        if (!prefs.monitoring) return // np. cena z WebSocketu, która przyszła tuż po zatrzymaniu
+        if (!prefs.monitoring) return // e.g. a WebSocket price that arrived right after stopping
         val now = System.currentTimeMillis()
         for (side in AlertSide.entries) {
             val threshold = prefs.threshold(side) ?: continue
-            // Najpierw alert sprzed restartu telefonu – decyzja niżej ma widzieć go na liście.
+            // First the alert from before a reboot – the decision below should see it on the list.
             restoreIfClearedByRestart(context, prefs, side, threshold)
             val old = prefs.alertState(side)
             val d = AlertLogic.step(side, price, threshold, old, reminders, now) { isShown(context, side) }
@@ -129,7 +129,7 @@ object AlertChecker {
         }
     }
 
-    /** Po restarcie telefonu (wywołuje [BootReceiver]): przywraca alerty usunięte razem z restartem. */
+    /** After a reboot (called by [BootReceiver]): restores alerts removed by the reboot. */
     @Synchronized
     fun restoreAfterRestart(context: Context) {
         val prefs = Prefs(context)
@@ -141,10 +141,10 @@ object AlertChecker {
     }
 
     /**
-     * Android po restarcie telefonu usuwa wszystkie powiadomienia. Alert, który był wtedy na liście
-     * (nikt nie zgłosił jego usunięcia), wraca po cichu z tą samą treścią – inaczej przy długim
-     * interwale zniknąłby do następnego sprawdzenia, choć użytkownik go nie usunął.
-     * Zwraca true, gdy to był taki alert (przywrócony albo nadal na liście).
+     * Android removes all notifications on reboot. An alert that was on the list then
+     * (nobody reported its removal) comes back quietly with the same text – otherwise with a long
+     * interval it would vanish until the next check although the user did not remove it.
+     * Returns true if it was such an alert (restored or still on the list).
      */
     private fun restoreIfClearedByRestart(context: Context, prefs: Prefs, side: AlertSide, threshold: Double): Boolean {
         val s = prefs.alertState(side)
@@ -152,7 +152,7 @@ object AlertChecker {
         val bootAt = now - SystemClock.elapsedRealtime()
         if (!AlertLogic.clearedByRestart(s, prefs.alertPostedAt(side), bootAt)) return false
         if (Notifications.isAlertShown(context, side)) {
-            // Jednak jest na liście (np. zegar przestawiony do przodu) – nie sprawdzamy tego ponownie.
+            // It is on the list after all (e.g. the clock was moved forward) – do not check this again.
             prefs.setAlertPostedAt(side, now)
             shownSeenAt[side.ordinal] = SystemClock.elapsedRealtime()
             return true
@@ -160,8 +160,8 @@ object AlertChecker {
         val alertPrice = s.alertPrice ?: return false
         val post = AlertLogic.restoredPost(s, prefs.alertLastPost(side))
         val d = AlertDecision(s, post, sound = false)
-        // Powiadomienia wyłączone – nic się nie pokaże; zapisujemy dopiero udane przywrócenie, więc
-        // alert wróci przy pierwszym sprawdzeniu po ich włączeniu.
+        // Notifications are off – nothing would be shown; only a successful restore is recorded, so
+        // the alert comes back at the first check after they are turned on.
         if (!Notifications.priceAlert(context, side, d, AlertState(), alertPrice, threshold, prefs.currency, restore = true)) {
             return true
         }
@@ -170,7 +170,7 @@ object AlertChecker {
         return true
     }
 
-    /** Alert przesunięty albo usunięty przez „Wyczyść wszystko” (powiadomienie daje wtedy znać). */
+    /** Alert swiped away or removed by "Clear all" (the notification reports it then). */
     @Synchronized
     fun onRemoved(context: Context, side: AlertSide) {
         shownSeenAt[side.ordinal] = 0L
@@ -181,9 +181,9 @@ object AlertChecker {
     }
 
     /**
-     * Przy otwarciu aplikacji: alert, którego nie ma już na liście, też liczy się jako usunięty.
-     * Tak jest po jego dotknięciu – wtedy Android nie daje znać o usunięciu. Wyjątek: alert
-     * usunięty przez restart telefonu wraca na listę ([restoreIfClearedByRestart]).
+     * On app open: an alert no longer on the list counts as removed too.
+     * That happens after tapping it – Android does not report the removal then. Exception: an alert
+     * removed by a reboot returns to the list ([restoreIfClearedByRestart]).
      */
     @Synchronized
     fun noteRemoved(context: Context) {
@@ -191,7 +191,7 @@ object AlertChecker {
         val now = System.currentTimeMillis()
         for (side in AlertSide.entries) {
             val s = prefs.alertState(side)
-            if (s.alertAt == 0L || s.removedAt > 0) continue // nie było alertu albo usunięcie już znamy
+            if (s.alertAt == 0L || s.removedAt > 0) continue // there was no alert or its removal is already known
             val threshold = prefs.threshold(side)
             if (threshold != null && prefs.monitoring && restoreIfClearedByRestart(context, prefs, side, threshold)) continue
             val shown = Notifications.isAlertShown(context, side)
@@ -200,7 +200,7 @@ object AlertChecker {
         }
     }
 
-    /** Przycisk „Zatrzymaj monitoring” usunął alert. */
+    /** The "Stop monitoring" button removed the alert. */
     @Synchronized
     fun onCancelled(side: AlertSide) {
         shownSeenAt[side.ordinal] = 0L

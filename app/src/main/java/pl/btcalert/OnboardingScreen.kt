@@ -44,17 +44,17 @@ private fun buildSteps(context: Context): List<Step> = buildList {
     add(Step.WELCOME)
     add(Step.NOTIFICATIONS)
     add(Step.BATTERY)
-    // Android 12/13 zwykle ma to uprawnienie domyślnie – wtedy krok jest pomijany.
+    // Android 12/13 usually has this permission by default – the step is skipped then.
     if (PermissionHelper.exactAlarmsNeedUserGrant(context)) add(Step.EXACT_ALARMS)
-    // Autostart i podobne ustawienia producentów (Xiaomi, Huawei, Samsung…); czysty Android ich nie ma.
+    // Autostart and similar vendor settings (Xiaomi, Huawei, Samsung…); stock Android has none.
     if (PermissionHelper.backgroundGuide() != null) add(Step.BACKGROUND)
     add(Step.DONE)
 }
 
 /**
- * Kreator uprawnień pokazywany przy pierwszym uruchomieniu.
- * [resumeTick] zmienia się przy każdym powrocie do aplikacji (np. z ustawień),
- * dzięki czemu statusy uprawnień są odświeżane.
+ * Permission wizard shown on first launch.
+ * [resumeTick] changes on every return to the app (e.g. from settings),
+ * so the permission statuses are refreshed.
  */
 @Composable
 fun OnboardingScreen(
@@ -66,7 +66,7 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
     val prefs = remember { Prefs(context) }
-    // Lista kroków przetrwa zmianę języka (ekran jest wtedy odtwarzany), więc numer kroku się nie przesunie.
+    // The step list survives a language change (the screen is recreated), so the step number does not shift.
     val stepsKey = rememberSaveable { buildSteps(context).joinToString(",") { it.name } }
     val steps = remember(stepsKey) { stepsKey.split(",").map { Step.valueOf(it) } }
     val guide = remember { PermissionHelper.backgroundGuide() }
@@ -74,7 +74,7 @@ fun OnboardingScreen(
     var backgroundConfirmed by rememberSaveable { mutableStateOf(prefs.autostartConfirmed) }
     val step = steps[index.coerceIn(0, steps.lastIndex)]
 
-    // Odczyt resumeTick wymusza ponowne sprawdzenie po powrocie z ustawień.
+    // Reading resumeTick forces a re-check after returning from settings.
     val notifOk = resumeTick.let { PermissionHelper.notificationsEnabled(context) }
     val batteryOk = resumeTick.let { PermissionHelper.batteryUnrestricted(context) }
     val exactOk = resumeTick.let { PermissionHelper.exactAlarmsAllowed(context) }
@@ -98,7 +98,7 @@ fun OnboardingScreen(
 
         when (step) {
             Step.LANGUAGE -> {
-                // Tytuł i opis w obu językach – zrozumiałe niezależnie od języka telefonu.
+                // Title and description in both languages – understandable whatever the phone language.
                 StepHeader("🌐", stringResource(R.string.wizard_language_title))
                 Text(
                     stringResource(R.string.wizard_language_text),

@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Nieudane sprawdzenia ceny: kiedy przychodzi osobne powiadomienie. */
+/** Failed price checks: when the separate notification comes. */
 class FailureLogicTest {
 
     private val t0 = 1_800_000_000_000L

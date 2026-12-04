@@ -93,10 +93,10 @@ fun MainScreen(
     val snap by PriceState.state.collectAsState()
     val scope = rememberCoroutineScope()
 
-    /** Waluta zaznaczona na ekranie (zapisuje się dopiero po „Zapisz”). */
+    /** Currency selected on screen (saved only after "Save"). */
     var currency by remember { mutableStateOf(prefs.currency) }
 
-    /** Waluta, w której są wpisane kwoty min i max – po przeliczeniu równa [currency]. */
+    /** Currency the min and max amounts are entered in – equal to [currency] after conversion. */
     var fieldsCurrency by remember { mutableStateOf(prefs.currency) }
     val fieldDigits = Currencies.of(fieldsCurrency)?.fractionDigits ?: 2
     var minText by remember {
@@ -109,7 +109,7 @@ fun MainScreen(
     var conversionFailed by remember { mutableStateOf(false) }
     var conversionJob by remember { mutableStateOf<Job?>(null) }
 
-    /** Numer ostatniego przeliczenia – tylko ono zdejmuje blokadę przycisku „Zapisz”. */
+    /** Number of the last conversion – only that one unlocks the "Save" button. */
     var conversionSeq by remember { mutableIntStateOf(0) }
     var recentCurrency by remember { mutableStateOf(prefs.recentCurrency) }
     val localCurrency = remember { Currencies.local(context) }
@@ -134,8 +134,8 @@ fun MainScreen(
     val activeSummary = remember(saveTick, snap.monitoring) { activeAlertsSummary(context, prefs, locale) }
     val shownPrice = snap.priceIn(currency, snap.fx)?.value
 
-    // Pola min i max nie dostają kursora przy otwarciu aplikacji: fokus trzyma cały ekran,
-    // a pole dostaje go dopiero po kliknięciu.
+    // The min and max fields do not get the cursor when the app opens: the whole screen holds focus,
+    // and a field gets it only when tapped.
     val screenFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val leaveFields: () -> Unit = {
@@ -144,18 +144,18 @@ fun MainScreen(
     }
     LaunchedEffect(Unit) { screenFocus.requestFocus() }
 
-    // Przy każdym otwarciu aplikacji, także po powrocie do niej, świeża cena – najwyżej raz na minutę
-    // (w trybie na żywo dostarcza ją usługa). Następnego sprawdzenia w tle to nie przesuwa.
-    // Alert, którego nie ma już na liście (np. dotknięty), liczy się jako usunięty.
+    // A fresh price every time the app is opened or returned to – at most once a minute
+    // (in real time the service provides it). This does not move the next background check.
+    // An alert that is no longer on the list (e.g. tapped) counts as removed.
     LaunchedEffect(resumeTick) {
         AlertChecker.noteRemoved(context)
         if (!liveRunning) MonitorController.refreshOnOpen(context)
     }
 
     /**
-     * Zmiana waluty: „Aktualna cena” od razu w nowej walucie, a kwoty min i max przeliczone
-     * proporcjonalnie – przez stosunek aktualnych cen BTC w obu walutach, z tych samych źródeł
-     * co cena na ekranie (np. USD → PLN po kursie NBP, USD → EUR wg BTC/EUR ÷ BTC/USDT z Binance).
+     * Currency change: "Current price" in the new currency right away, and min and max converted
+     * proportionally – by the ratio of current BTC prices in both currencies, from the same sources
+     * as the price on screen (e.g. USD → PLN at the NBP rate, USD → EUR by BTC/EUR ÷ BTC/USDT from Binance).
      */
     val selectCurrency: (String) -> Unit = select@{ newCurrency ->
         if (newCurrency == currency) return@select
@@ -164,13 +164,13 @@ fun MainScreen(
             prefs.recentCurrency = newCurrency
         }
         currency = newCurrency
-        // Trwające przeliczenie przerywamy – kwoty zostają wtedy w walucie [fieldsCurrency].
+        // Cancel a running conversion – the amounts stay in [fieldsCurrency] then.
         conversionJob?.cancel()
         val seq = ++conversionSeq
         val from = fieldsCurrency
         conversionFailed = false
         if (from == newCurrency) {
-            // Powrót do waluty, w której już są kwoty (np. szybkie USD → EUR → USD) – bez przeliczania.
+            // Back to the currency the amounts are already in (e.g. quick USD → EUR → USD) – no conversion.
             converting = false
             conversionJob = null
             return@select
@@ -179,7 +179,7 @@ fun MainScreen(
         conversionJob = scope.launch {
             try {
                 PriceProcessor.refreshForDisplay(context, listOf(from, newCurrency))
-                ensureActive() // w międzyczasie wybrano inną walutę – przeliczy kolejne zadanie
+                ensureActive() // another currency was selected meanwhile – the next job will convert
                 val s = PriceState.state.value
                 val oldPrice = s.priceIn(from, s.fx)?.value
                 val newPrice = s.priceIn(newCurrency, s.fx)?.value
@@ -192,7 +192,7 @@ fun MainScreen(
                 }
                 fieldsCurrency = newCurrency
             } finally {
-                // Zadanie przerwane kolejnym wyborem waluty nie odblokowuje „Zapisz” w trakcie nowego przeliczenia.
+                // A job interrupted by another currency choice does not unlock "Save" during the new conversion.
                 if (seq == conversionSeq) converting = false
             }
         }
@@ -203,7 +203,7 @@ fun MainScreen(
             .fillMaxSize()
             .focusRequester(screenFocus)
             .focusable()
-            .pointerInput(Unit) { detectTapGestures(onTap = { leaveFields() }) } // dotknięcie poza polem
+            .pointerInput(Unit) { detectTapGestures(onTap = { leaveFields() }) } // tap outside the field
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
@@ -229,7 +229,7 @@ fun MainScreen(
             onRefresh = { MonitorController.refreshNow(context) },
         )
 
-        // Przyciski: USD, EUR, waluta kraju telefonu, ostatnio wybrana z listy; reszta pod „Więcej”.
+        // Buttons: USD, EUR, the phone country's currency, the last one picked from the list; others under "More".
         Text(stringResource(R.string.main_currency), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             quickCurrencies(localCurrency, recentCurrency, currency).forEach { c ->
@@ -292,7 +292,7 @@ fun MainScreen(
                 onChange = {
                     checkOnUnlock = it
                     prefs.checkOnUnlock = it
-                    Notifications.showStatus(context.applicationContext) // od razu „+ 🔓” w powiadomieniu (albo bez)
+                    Notifications.showStatus(context.applicationContext) // "+ 🔓" in the notification right away (or without it)
                 },
             )
         }
@@ -319,7 +319,7 @@ fun MainScreen(
                     prefs.maxPrice = max
                     prefs.currency = currency
                     prefs.checkInterval = interval
-                    prefs.resetAlerts() // oba alerty znowu aktywne
+                    prefs.resetAlerts() // both alerts active again
                     val digits = Currencies.of(currency)?.fractionDigits ?: 2
                     minText = min?.let { AmountInput.toRaw(it, decimalSep, digits) } ?: ""
                     maxText = max?.let { AmountInput.toRaw(it, decimalSep, digits) } ?: ""
@@ -361,7 +361,7 @@ fun MainScreen(
             onChange = {
                 hidePrice = it
                 prefs.hidePriceInRange = it
-                Notifications.showStatus(context.applicationContext) // od razu nowy wygląd powiadomienia
+                Notifications.showStatus(context.applicationContext) // new look of the notification right away
             },
         )
         SettingRow(
@@ -375,7 +375,7 @@ fun MainScreen(
             onClick = { showLanguageDialog = true },
         )
         TextButton(onClick = onOpenWizard) { Text(stringResource(R.string.main_wizard)) }
-        // Numer wersji – przy testach na kilku telefonach od razu widać, która jest zainstalowana.
+        // Version number – when testing on several phones it shows at once which one is installed.
         Text(
             "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
             modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -428,7 +428,7 @@ fun MainScreen(
     }
 }
 
-/** USD, EUR, waluta kraju telefonu i (jeśli jest) ostatnio wybrana z listy albo aktualnie zaznaczona. */
+/** USD, EUR, the phone country's currency and (if any) the last one picked or the one selected now. */
 private fun quickCurrencies(local: String, recent: String?, selected: String): List<String> {
     val list = mutableListOf("usd", "eur")
     if (local !in list) list += local
@@ -437,11 +437,11 @@ private fun quickCurrencies(local: String, recent: String?, selected: String): L
     return list
 }
 
-/** Podpowiedź w polu z kwotą, np. „np. 350 000” – ok. ±10% od aktualnej ceny, zaokrąglone. */
+/** Hint in the amount field, e.g. "e.g. 350 000" – about ±10% of the current price, rounded. */
 @Composable
 private fun examplePlaceholder(value: Double?, locale: Locale): (@Composable () -> Unit)? {
     if (value == null || value <= 0) return null
-    val step = 10.0.pow(floor(log10(value)) - 1) // dwie cyfry znaczące
+    val step = 10.0.pow(floor(log10(value)) - 1) // two significant digits
     val rounded = Math.round(value / step) * step
     val text = stringResource(R.string.main_amount_placeholder, NumberFormat.getIntegerInstance(locale).format(rounded))
     return { Text(text) }
@@ -457,7 +457,7 @@ private fun PriceCard(
     onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
-    // Cena w walucie zaznaczonej na ekranie (także przed zapisaniem).
+    // Price in the currency selected on screen (also before saving).
     val shown = snap.priceIn(currency, snap.fx)
     val noPriceMessage = PriceProcessor.noPriceMessage(context, currency)
 
@@ -503,7 +503,7 @@ private fun PriceCard(
                     Text(noPriceMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
-            // Przy „nieudane” wyżej techniczna treść błędu nic nie wnosi – zostaje tylko brak kursu.
+            // With "failed" above, the technical error text adds nothing – only the missing rate stays.
             snap.error?.takeIf { !failed || it == noPriceMessage }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
@@ -515,10 +515,10 @@ private fun PriceCard(
 }
 
 /**
- * Skąd jest cena:
- *  - prosto z giełdy: „Źródło: Binance BTC/USDT (REST) · 14:05:12”, „Źródło: Binance BTC/JPY (WebSocket) · …”,
- *  - przeliczona przez NBP: „Na podstawie BTC/USDT z Binance WebSocket · 14:05:12”
- *    i „przeliczone po kursie NBP (2026-11-25): 1 USD = 3,6512 PLN”.
+ * Where the price comes from:
+ *  - straight from the exchange: "Source: Binance BTC/USDT (REST) · 14:05:12", "Source: Binance BTC/JPY (WebSocket) · …",
+ *  - converted at the NBP rate: "Based on BTC/USDT from Binance WebSocket · 14:05:12"
+ *    and the NBP rate with its date (2026-11-25): 1 USD = 3.6512 PLN.
  */
 @Composable
 private fun SourceLines(shown: DisplayPrice, currency: String, fx: NbpRates.Rates?, locale: Locale) {
@@ -543,7 +543,7 @@ private fun SourceLines(shown: DisplayPrice, currency: String, fx: NbpRates.Rate
     }
 }
 
-/** Lista wszystkich walut (w kolejności według renomy) z nazwą i źródłem ceny. */
+/** List of all currencies (by importance) with the name and price source. */
 @Composable
 private fun CurrencyDialog(current: String, locale: Locale, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
     AlertDialog(
@@ -602,7 +602,7 @@ private fun StatusNotificationRow(
             Switch(checked = enabled, onCheckedChange = onChange)
         }
         if (!enabled && liveSelected) {
-            // W trybie na żywo powiadomienie jest wymagane – może je zminimalizować tylko użytkownik.
+            // In real time the notification is required – only the user can minimize it.
             Text(stringResource(R.string.main_status_notif_live_note), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.main_status_notif_open)) }
         }
@@ -610,10 +610,10 @@ private fun StatusNotificationRow(
 }
 
 /**
- * Przełącznik zależny od stałego powiadomienia: „Sprawdzaj też po odblokowaniu” (o odblokowaniu
- * dowiaduje się tylko usługa tego powiadomienia) i „Ukryj cenę między min a max”. Bez stałego
- * powiadomienia nieaktywny i wyłączony na ekranie, z podpisem „Wymaga stałego powiadomienia”.
- * Zapisany wybór wraca po ponownym włączeniu powiadomienia.
+ * Switch depending on the ongoing notification: "Also check after unlocking" (only this notification's
+ * service hears about unlocking) and "Hide the price between min and max". Without the ongoing
+ * notification it is inactive and shown as off, with "Requires the ongoing notification".
+ * The saved choice returns when the notification is turned on again.
  */
 @Composable
 private fun DependentSwitchRow(
@@ -654,8 +654,8 @@ private fun DependentSwitchRow(
 }
 
 /**
- * Brakujące uprawnienia ([missing] – poprawia je kreator, przycisk „Napraw”) i ustawienia, których
- * kreator nie obejmuje ([issues] – kanał alertów, oszczędzanie danych), każde z własnym przyciskiem.
+ * Missing permissions ([missing] – fixed by the wizard, the "Fix" button) and settings the wizard
+ * does not cover ([issues] – alert channel, Data Saver), each with its own button.
  */
 @Composable
 private fun MissingPermissionsCard(
@@ -696,11 +696,11 @@ private fun SettingRow(title: String, value: String, onClick: () -> Unit) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
         }
-        Text("▾", fontSize = 19.sp) // ok. 20% większy niż wcześniej (16 sp)
+        Text("▾", fontSize = 19.sp) // about 20% larger than before (16 sp)
     }
 }
 
-/** Rozbudowany wybór częstotliwości: tryb na żywo albo jeden z interwałów okresowych. */
+/** Detailed interval picker: real time or one of the periodic intervals. */
 @Composable
 private fun IntervalDialog(
     current: CheckInterval,
@@ -722,7 +722,7 @@ private fun IntervalDialog(
                 )
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 Text(stringResource(R.string.interval_group_periodic), style = MaterialTheme.typography.labelLarge)
-                // Lista idzie od „co minutę” do „co tydzień” – jedno zdanie zamiast grafiki zużycia.
+                // The list goes from "every minute" to "every week" – one sentence instead of a usage chart.
                 Text(stringResource(R.string.interval_periodic_hint), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.interval_gap_hint), style = MaterialTheme.typography.bodySmall)
                 CheckInterval.entries.filter { !it.isLive }.forEach { option ->

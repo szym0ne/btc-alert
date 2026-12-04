@@ -6,7 +6,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.URLEncoder
 
-/** Skąd pochodzi cena: dostawca i sposób pobrania (WebSocket / REST). */
+/** Where the price comes from: the provider and the way it was fetched (WebSocket / REST). */
 enum class PriceSource(val provider: String, val channel: String?) {
     BINANCE_WS("Binance", "WebSocket"),
     BINANCE_REST("Binance", "REST"),
@@ -15,13 +15,13 @@ enum class PriceSource(val provider: String, val channel: String?) {
     /** "Binance WebSocket", "Binance REST", "CoinGecko". */
     val label: String get() = if (channel == null) provider else "$provider $channel"
 
-    /** Para, z której pochodzi cena w USD: Binance nie ma BTC/USD, tylko BTC/USDT. */
+    /** Pair the USD price comes from: Binance has no BTC/USD, only BTC/USDT. */
     val usdPair: String get() = if (this == COINGECKO) "BTC/USD" else "BTC/USDT"
 
     companion object {
         fun fromStored(value: String?): PriceSource? = value?.let { v ->
             entries.firstOrNull { it.name == v } ?: when {
-                // Zapis z wcześniejszych wersji testowych ("Binance WebSocket" itp.).
+                // Saved by earlier test versions ("Binance WebSocket" etc.).
                 v.contains("WebSocket") -> BINANCE_WS
                 v.contains("REST") -> BINANCE_REST
                 v.contains("CoinGecko") -> COINGECKO
@@ -32,21 +32,21 @@ enum class PriceSource(val provider: String, val channel: String?) {
 }
 
 /**
- * Jednorazowe pobranie ceny BTC przez REST – w USD (para BTC/USDT) i prosto z par Binance
- * dla walut, które je mają (BTC/EUR, BTC/JPY…). Używane w trybie okresowym, przy odświeżaniu
- * i jako zapas, gdy WebSocket jest rozłączony.
+ * One-off BTC price fetch through REST – in USD (BTC/USDT pair) and straight from Binance pairs
+ * for currencies that have them (BTC/EUR, BTC/JPY…). Used in periodic mode, on refresh
+ * and as a backup when the WebSocket is down.
  *
- * Kolejność: Binance (wszystkie pary jednym zapytaniem) → serwer Binance tylko z danymi
- * rynkowymi → sama para BTC/USDT → CoinGecko.
+ * Order: Binance (all pairs in one request) → Binance's market-data-only
+ * server → just the BTC/USDT pair → CoinGecko.
  */
 object PriceSources {
 
-    /** Cena w USD oraz ceny prosto z par giełdowych (klucz: kod waluty, np. "eur"). */
+    /** Price in USD and prices straight from exchange pairs (key: currency code, e.g. "eur"). */
     data class Quote(val usd: Double?, val direct: Map<String, Double>, val source: PriceSource)
 
     private val binanceHosts = listOf("https://api.binance.com", "https://data-api.binance.vision")
 
-    /** @param currencies waluty, dla których potrzebna jest cena prosto z giełdy (USD jest zawsze). */
+    /** @param currencies currencies that need a price straight from the exchange (USD is always included). */
     suspend fun fetchRest(currencies: Collection<String>): Quote {
         val extra = currencies.distinct().mapNotNull { Currencies.of(it) }
             .filter { it.code != "usd" && it.binanceSymbol != null }
@@ -65,8 +65,8 @@ object PriceSources {
                 }
             }
         }
-        // Gdy któraś para jest chwilowo niedostępna, zapytanie o wiele par zwraca błąd –
-        // wtedy przynajmniej cena w USD (reszta zostanie przeliczona przez kurs NBP).
+        // If some pair is temporarily unavailable, a request for many pairs returns an error –
+        // then at least the USD price (the rest is converted at the NBP rate).
         for (host in binanceHosts) {
             try {
                 val price = JSONObject(Http.get("$host/api/v3/ticker/price?symbol=BTCUSDT")).getString("price").toDouble()

@@ -16,18 +16,18 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Usługa pierwszoplanowa trybów okresowych: trzyma stałe powiadomienie „BTC Alert aktywny”, gdy
- * jest ono włączone. Poza tym nic nie robi – nie ma wątków ani połączeń. Cenę sprawdzają alarmy
- * ([AlarmScheduler], [AlarmReceiver]), a treść powiadomienia odświeża [Notifications.showStatus].
+ * Foreground service of periodic modes: holds the ongoing notification "BTC Alert active" when it
+ * is turned on. Does nothing else – no threads or connections. Alarms check the price
+ * ([AlarmScheduler], [AlarmReceiver]), and [Notifications.showStatus] refreshes the notification.
  *
- * Dlaczego usługa, a nie zwykłe powiadomienie: zwykłe powiadomienie nie chroni procesu aplikacji.
- * Między sprawdzeniami działa on wtedy w tle bez żadnej usługi i Xiaomi (HyperOS) po kilku
- * godzinach bezczynności potrafi zamknąć aplikację tak jak „Wymuś zatrzymanie” – Android usuwa
- * przy tym jej powiadomienia i alarmy. Proces z usługą pierwszoplanową system zamyka znacznie
- * rzadziej, a jej powiadomienia nie usuwa nic poza zatrzymaniem usługi (tak działa np. Screen Time).
+ * Why a service and not an ordinary notification: an ordinary one does not protect the app process.
+ * Between checks it runs in the background without any service, and after a few idle hours Xiaomi
+ * (HyperOS) may close the app the way "Force stop" does – Android then removes
+ * its notifications and alarms. The system kills a process with a foreground service much less
+ * often, and nothing but stopping the service removes its notification (like e.g. Screen Time).
  *
- * Po każdym odblokowaniu usługa wysyła powiadomienie ponownie – inaczej HyperOS 3 zwija je do
- * „nieistotnych” ([Notifications.REPOST_AFTER_UNLOCK_MS]).
+ * After every unlock the service posts the notification again – otherwise HyperOS 3 folds it into
+ * "unimportant" ([Notifications.REPOST_AFTER_UNLOCK_MS]).
  */
 class StatusService : Service() {
 
@@ -41,7 +41,7 @@ class StatusService : Service() {
     private val repost = Runnable {
         if (active) {
             Notifications.showStatus(this)
-            Notifications.repostAlertsSilently(this) // alerty z listy też bywają zwijane
+            Notifications.repostAlertsSilently(this) // listed alerts get folded too
         }
     }
 
@@ -50,7 +50,7 @@ class StatusService : Service() {
             if (!isUnlock(context, intent)) return
             handler.removeCallbacks(repost)
             handler.postDelayed(repost, Notifications.REPOST_AFTER_UNLOCK_MS)
-            // „Sprawdzaj też po odblokowaniu” – działa tylko tu, bo tylko ta usługa słyszy odblokowanie.
+            // "Also check after unlocking" – works only here, because only this service hears unlocking.
             if (Prefs(context).checkOnUnlock) MonitorController.checkOnUnlock(context)
         }
     }
@@ -62,22 +62,22 @@ class StatusService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Notifications.ensureChannels(this)
-        // Po startForegroundService() Android wymaga startForeground() – także gdy usługa zaraz się zamknie.
-        // stopSelf(startId), a nie stopSelf(): nowsze, jeszcze nieobsłużone uruchomienie zostaje ważne
-        // (zatrzymanie usługi przed jego startForeground() Android kończy zamknięciem aplikacji z błędem).
+        // After startForegroundService() Android requires startForeground() – even if the service closes at once.
+        // stopSelf(startId), not stopSelf(): a newer start not handled yet stays valid
+        // (stopping the service before its startForeground() makes Android crash the app).
         if (!enterForeground()) {
-            stopSelf(startId) // zostaje zwykłe powiadomienie z Notifications.showStatus
+            stopSelf(startId) // the ordinary notification from Notifications.showStatus stays
             return START_NOT_STICKY
         }
         if (!shouldRun(this)) {
-            // Zanim usługa wystartowała: monitoring zatrzymany, tryb na żywo albo powiadomienie wyłączone.
+            // Before the service started: monitoring stopped, real time, or the notification turned off.
             active = false
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf(startId)
             return START_NOT_STICKY
         }
         active = true
-        return START_STICKY // jeśli system zamknie proces, uruchomi usługę ponownie
+        return START_STICKY // if the system kills the process, it starts the service again
     }
 
     private fun enterForeground(): Boolean = try {
@@ -102,28 +102,28 @@ class StatusService : Service() {
         private const val TAG = "StatusService"
 
         /**
-         * Odbiornik odblokowania ([Intent.ACTION_USER_PRESENT]) – wspólny dla tej usługi i
-         * [PriceMonitorService]. Musi być EXPORTED: na czystym Androidzie (Pixel, GrapheneOS) ten
-         * sygnał wysyła SystemUI, aplikacja z własnym uid, a nie system. Odbiornik NOT_EXPORTED
-         * dostaje tylko sygnały od systemu i własnej aplikacji, więc Android go pomijał (test na
-         * Pixelu 6a 30.11.2026 – w HyperOS działało). Bezpieczne: USER_PRESENT to sygnał chroniony,
-         * zwykła aplikacja nie może go wysłać.
+         * Unlock receiver ([Intent.ACTION_USER_PRESENT]) – shared by this service and
+         * [PriceMonitorService]. Must be EXPORTED: on stock Android (Pixel, GrapheneOS) this
+         * broadcast is sent by SystemUI, an app with its own uid, not by the system. A NOT_EXPORTED receiver
+         * gets only broadcasts from the system and its own app, so Android skipped it (tested on
+         * a Pixel 6a on 2026-11-30 – it worked on HyperOS). Safe: USER_PRESENT is a protected broadcast,
+         * an ordinary app cannot send it.
          */
         fun registerUnlockReceiver(context: Context, receiver: BroadcastReceiver) {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_USER_PRESENT)
-                addAction(Intent.ACTION_SCREEN_ON) // tylko dla telefonów bez blokady ekranu – [isUnlock]
+                addAction(Intent.ACTION_SCREEN_ON) // only for phones without a screen lock – [isUnlock]
             }
             ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
         }
 
         /**
-         * Czy sygnał oznacza odblokowanie: [Intent.ACTION_USER_PRESENT] albo włączenie ekranu
-         * w telefonie bez blokady ekranu (ustawienie „Brak”). Tam Android może nie wysyłać
-         * USER_PRESENT przy każdym włączeniu ekranu, bo nie ma czego odblokowywać. Przy blokadzie
-         * ekranu (także samym przesunięciu) w chwili włączenia ekranu blokada jest widoczna, więc
-         * czekamy na USER_PRESENT. Gdyby przyszły oba sygnały, nic się nie dubluje: ponowne wysłanie
-         * jest jedno, a sprawdzenie ceny najwyżej raz na minutę.
+         * Whether the broadcast means unlocking: [Intent.ACTION_USER_PRESENT], or turning on the screen
+         * of a phone without a screen lock ("None" setting). Android may not send USER_PRESENT there
+         * on every screen-on, as there is nothing to unlock. With a screen
+         * lock (even swipe only) the lock screen is visible when the screen turns on, so
+         * we wait for USER_PRESENT. If both come, nothing is doubled: there is one repost
+         * and a price check at most once a minute.
          */
         fun isUnlock(context: Context, intent: Intent): Boolean = when (intent.action) {
             Intent.ACTION_USER_PRESENT -> true
@@ -131,20 +131,20 @@ class StatusService : Service() {
             else -> false
         }
 
-        /** Usługa jest na pierwszym planie (po startForeground) i nikt jej właśnie nie zatrzymuje. */
+        /** The service is in the foreground (after startForeground) and nobody is stopping it. */
         @Volatile
         var active = false
             private set
 
-        /** Tryb okresowy z włączonym stałym powiadomieniem. */
+        /** Periodic mode with the ongoing notification turned on. */
         fun shouldRun(context: Context): Boolean {
             val prefs = Prefs(context)
             return prefs.monitoring && !prefs.checkInterval.isLive && prefs.statusNotificationEnabled
         }
 
         /**
-         * Uruchamia usługę, jeśli nie działa (np. system zamknął proces). Gdy Android nie pozwala
-         * uruchomić jej z tła, zostaje samo zwykłe powiadomienie z [Notifications.showStatus].
+         * Starts the service if it is not running (e.g. its process was killed). If Android does not allow
+         * starting it from the background, the ordinary notification from [Notifications.showStatus] stays.
          */
         fun ensureStarted(context: Context) {
             if (active) return
@@ -156,9 +156,9 @@ class StatusService : Service() {
         }
 
         /**
-         * Zatrzymuje usługę, jeśli działa. Usługi uruchomionej, ale jeszcze przed startForeground(),
-         * nie zatrzymujemy z zewnątrz (Android zamknąłby wtedy aplikację z błędem) – sama sprawdzi
-         * ustawienia ([shouldRun]) i się zamknie. Dlatego ustawienia trzeba zapisać przed [stop].
+         * Stops the service if it is running. A service started but still before startForeground()
+         * is not stopped from outside (Android would crash the app) – it checks the settings itself
+         * ([shouldRun]) and closes. So the settings must be saved before [stop].
          */
         fun stop(context: Context) {
             if (!active) return

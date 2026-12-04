@@ -7,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Alerty ([AlertLogic]): od 1.1.5 bez marginesu – każde przejście przez próg jest zdarzeniem,
- * a serię dźwięków blokują tylko limity 30 minut i kwadransu po usunięciu.
+ * Alerts ([AlertLogic]): no margin since 1.1.5 – every threshold crossing is an event,
+ * and only the limits of 30 minutes and 15 minutes after removal prevent a series of sounds.
  */
 class AlertLogicTest {
 
@@ -18,7 +18,7 @@ class AlertLogicTest {
     private val minute = 60_000L
     private val second = 1_000L
 
-    /** Sprawdzenie ceny dla minimum; [shown] – czy alert jest na liście powiadomień. */
+    /** A price check for the minimum; [shown] – whether the alert is on the notification list. */
     private fun low(state: AlertState, price: Double, at: Long, shown: Boolean, reminders: Boolean = true) =
         AlertLogic.step(AlertSide.LOW, price, min, state, reminders, at) { shown }
 
@@ -48,7 +48,7 @@ class AlertLogicTest {
 
     @Test
     fun returnsRightAboveTheMinimum() {
-        // Zrzut z 29.11.2026: alert przy 58 635 USD, minimum 58 640 USD, chwilę później 58 641 USD.
+        // Screenshot from 2026-11-29: alert at 58,635 USD, minimum 58,640 USD, a moment later 58,641 USD.
         val a = AlertLogic.step(AlertSide.LOW, 58_635.0, 58_640.0, AlertState(), true, t0) { false }
         val back = AlertLogic.step(AlertSide.LOW, 58_641.0, 58_640.0, a.state, true, t0 + 2 * second) { true }
         assertEquals(AlertPost.RETURNED, back.post)
@@ -59,7 +59,7 @@ class AlertLogicTest {
 
     @Test
     fun nextAlertAfterRemovalWhenStillOutOfRange() {
-        // Alert o 14:00, usunięty o 14:02, sprawdzanie co 5 minut – kolejny o 14:30.
+        // Alert at 14:00, removed at 14:02, checks every 5 minutes – the next one at 14:30.
         val removed = AlertLogic.removed(alerted(), t0 + 2 * minute)
         assertEquals(AlertPost.NONE, low(removed, 348_000.0, t0 + 25 * minute, shown = false).post)
         val d = low(removed, 348_000.0, t0 + 30 * minute, shown = false)
@@ -71,7 +71,7 @@ class AlertLogicTest {
 
     @Test
     fun notRightAfterRemovingAnOldAlert() {
-        // Na żywo: alert o 8:00, usunięty dopiero o 14:00 – kolejny ok. 14:15, a nie sekundę później.
+        // Real time: alert at 8:00, removed only at 14:00 – the next one around 14:15, not a second later.
         val removedAt = t0 + 6 * 60 * minute
         val removed = AlertLogic.removed(alerted(), removedAt)
         assertEquals(AlertPost.NONE, low(removed, 348_000.0, removedAt + second, shown = false).post)
@@ -81,11 +81,11 @@ class AlertLogicTest {
 
     @Test
     fun hourlyChecksBringTheNextAlertAtEveryCheck() {
-        // Co godzinę: alert o 14:00 (kilka sekund pobierania ceny), usunięty o 14:10 – kolejny o 15:00.
+        // Every hour: alert at 14:00 (a few seconds to get the price), removed at 14:10 – next at 15:00.
         val state = alerted(t0 + 5 * second)
         val removed = AlertLogic.removed(state, t0 + 10 * minute)
         assertEquals(AlertPost.STILL, low(removed, 348_000.0, t0 + 60 * minute + second, shown = false).post)
-        // Usunięty o 14:55 – o 15:00 minęło dopiero 5 minut od usunięcia, więc kolejny o 16:00.
+        // Removed at 14:55 – at 15:00 only 5 minutes passed since removal, so the next one at 16:00.
         val late = AlertLogic.removed(state, t0 + 55 * minute)
         assertEquals(AlertPost.NONE, low(late, 348_000.0, t0 + 60 * minute, shown = false).post)
         assertEquals(AlertPost.STILL, low(late, 348_000.0, t0 + 120 * minute, shown = false).post)
@@ -93,7 +93,7 @@ class AlertLogicTest {
 
     @Test
     fun unreportedRemovalCountsFromWhenItWasNoticed() {
-        // Np. po restarcie telefonu: kwadrans liczy się od sprawdzenia, które zauważyło brak alertu.
+        // E.g. after a reboot: the 15 minutes count from the check that noticed the missing alert.
         val first = low(alerted(), 348_000.0, t0 + 40 * minute, shown = false)
         assertEquals(AlertPost.NONE, first.post)
         assertEquals(t0 + 40 * minute, first.state.removedAt)
@@ -104,13 +104,13 @@ class AlertLogicTest {
     fun noDelayedAlertAtManualRefresh() {
         val removed = AlertLogic.removed(alerted(), t0 + minute)
         assertEquals(AlertPost.NONE, low(removed, 348_000.0, t0 + 2 * 60 * minute, shown = false, reminders = false).post)
-        // Pierwszy alert przychodzi także przy takim sprawdzeniu.
+        // The first alert comes at such a check too.
         assertEquals(AlertPost.ALERT, low(AlertState(), 348_000.0, t0, shown = false, reminders = false).post)
     }
 
     /**
-     * Pixel 6a, 3.12.2026, co 2 h: alert o 9:20, cena cały czas pod minimum, otwarcia o 11:17 i 12:24.
-     * Sprawdzenie przy otwarciu przypomina, gdy alert był usunięty – z limitami 30 i 15 minut.
+     * Pixel 6a, 2026-12-03, every 2 h: alert at 9:20, price below minimum all along, opened at 11:17 and 12:24.
+     * The check on app open reminds if the alert was removed – with the 30 and 15 minute limits.
      */
     @Test
     fun openingTheAppRemindsWhenThePreviousAlertWasRemoved() {
@@ -125,24 +125,24 @@ class AlertLogicTest {
     @Test
     fun openingTheAppKeepsTheLimits() {
         val removed = AlertLogic.removed(alerted(), t0 + minute)
-        // Niecałe 30 minut po alercie.
+        // Less than 30 minutes after the alert.
         assertEquals(AlertPost.NONE, low(removed, 348_000.0, t0 + 20 * minute, shown = false).post)
-        // Usunięty w chwili otwarcia (otwarcie przez dotknięcie alertu).
+        // Removed at the moment of opening (opened by tapping the alert).
         val tapped = AlertLogic.removed(alerted(), t0 + 117 * minute)
         assertEquals(AlertPost.NONE, low(tapped, 348_000.0, t0 + 117 * minute, shown = false).post)
-        // Nadal na liście.
+        // Still on the list.
         assertEquals(AlertPost.NONE, low(alerted(), 348_000.0, t0 + 117 * minute, shown = true).post)
     }
 
     @Test
     fun dropReturnDropWithoutTouchingTheAlert() {
-        val a = low(AlertState(), 349_120.0, t0, shown = false) // 14:05 „spadł” – z dźwiękiem
+        val a = low(AlertState(), 349_120.0, t0, shown = false) // 14:05 "dropped" – with sound
         assertEquals(AlertPost.ALERT, a.post)
-        val back = low(a.state, 350_100.0, t0 + 35 * minute, shown = true) // 14:40 „wrócił” – po cichu
+        val back = low(a.state, 350_100.0, t0 + 35 * minute, shown = true) // 14:40 "back" – silently
         assertEquals(AlertPost.RETURNED, back.post)
         assertFalse(back.sound)
         assertEquals(t0 + 35 * minute, back.state.returnedAt)
-        val again = low(back.state, 348_500.0, t0 + 135 * minute, shown = true) // 16:20 „znowu” – ponad 30 minut
+        val again = low(back.state, 348_500.0, t0 + 135 * minute, shown = true) // 16:20 "again" – over 30 minutes
         assertEquals(AlertPost.AGAIN, again.post)
         assertTrue(again.sound)
         assertFalse(again.state.inRange)
@@ -151,7 +151,7 @@ class AlertLogicTest {
 
     @Test
     fun hoveringAroundTheThresholdChangesTheListedAlertSilently() {
-        // Na żywo cena krąży wokół minimum: alert z listy przełącza się po cichu, dźwięk najwyżej co 30 minut.
+        // In real time the price hovers around the minimum: the listed alert switches silently, sound at most every 30 minutes.
         var s = low(AlertState(), 349_990.0, t0, shown = false).state
         var at = t0
         repeat(10) {
@@ -171,7 +171,7 @@ class AlertLogicTest {
 
     @Test
     fun hoveringAfterRemovalWaitsForTheLimits() {
-        // Alert o 14:00, usunięty o 14:40, cena krąży wokół minimum – nowy dopiero kwadrans po usunięciu.
+        // Alert at 14:00, removed at 14:40, price hovers around the minimum – a new one only 15 minutes after removal.
         val removedAt = t0 + 40 * minute
         val removed = AlertLogic.removed(alerted(), removedAt)
         val back = low(removed, 350_010.0, removedAt + second, shown = false)
@@ -181,7 +181,7 @@ class AlertLogicTest {
         assertFalse(cross.state.inRange)
         assertEquals(removedAt, cross.state.removedAt)
         assertEquals(AlertPost.NONE, low(cross.state, 349_990.0, removedAt + 14 * minute, shown = false).post)
-        // Po kwadransie: cena wracała, więc to nowy spadek, a nie „nadal…”.
+        // After 15 minutes: the price had returned, so it is a new drop, not "still…".
         val d = low(cross.state, 349_990.0, removedAt + 15 * minute, shown = false)
         assertEquals(AlertPost.ALERT, d.post)
         assertTrue(d.sound)
@@ -190,10 +190,10 @@ class AlertLogicTest {
     @Test
     fun removedAlertAndQuickSecondDropWaitForThirtyMinutes() {
         val a = low(AlertState(), 349_000.0, t0, shown = false)
-        val back = low(a.state, 352_000.0, t0 + 10 * minute, shown = false) // usunięty – nie ma czego zmieniać
+        val back = low(a.state, 352_000.0, t0 + 10 * minute, shown = false) // removed – nothing to change
         assertEquals(AlertPost.NONE, back.post)
         assertTrue(back.state.inRange)
-        assertEquals(t0 + 10 * minute, back.state.removedAt) // brak na liście zauważony przy powrocie
+        assertEquals(t0 + 10 * minute, back.state.removedAt) // absence from the list noticed at the return
         assertEquals(AlertPost.NONE, low(back.state, 349_000.0, t0 + 15 * minute, shown = false).post)
         val later = low(back.state, 349_000.0, t0 + 15 * minute, shown = false).state
         assertEquals(AlertPost.ALERT, low(later, 349_000.0, t0 + 30 * minute, shown = false).post)
@@ -211,7 +211,7 @@ class AlertLogicTest {
 
     @Test
     fun afterSavingTheOldAlertIsReplacedByANewOne() {
-        // Po „Zapisz” stan jest od nowa, więc stary alert z listy zastępuje nowy, z dźwiękiem.
+        // After "Save" the state starts anew, so a new alert with sound replaces the old one on the list.
         val d = low(AlertState(), 349_000.0, t0, shown = true)
         assertEquals(AlertPost.ALERT, d.post)
         assertTrue(d.sound)
@@ -245,18 +245,18 @@ class AlertLogicTest {
         assertTrue(AlertLogic.elapsed(t0, 0L, AlertLogic.REPEAT_MS))
         assertFalse(AlertLogic.elapsed(t0 + 28 * minute + 59_999L, t0, AlertLogic.REPEAT_MS))
         assertTrue(AlertLogic.elapsed(t0 + 29 * minute, t0, AlertLogic.REPEAT_MS))
-        assertTrue(AlertLogic.elapsed(t0 - minute, t0, AlertLogic.REPEAT_MS)) // zegar cofnięty
+        assertTrue(AlertLogic.elapsed(t0 - minute, t0, AlertLogic.REPEAT_MS)) // clock set back
     }
 
     @Test
     fun removalIsRecordedOnceForAnAlertThatWasSent() {
-        assertEquals(AlertState(), AlertLogic.removed(AlertState(), t0)) // alertu jeszcze nie było
+        assertEquals(AlertState(), AlertLogic.removed(AlertState(), t0)) // no alert yet
         val state = AlertState(inRange = false, alertAt = t0)
         assertEquals(t0 + minute, AlertLogic.removed(state, t0 + minute).removedAt)
-        val returned = state.copy(inRange = true, returnedAt = t0 + minute) // usunięte „wrócił”
+        val returned = state.copy(inRange = true, returnedAt = t0 + minute) // "back" removed
         assertEquals(t0 + 2 * minute, AlertLogic.removed(returned, t0 + 2 * minute).removedAt)
         val known = state.copy(removedAt = t0 + minute)
-        assertEquals(known, AlertLogic.removed(known, t0 + 5 * minute)) // pierwszy czas zostaje
+        assertEquals(known, AlertLogic.removed(known, t0 + 5 * minute)) // the first time stays
     }
 
     @Test
@@ -272,14 +272,14 @@ class AlertLogicTest {
     @Test
     fun alertClearedByRestartComesBack() {
         val bootAt = t0 + 10 * 60 * minute
-        val shownBefore = alerted() // alert o t0, na liście, telefon zrestartowany 10 h później
+        val shownBefore = alerted() // alert at t0, on the list, phone rebooted 10 h later
         assertTrue(AlertLogic.clearedByRestart(shownBefore, postedAt = t0, bootAt = bootAt))
-        assertTrue(AlertLogic.clearedByRestart(shownBefore, postedAt = 0L, bootAt = bootAt)) // zapis z 1.1.6
-        // Usunięty przez użytkownika przed restartem – nie wraca.
+        assertTrue(AlertLogic.clearedByRestart(shownBefore, postedAt = 0L, bootAt = bootAt)) // saved by 1.1.6
+        // Removed by the user before the reboot – does not come back.
         assertFalse(AlertLogic.clearedByRestart(AlertLogic.removed(shownBefore, t0 + minute), t0, bootAt))
-        // Wysłany już po uruchomieniu systemu – jest na liście, nic do przywracania.
+        // Posted after the system started – it is on the list, nothing to restore.
         assertFalse(AlertLogic.clearedByRestart(shownBefore, postedAt = bootAt + minute, bootAt = bootAt))
-        // Alertu nie było (np. po „Zapisz”).
+        // There was no alert (e.g. after "Save").
         assertFalse(AlertLogic.clearedByRestart(AlertState(), postedAt = 0L, bootAt = bootAt))
     }
 
@@ -289,7 +289,7 @@ class AlertLogicTest {
         assertEquals(AlertPost.ALERT, AlertLogic.restoredPost(alerted, AlertPost.ALERT))
         assertEquals(AlertPost.STILL, AlertLogic.restoredPost(alerted, AlertPost.STILL))
         assertEquals(AlertPost.AGAIN, AlertLogic.restoredPost(alerted, AlertPost.AGAIN))
-        assertEquals(AlertPost.ALERT, AlertLogic.restoredPost(alerted, null)) // zapis z 1.1.6
+        assertEquals(AlertPost.ALERT, AlertLogic.restoredPost(alerted, null)) // saved by 1.1.6
         val returned = low(alerted, 352_000.0, t0 + 10 * minute, shown = true).state
         assertEquals(AlertPost.RETURNED, AlertLogic.restoredPost(returned, AlertPost.RETURNED))
         assertEquals(AlertPost.RETURNED, AlertLogic.restoredPost(returned, null))
@@ -297,11 +297,11 @@ class AlertLogicTest {
 
     @Test
     fun hidePriceOnlyBetweenMinAndMax() {
-        // „Ukryj cenę między min a max”: zwinięte stałe powiadomienie bez ceny tylko w zakresie.
+        // "Hide the price between min and max": collapsed ongoing notification without the price only in range.
         assertTrue(AlertLogic.hidesPrice(true, PriceZone.IN_RANGE))
         assertFalse(AlertLogic.hidesPrice(true, PriceZone.BELOW))
         assertFalse(AlertLogic.hidesPrice(true, PriceZone.ABOVE))
-        assertFalse(AlertLogic.hidesPrice(true, null)) // ceny jeszcze nie ma
+        assertFalse(AlertLogic.hidesPrice(true, null)) // no price yet
         assertFalse(AlertLogic.hidesPrice(false, PriceZone.IN_RANGE))
     }
 }

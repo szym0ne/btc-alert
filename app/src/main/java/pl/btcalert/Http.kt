@@ -11,10 +11,10 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Wspólni klienci HTTP/WebSocket (OkHttp). */
+/** Shared HTTP/WebSocket clients (OkHttp). */
 object Http {
 
-    /** Krótkie limity czasu – zapytania REST muszą się zmieścić w czasie życia BroadcastReceivera. */
+    /** Short timeouts – REST requests must fit in the lifetime of a BroadcastReceiver. */
     val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(8, TimeUnit.SECONDS)
@@ -22,8 +22,8 @@ object Http {
         .build()
 
     /**
-     * Klient WebSocket: bez limitu odczytu (połączenie jest stałe).
-     * Martwe połączenie wykrywa nasz własny strażnik w [BinanceLiveFeed].
+     * WebSocket client: no read timeout (the connection is permanent).
+     * A dead connection is detected by our own watchdog in [BinanceLiveFeed].
      */
     val wsClient: OkHttpClient = client.newBuilder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -31,7 +31,7 @@ object Http {
         .callTimeout(0, TimeUnit.SECONDS)
         .build()
 
-    /** GET zwracający treść odpowiedzi. Anulowanie korutyny przerywa zapytanie. */
+    /** GET returning the response body. Cancelling the coroutine aborts the request. */
     suspend fun get(url: String): String = suspendCancellableCoroutine { cont ->
         val call = client.newCall(
             Request.Builder().url(url).header("Accept", "application/json").build()

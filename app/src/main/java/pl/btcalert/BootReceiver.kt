@@ -5,19 +5,19 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * Wznawia monitoring, jeśli był włączony:
- *  - po restarcie telefonu (alarmy są wtedy kasowane przez system),
- *  - po aktualizacji aplikacji (proces i usługa są zamykane),
- *  - po nadaniu uprawnienia „Alarmy i przypomnienia” (przełączamy się na dokładne alarmy).
+ * Resumes monitoring if it was on:
+ *  - after a reboot (the system clears alarms then),
+ *  - after an app update (the process and service are killed),
+ *  - after the "Alarms & reminders" permission is granted (switches to exact alarms).
  *
- * Po restarcie najpierw wracają po cichu alerty, które były na liście – Android usuwa wtedy
- * wszystkie powiadomienia ([AlertChecker.restoreAfterRestart]).
+ * After a reboot, alerts that were on the list come back quietly first – Android removes
+ * all notifications then ([AlertChecker.restoreAfterRestart]).
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED -> {
-                // Teksty alertów w języku wybranym w aplikacji (jak w AlarmReceiver).
+                // Alert texts in the language chosen in the app (as in AlarmReceiver).
                 AlertChecker.restoreAfterRestart(AppLanguage.wrap(context.applicationContext))
                 MonitorController.restoreIfEnabled(context)
             }

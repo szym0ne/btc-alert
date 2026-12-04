@@ -24,18 +24,18 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 
 /**
- * Usługa pierwszoplanowa trybu „Na żywo”: utrzymuje WebSocket z Binance ([BinanceLiveFeed]),
- * reaguje na zmiany sieci, a gdy WebSocket jest rozłączony – sprawdza cenę zapasowo przez REST.
- * Tryby okresowe NIE używają tej usługi: sprawdzenia budzi [AlarmScheduler], a stałe powiadomienie
- * trzyma [StatusService].
+ * Foreground service of the real-time mode: keeps the Binance WebSocket ([BinanceLiveFeed]),
+ * reacts to network changes, and checks the price through REST while the WebSocket is down.
+ * Periodic modes do NOT use this service: checks are triggered by [AlarmScheduler], and the ongoing
+ * notification is held by [StatusService].
  *
- * Po każdym odblokowaniu usługa wysyła stałe powiadomienie ponownie, tak jak [StatusService] –
- * inaczej HyperOS 3 zwija je do „nieistotnych” do najbliższej zmiany ceny
+ * After every unlock the service posts the ongoing notification again, like [StatusService] –
+ * otherwise HyperOS 3 folds it into "unimportant" until the next price change
  * ([Notifications.REPOST_AFTER_UNLOCK_MS]).
  */
 class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
 
-    /** Cała logika działa na jednym wątku – bez wyścigów między zdarzeniami sieci, OkHttp i timerów. */
+    /** All logic runs on one thread – no races between network, OkHttp and timer events. */
     private val executor = Executors.newSingleThreadExecutor()
     private val scope = CoroutineScope(SupervisorJob() + executor.asCoroutineDispatcher())
 
@@ -47,13 +47,13 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
     private var lastNotificationAt = 0L
     private var lastPersistAt = 0L
 
-    /** Stan ceny w tytule stałego powiadomienia przy ostatnim odświeżeniu. */
+    /** Price state in the ongoing notification title at the last refresh. */
     private var lastZone: PriceZone? = null
 
     @Volatile
     private var running = false
 
-    /** Ponowne wysłanie stałego powiadomienia po odblokowaniu (tylko na wątku usługi). */
+    /** Posting the ongoing notification again after unlocking (only on the service thread). */
     private var repostJob: Job? = null
 
     private val unlockReceiver = object : BroadcastReceiver() {
@@ -70,7 +70,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
 
     override fun onCreate() {
         super.onCreate()
-        StatusService.registerUnlockReceiver(this, unlockReceiver) // EXPORTED – powód przy tej funkcji
+        StatusService.registerUnlockReceiver(this, unlockReceiver) // EXPORTED – the reason is at this function
     }
 
     private fun repostAfterUnlock() {
@@ -78,21 +78,21 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         repostJob = scope.launch {
             delay(Notifications.REPOST_AFTER_UNLOCK_MS)
             updateNotification(force = true)
-            if (running) Notifications.repostAlertsSilently(this@PriceMonitorService) // alerty z listy też bywają zwijane
+            if (running) Notifications.repostAlertsSilently(this@PriceMonitorService) // listed alerts get folded too
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
         if (action == ACTION_STOP) {
-            // Przycisk "Zatrzymaj" w powiadomieniu (zwykłe startService – bez startForeground).
+            // "Stop" button in the notification (plain startService – without startForeground).
             MonitorController.stop(applicationContext)
             stopSelf()
             return START_NOT_STICKY
         }
         Notifications.ensureChannels(this)
         if (!enterForeground()) {
-            // System nie pozwolił wejść na pierwszy plan – zadziała alarm-strażnik.
+            // The system did not allow entering the foreground – the watchdog alarm will handle it.
             stopSelf()
             return START_NOT_STICKY
         }
@@ -108,7 +108,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
                 f == null -> startLive()
                 action == ACTION_HEALTH_CHECK -> healthCheck(f)
                 action == ACTION_SETTINGS_CHANGED -> {
-                    f.setSymbols(liveSymbols()) // inna waluta = inna para do śledzenia
+                    f.setSymbols(liveSymbols()) // another currency = another pair to follow
                     restartFxJob()
                     updateNotification(force = true)
                 }
@@ -133,7 +133,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         feed = f
         f.start(cm.activeNetwork)
 
-        // Zmiana sieci (Wi-Fi ↔ LTE), utrata i powrót zasięgu.
+        // Network change (Wi-Fi ↔ LTE), signal loss and return.
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 scope.launch { feed?.onNetworkAvailable(network) }
@@ -147,22 +147,22 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
             cm.registerDefaultNetworkCallback(callback)
             networkCallback = callback
         } catch (e: Exception) {
-            // Bez callbacku nadal działają: strażnik danych, ponawianie z opóźnieniem i alarm-strażnik.
+            // Without the callback these still work: data watchdog, delayed retries and the watchdog alarm.
         }
         restartFxJob()
         startQuietPairCheck()
     }
 
     /**
-     * Mało płynne pary (np. BTC/MXN, BTC/ARS) potrafią nie mieć transakcji przez godzinę i dłużej,
-     * a WebSocket wysyła wtedy niewiele albo nic. Gdy z pary waluty nie było wiadomości przez
-     * [QUIET_PAIR_MS], pobieramy jej ostatnią cenę przez REST – tak jak w trybie okresowym.
-     * Bez tego cena przechodziłaby po 15 minutach na kurs NBP, a w ARS (bez zapasu NBP) znikała.
+     * Illiquid pairs (e.g. BTC/MXN, BTC/ARS) may have no trades for an hour or more,
+     * and the WebSocket sends little or nothing then. If there was no message from the pair for
+     * [QUIET_PAIR_MS], its last price is fetched through REST – as in periodic mode.
+     * Otherwise the price would switch to the NBP rate after 15 minutes, and vanish for ARS (no NBP).
      */
     private fun startQuietPairCheck() {
         quietPairJob?.cancel()
         quietPairJob = scope.launch {
-            delay(QUIET_PAIR_FIRST_CHECK_MS) // po starcie WebSocket zwykle zdąży już dostarczyć cenę pary
+            delay(QUIET_PAIR_FIRST_CHECK_MS) // the WebSocket has usually delivered the pair's price by then
             while (isActive) {
                 val currency = Prefs(this@PriceMonitorService).currency
                 val hasPair = currency != "usd" && Currencies.of(currency)?.binanceSymbol != null
@@ -174,13 +174,13 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         }
     }
 
-    /** BTC/USDT zawsze, a do tego para zapisanej waluty, jeśli ją ma (np. BTC/JPY). */
+    /** BTC/USDT always, plus the saved currency's pair, if any (e.g. BTC/JPY). */
     private fun liveSymbols(): List<String> {
         val pair = Currencies.of(Prefs(this).currency)?.binanceSymbol
         return listOfNotNull("BTCUSDT", pair?.takeIf { it != "BTCUSDT" })
     }
 
-    /** Odświeżanie kursu NBP (gdy waluta go potrzebuje): co 15 min sprawdza, czy kurs ma ponad godzinę. */
+    /** Refreshing the NBP rate (if the currency needs it): every 15 min checks if it is over an hour old. */
     private fun restartFxJob() {
         fxJob?.cancel()
         fxJob = scope.launch {
@@ -193,7 +193,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         }
     }
 
-    // --- BinanceLiveFeed.Listener (wywoływane na wątku usługi) ---
+    // --- BinanceLiveFeed.Listener (called on the service thread) ---
 
     override fun onPrice(symbol: String, price: Double) {
         fallbackJob?.cancel()
@@ -209,7 +209,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
 
     override fun onStatus(status: LiveStatus) {
         val prefs = Prefs(this)
-        if (!prefs.monitoring || !prefs.checkInterval.isLive) return // usługa właśnie się zamyka
+        if (!prefs.monitoring || !prefs.checkInterval.isLive) return // the service is just closing
         PriceState.setStatus(status)
         if (status.state == ConnState.CONNECTING || status.state == ConnState.RECONNECTING) ensureFallback()
         updateNotification(force = true)
@@ -222,17 +222,17 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         val persist = now - lastPersistAt > PERSIST_EVERY_MS
         if (persist) lastPersistAt = now
         PriceProcessor.process(this, quote, persist = persist, checkAlerts = true, reminders = true)
-        // Zmiana stanu w tytule („📉 BTC poniżej minimum”…) od razu, a nie dopiero po 15 s.
+        // A state change in the title ("📉 BTC below your minimum"…) right away, not after 15 s.
         val zone = Notifications.currentZone(this)
         updateNotification(force = zone != lastZone)
         lastZone = zone
     }
 
-    /** Zapasowe sprawdzanie przez REST, dopóki WebSocket nie dostarcza danych. */
+    /** Backup REST checks while the WebSocket delivers no data. */
     private fun ensureFallback() {
         if (fallbackJob?.isActive == true) return
         fallbackJob = scope.launch {
-            delay(FALLBACK_START_DELAY_MS) // zwykle ponowne połączenie trwa 1–2 s – wtedy REST jest zbędny
+            delay(FALLBACK_START_DELAY_MS) // reconnecting usually takes 1–2 s – REST is not needed then
             while (isActive) {
                 if (feed?.networkAvailable == true) restCheck()
                 delay(FALLBACK_INTERVAL_MS)
@@ -272,10 +272,10 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         networkCallback = null
         val f = feed
         feed = null
-        executor.execute { f?.stop() } // stan feedu żyje na wątku usługi
+        executor.execute { f?.stop() } // the feed's state lives on the service thread
         scope.cancel()
         executor.shutdown()
-        // Tylko powiadomienie tej usługi – po przełączeniu na tryb okresowy jego powiadomienie zostaje.
+        // Only this service's notification – after switching to periodic mode, the periodic one stays.
         Notifications.cancelLive(this)
         super.onDestroy()
     }
@@ -295,7 +295,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         private const val QUIET_PAIR_CHECK_MS = 60_000L
         private const val QUIET_PAIR_FIRST_CHECK_MS = 15_000L
 
-        /** @throws IllegalStateException gdy Android nie pozwala uruchomić usługi z tła. */
+        /** @throws IllegalStateException when Android does not allow starting the service from the background. */
         fun start(context: Context, action: String? = null) {
             ContextCompat.startForegroundService(
                 context, Intent(context, PriceMonitorService::class.java).setAction(action)

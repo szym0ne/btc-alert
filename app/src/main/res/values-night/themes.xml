@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tryb ciemny (system w trybie ciemnym albo „Ciemny” wybrany w aplikacji). -->
+    <!-- Dark mode (system in dark mode or "Dark" chosen in the app). -->
     <style name="Theme.BtcAlert" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>

@@ -8,20 +8,20 @@ import org.json.JSONArray
 import java.util.Locale
 
 /**
- * Kursy średnie NBP (tabela A) do przeliczania ceny BTC z USD na PLN i inne waluty.
+ * NBP average rates (table A) for converting the BTC price from USD to PLN and other currencies.
  *
- * NBP publikuje tabelę A w dni robocze (ok. 12:00). Aplikacja odświeża kurs
- * najwyżej raz na godzinę; w weekendy i święta API zwraca ostatnią opublikowaną tabelę.
- * Ostatni pobrany kurs jest zapamiętywany, więc chwilowa niedostępność NBP nie blokuje alertów.
+ * NBP publishes table A on working days (around 12:00). The app refreshes the rate
+ * at most once an hour; on weekends and holidays the API returns the last published table.
+ * The last fetched rate is remembered, so a temporary NBP outage does not block alerts.
  */
 object NbpRates {
 
     data class Rates(
-        /** Ile PLN kosztuje 1 jednostka waluty, np. "USD" → 4,0835, "JPY" → 0,0256. */
+        /** How much 1 unit of the currency costs in PLN, e.g. "USD" → 4.0835, "JPY" → 0.0256. */
         val mids: Map<String, Double>,
-        /** Data tabeli NBP (RRRR-MM-DD). */
+        /** Date of the NBP table (YYYY-MM-DD). */
         val date: String,
-        /** Kiedy pobraliśmy kurs (System.currentTimeMillis). */
+        /** When the rate was fetched (System.currentTimeMillis). */
         val fetchedAt: Long,
     )
 
@@ -35,7 +35,7 @@ object NbpRates {
     fun current(context: Context): Rates? =
         cached ?: Prefs(context).fxRates?.also { cached = it }
 
-    /** Pobiera nowy kurs, jeśli zapamiętany jest starszy niż godzina. Przy błędzie zwraca stary kurs (lub null). */
+    /** Fetches a new rate if the remembered one is older than an hour. On error returns the old one (or null). */
     suspend fun refreshIfStale(context: Context): Rates? = mutex.withLock {
         val old = current(context)
         if (old != null && System.currentTimeMillis() - old.fetchedAt < MAX_AGE_MS) {
@@ -63,8 +63,8 @@ object NbpRates {
     }
 
     /**
-     * Przelicza cenę z USD na wybraną walutę przez złotówki: USD → PLN → waluta.
-     * Zwraca null, gdy brak kursu NBP dla tej waluty.
+     * Converts a price from USD to the given currency through PLN: USD → PLN → currency.
+     * Returns null when there is no NBP rate for that currency.
      */
     fun convert(usd: Double, currency: String, rates: Rates?): Double? {
         if (currency == "usd") return usd
@@ -75,6 +75,6 @@ object NbpRates {
         return usd * usdPln / target
     }
 
-    /** Ile jednostek waluty kosztuje 1 USD wg NBP, np. 3,6512 PLN albo 0,9123 EUR. */
+    /** How many units of the currency 1 USD costs according to NBP, e.g. 3.6512 PLN or 0.9123 EUR. */
     fun usdRate(currency: String, rates: Rates?): Double? = convert(1.0, currency, rates)
 }
