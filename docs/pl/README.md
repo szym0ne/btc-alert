@@ -2,8 +2,8 @@
 
 Ta dokumentacja powstawała razem z aplikacją. Krótki opis jest w [README.md](../../README.md)
 (po angielsku) i [README.pl.md](../../README.pl.md) (po polsku). Ścieżki i polecenia poniżej
-dotyczą głównego folderu projektu. Pliki APK i folder `releases/` są tylko na komputerze
-autora, a wydania są na stronie Releases na GitHubie.
+dotyczą głównego folderu projektu. Pliki APK są w wydaniach na stronie
+[Releases](https://github.com/szym0ne/btc-alert/releases) na GitHubie.
 
 Aplikacja śledzi cenę Bitcoina i wysyła powiadomienie, gdy cena spadnie do
 ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
@@ -17,15 +17,12 @@ wydanie; wersja testowa 1.1.10 nie będzie wydana osobno. Poprzednia: **1.0** (2
 - Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`.
   Podgląd wersji: `git checkout v1.1.9`. Poprawki do niej na osobnej gałęzi:
   `git switch -c poprawki-1.1.9 v1.1.9`.
-- Pliki wydanych wersji są w folderze `releases/`: APK (np. `BTC-Alert-v1.0.apk`) i kopia kodu
-  (`BTC-Alert-v1.0-source.zip`). Wersja 1.1.9 ma tam dwa APK: `BTC-Alert-v1.1.9-release-test.apk`
-  (ten był sprawdzany na telefonach) i `BTC-Alert-v1.1.9-debug.apk`. Jest też
-  `BTC-Alert-v1.1.9-mapping.txt`, z którego można odczytać nazwy klas w błędach wersji release.
+- Pliki APK wydanych wersji (od 1.1.9) są na stronie Releases na GitHubie.
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
   (1.1.11 ma 13 i 1.1.11), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
-- Wersja dostaje tag i trafia do `releases/` dopiero po potwierdzeniu, że działa stabilnie.
+- Wersja dostaje tag i wydanie na GitHubie dopiero po potwierdzeniu, że działa stabilnie.
 
 ## Tryby sprawdzania ceny
 
@@ -468,41 +465,38 @@ nie może sprawdzić, czy ustawienie jest włączone, dlatego użytkownik zaznac
 
 ### Gotowy plik APK
 
-`BTC-Alert-v1.1.11-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
-w nazwie pliku. Obok jest `BTC-Alert-v1.1.11-release-test.apk` – ta sama wersja jako release
-(opis niżej, w części „Wersja release”). Instalacja:
+Gotowe pliki APK są w wydaniach na stronie
+[Releases](https://github.com/szym0ne/btc-alert/releases), np. `BTC-Alert-v1.1.9.apk`. Instalacja:
 1. Skopiuj plik na telefon, np. przez kabel USB, Google Drive albo e-mail do siebie.
 2. Otwórz go na telefonie i zezwól na instalację z tego źródła („Instaluj nieznane aplikacje”).
 3. Przy pierwszym uruchomieniu przejdź przez kreator uprawnień.
 
-Wersja debug jest podpisana kluczem testowym z `%USERPROFILE%\.android\debug.keystore`.
-Kolejne wersje zbudowane na tym komputerze (także w Android Studio) zainstalują się jako
-aktualizacja. Wersja zbudowana na innym komputerze wymaga najpierw odinstalowania poprzedniej.
+Wydania są podpisane kluczem wydań, więc kolejne instalują się jako aktualizacja. Wersja
+zbudowana samodzielnie (debug albo release z `-PtestRelease`) ma podpis kluczem testowym Android
+SDK (`.android\debug.keystore` w folderze użytkownika) i zainstaluje się jako aktualizacja tylko
+wersji zbudowanej na tym samym komputerze. Zamiana na wersję podpisaną innym kluczem wymaga
+najpierw odinstalowania poprzedniej, a razem z nią znikają ustawienia.
 
-### Narzędzia na tym komputerze
+### Potrzebne narzędzia
 
-| Narzędzie | Folder |
-|---|---|
-| JDK 17 (Eclipse Temurin 17.0.21.1) | `%USERPROFILE%\.jdks\jdk-17.0.21.1+2` |
-| Android SDK (platforma `android-35`, build-tools 34.0.0) | `%LOCALAPPDATA%\Android\Sdk` (wpisany w `local.properties`) |
-| Gradle 8.11.1 i pobrane biblioteki | `%USERPROFILE%\.gradle` |
-
-To domyślne miejsca Android Studio. Narzędzi nie warto trzymać w folderze `Temp`: Windows
-okresowo usuwa stamtąd starsze pliki (26.11.2026 usunął w ten sposób część JDK).
+- JDK 17, np. Eclipse Temurin 17. Gradle 8.11.1 działa najwyżej z Javą 23.
+- Android SDK z platformą `android-35` i build-tools 34.0.0. Ścieżka do SDK jest w pliku
+  `local.properties` (`sdk.dir=…`), którego nie ma w repozytorium. Android Studio tworzy go samo.
+- Gradle 8.11.1 nie trzeba instalować: `gradlew` pobiera go przy pierwszym uruchomieniu i sprawdza
+  sumę kontrolną pobranego pliku (`distributionSha256Sum` w `gradle/wrapper/gradle-wrapper.properties`).
 
 ### Android Studio
 
 1. File → Open → wskaż ten folder.
-2. JDK wbudowany w Android Studio (wersja 25) nie działa z Gradle 8.11.1 (najwyżej Java 23),
-   więc wybierz JDK 17: Settings → Build, Execution, Deployment → Build Tools → Gradle →
-   Gradle JDK → `jdk-17.0.21.1+2`.
+2. JDK wbudowany w nowsze Android Studio (np. wersja 25) nie działa z Gradle 8.11.1, więc wybierz
+   JDK 17: Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK.
 3. Podłącz telefon z włączonym debugowaniem USB i kliknij ▶ Run.
    Plik APK: Build → Build App Bundle(s) / APK(s) → Build APK(s).
 
 ### Wiersz poleceń
 
 ```powershell
-$env:JAVA_HOME = "$env:USERPROFILE\.jdks\jdk-17.0.21.1+2"
+$env:JAVA_HOME = "<folder z JDK 17>"
 .\gradlew.bat assembleDebug
 ```
 
@@ -518,7 +512,7 @@ testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP, alerty): `.\gradle
 - R8 usuwa nieużywany kod bibliotek i skraca nazwy, a potem znikają nieużywane zasoby
   (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.9: **1,38 MB** zamiast 9,89 MB wersji
   debug. W 1.1.3 kod zmniejszył się z 13 820 do 2 635 klas (z 24,0 do 2,0 MB).
-- `-PtestRelease` podpisuje APK kluczem debug z tego komputera, żeby dało się go zainstalować
+- `-PtestRelease` podpisuje APK kluczem testowym (debug), żeby dało się go zainstalować
   do testów, także jako aktualizację wersji debug. Bez tej opcji APK nie jest podpisany (tak
   buduje go F-Droid, który podpisuje go sam). Do publikacji potrzebny jest własny klucz wydań.
 - APK trafi do `app\build\outputs\apk\release\app-release.apk`. Wersja release nie pozwala

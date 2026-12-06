@@ -2,11 +2,11 @@
 
 ## 1.1.11 – w testach
 
-`versionName` 1.1.11, `versionCode` 13 (4.12.2026), gałąź `main`. Zawiera wszystko z 1.1.10 i ma
-być pierwszym wydaniem na GitHubie po 1.1.9. Tag i pliki w `releases/` dopiero po potwierdzeniu,
-że działa stabilnie.
+`versionName` 1.1.11, `versionCode` 13 (4.12.2026). Zawiera wszystko z 1.1.10 i ma być
+pierwszym wydaniem na GitHubie po 1.1.9. Tag i wydanie dopiero po potwierdzeniu, że działa
+stabilnie.
 
-- **Napis w karcie ceny** (pomysł użytkownika). Gdy monitoring działa, a cena jest równa minimum
+- **Napis w karcie ceny.** Gdy monitoring działa, a cena jest równa minimum
   albo niższa, zamiast „Aktualna cena” jest „📉 BTC poniżej minimum”. Gdy jest równa maksimum albo
   wyższa – „📈 BTC powyżej maksimum”. To ten sam tytuł co w stałym powiadomieniu, w tym samym
   miejscu i tą samą czcionką co „Aktualna cena”; reszta okna bez zmian. Liczony od zapisanych
@@ -20,21 +20,17 @@ być pierwszym wydaniem na GitHubie po 1.1.9. Tag i pliki w `releases/` dopiero 
   tego czasu budzik systemu nie pozwala telefonowi zasnąć. Przy włączonym ekranie bez zmian.
 - **Ciche „Nie udało się sprawdzić ceny” ma aktualną „następną próbę”.** Przy każdej kolejnej
   nieudanej próbie powiadomienie dostaje po cichu nową godzinę, ale tylko jeśli nadal jest na
-  liście – usuniętego nie przywraca (`Notifications.refreshCheckFailed`). W teście w trybie
-  samolotowym 4.12.2026 o 10:30 nadal pisało „następna próba 10:09”.
+  liście – usuniętego nie przywraca (`Notifications.refreshCheckFailed`). W 1.1.10 zostawała
+  godzina z pierwszego powiadomienia.
 
 ## 1.1.10 – wersja testowa, 3.12.2026
 
-`versionName` 1.1.10, `versionCode` 12, commit `fcc7c96` (a komentarze po angielsku – `c578e93`). Nie wydana osobno – jej zmiany wyjdą
-na GitHubie w 1.1.11 (decyzja z 4.12.2026). Podpisany `releases/BTC-Alert-v1.1.10.apk` zostaje
-jako archiwum, bez tagu. Noc 3/4.12.2026 na Pixelu 6a, Redmi 7, Poco X6 i Xiaomi Pad (z i bez
-stałego powiadomienia): logika alertów poprawna na wszystkich czterech, sprawdzone przez adb.
-
-Tryb samolotowy 4.12.2026 (Pixel 6a, co 5 minut, bez stałego powiadomienia): nieudane próby co
-5 minut bez przerw (09:54–10:34), ciche „Nie udało się sprawdzić ceny” o 10:04, czyli przy
-3. próbie po 10 minutach. Po powrocie sieci pierwsze udane sprawdzenie w tle (10:39) samo usunęło
-to powiadomienie. Do poprawki w 1.1.11: „następna próba” w tym powiadomieniu się nie zmienia
-(o 10:30 nadal „10:09”). Niesprawdzony dopisek w alercie – na liście nie było alertu.
+`versionName` 1.1.10, `versionCode` 12, commit `fcc7c96` (komentarze w kodzie po angielsku:
+`c578e93`). Nie wydana osobno – jej zmiany są w 1.1.11. Sprawdzona przez adb w nocy 3/4.12.2026
+na Pixelu 6a, Redmi 7, Poco X6 i Xiaomi Pad, ze stałym powiadomieniem i bez niego: logika alertów
+poprawna na wszystkich czterech. W trybie samolotowym nieudane próby szły co interwał bez przerw,
+ciche „Nie udało się sprawdzić ceny” przyszło przy 3. próbie po 10 minutach, a pierwsze udane
+sprawdzenie po powrocie sieci samo je usunęło.
 
 - **Poprawka: otwieranie aplikacji nie odsuwa alertów.** W 1.1.1–1.1.9 każde otwarcie liczyło
   następne sprawdzenie od siebie i nie wysyłało „nadal…”, więc przy „co 2 h” częste zaglądanie
@@ -53,9 +49,9 @@ Nowe teksty we wszystkich 12 językach.
 
 ## 1.1.9 – 30.11.2026
 
-`versionName` 1.1.9, `versionCode` 11, gałąź `wersja-1.1`, tag `v1.1.9`. Zawiera wszystko z 1.1.8.
-Druga stabilna wersja, sprawdzona przez adb na Pixelu 6a (GrapheneOS), Redmi 7 (LineageOS)
-i Xiaomi Pad (HyperOS). Pliki są w `releases/`.
+`versionName` 1.1.9, `versionCode` 11, tag `v1.1.9`. Zawiera wszystko z 1.1.8. Druga stabilna
+wersja, sprawdzona przez adb na Pixelu 6a (GrapheneOS), Redmi 7 (LineageOS) i Xiaomi Pad
+(HyperOS). Pierwsze wydanie na GitHubie, z plikiem APK.
 
 - **Poprawka: odblokowanie na czystym Androidzie (Pixel, GrapheneOS, LineageOS).** Nie działało
   tam „Sprawdzaj też po odblokowaniu” ani ciche ponowne wysłanie powiadomień po odblokowaniu.
@@ -169,8 +165,7 @@ Nowe teksty od razu we wszystkich 12 językach.
 
 `versionName` 1.1.4, `versionCode` 6, commit `eeb2b3d`. Nie wydana osobno – jej zmiany są w 1.1.5.
 
-Alerty bez nowych ustawień, zamiast odrzuconego eksperymentu z ustawieniem „Powtarzanie alertu”
-(gałąź `eksperyment-alerty`):
+Alerty bez nowych ustawień, zamiast odrzuconego eksperymentu z ustawieniem „Powtarzanie alertu”:
 
 - Tytuł stałego powiadomienia pokazuje stan ceny: „📉 BTC poniżej minimum”, „📈 BTC powyżej
   maksimum”, a w zakresie jak dotąd „BTC Alert aktywny”. Na żywo zmienia się od razu.
@@ -247,7 +242,7 @@ Alerty bez nowych ustawień, zamiast odrzuconego eksperymentu z ustawieniem „P
 ## 1.0 – 26.11.2026
 
 Pierwsza stabilna wersja (`versionName` 1.0, `versionCode` 1).
-Kod: tag `v1.0` w Git. Plik APK: `releases/BTC-Alert-v1.0.apk`.
+Kod: tag `v1.0` w Git.
 
 - Alerty przy spadku do minimum i wzroście do maksimum w USD, EUR albo PLN, wysyłane raz
   po przekroczeniu progu (ponownie dopiero po powrocie ceny do zakresu o 0,5%).

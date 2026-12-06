@@ -19,3 +19,6 @@ keystore.properties
 # Local copies of released files (releases are published on GitHub) and project backups
 releases/
 BTC-Alert-kopia-*.zip
+
+# Local notes (plan, decisions, paths on this computer) – not published
+docs/pl/TODO.md
