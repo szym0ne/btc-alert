@@ -10,13 +10,13 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.1.9** (30.11.2026, tag `v1.1.9`). W testach: **1.1.12** – następne
-wydanie; wersje testowe 1.1.10 i 1.1.11 nie będą wydane osobno. Poprzednia: **1.0** (26.11.2026, tag
+Ostatnia stabilna wersja: **1.1.12** (6.12.2026, tag `v1.1.12`). Wersje testowe 1.1.10 i 1.1.11
+nie były wydane osobno – ich zmiany są w 1.1.12. Wcześniej: **1.1.9** (30.11.2026, tag `v1.1.9`). Poprzednia: **1.0** (26.11.2026, tag
 `v1.0`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
-- Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`.
-  Podgląd wersji: `git checkout v1.1.9`. Poprawki do niej na osobnej gałęzi:
-  `git switch -c poprawki-1.1.9 v1.1.9`.
+- Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`, `v1.1.12`.
+  Podgląd wersji: `git checkout v1.1.12`. Poprawki do niej na osobnej gałęzi:
+  `git switch -c poprawki-1.1.12 v1.1.12`.
 - Pliki APK wydanych wersji (od 1.1.9) są na stronie Releases na GitHubie.
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
   (1.1.12 ma 14 i 1.1.12), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną

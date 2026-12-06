@@ -1,10 +1,9 @@
 # Historia wersji
 
-## 1.1.12 – wersja testowa, 5.12.2026
+## 1.1.12 – 6.12.2026
 
-`versionName` 1.1.12, `versionCode` 14 (5.12.2026). Zawiera wszystko z 1.1.10 i 1.1.11 i ma być
-pierwszym wydaniem na GitHubie po 1.1.9. Tag i wydanie dopiero po potwierdzeniu, że działa
-stabilnie.
+`versionName` 1.1.12, `versionCode` 14 (wersja testowa z 5.12.2026). Zawiera wszystko z 1.1.10
+i 1.1.11. Pierwsze wydanie na GitHubie po 1.1.9 (tag `v1.1.12`), po udanym nocnym teście.
 
 - **Alert na liście pokazuje ostatnie sprawdzenie.** Przy każdym sprawdzeniu alert z listy
   dostaje po cichu aktualną cenę i godzinę sprawdzenia (`Notifications.refreshAlert`). W nagłówku

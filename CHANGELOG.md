@@ -2,7 +2,7 @@
 
 Detailed notes for every test build (in Polish): [docs/pl/CHANGELOG.md](docs/pl/CHANGELOG.md).
 
-## 1.1.12 – unreleased
+## 1.1.12 – 2026-12-06
 
 Changes since 1.1.9, made in test builds 1.1.10–1.1.12:
 
