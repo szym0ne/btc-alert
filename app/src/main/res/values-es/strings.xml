@@ -109,6 +109,8 @@
     <string name="alert_high_again_title">📈 ¡BTC ha vuelto a alcanzar tu máximo!</string>
     <string name="alert_returned_text">Alerta a las %1$s (%2$s), vuelta a las %3$s</string>
     <string name="alert_earlier_text">Antes: alerta a las %1$s, vuelta a las %2$s</string>
+    <string name="alert_at_text">%1$s: %2$s (umbral: %3$s)</string>
+    <string name="alert_now_text">Ahora: %1$s (%2$s)</string>
 
     <string name="wizard_language_title">Idioma · Language</string>
     <string name="wizard_language_text">Elige el idioma de la aplicación.\nChoose the app language.</string>

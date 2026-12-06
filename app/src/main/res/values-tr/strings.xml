@@ -109,6 +109,8 @@
     <string name="alert_high_again_title">📈 BTC yeniden maksimum değerinize ulaştı!</string>
     <string name="alert_returned_text">Uyarı: %1$s (%2$s), dönüş: %3$s</string>
     <string name="alert_earlier_text">Önceki: uyarı %1$s, dönüş %2$s</string>
+    <string name="alert_at_text">%1$s: %2$s (eşik: %3$s)</string>
+    <string name="alert_now_text">Şimdi: %1$s (%2$s)</string>
 
     <string name="wizard_language_title">Dil · Language</string>
     <string name="wizard_language_text">Uygulama dilini seçin.\nChoose the app language.</string>

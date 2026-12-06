@@ -180,12 +180,26 @@ object AlertLogic {
         return posted < bootAt
     }
 
-    /** What to show in a restored alert: "back" if the price returned after the last alert, otherwise the same as before the reboot. */
+    /**
+     * What a restored or refreshed alert shows: "back" if the price returned after the last alert,
+     * otherwise the same as before (the reboot or this check).
+     */
     fun restoredPost(state: AlertState, lastPost: AlertPost?): AlertPost = when {
         state.inRange && state.returnedAt > state.alertAt -> AlertPost.RETURNED
         lastPost == AlertPost.STILL || lastPost == AlertPost.AGAIN -> lastPost
         else -> AlertPost.ALERT
     }
+
+    /** In real time the price comes every second – the alert on the list gets it at most this often. */
+    const val REFRESH_MS = 60_000L
+
+    /**
+     * Whether alerts on the list should get the price of this check (since 1.1.12): in periodic modes at every
+     * check, in real time ([live]) at most once per [REFRESH_MS] since the previous refresh or alert
+     * ([refreshedAt], [android.os.SystemClock.elapsedRealtime]; 0 – none yet in this process).
+     */
+    fun refreshDue(live: Boolean, elapsed: Long, refreshedAt: Long): Boolean =
+        !live || refreshedAt <= 0 || elapsed - refreshedAt !in 0 until REFRESH_MS
 
     /**
      * The alert left the list: swiped away, "Clear all" or tapped. From now on the 15 minutes

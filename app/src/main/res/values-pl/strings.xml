@@ -114,6 +114,8 @@
     <string name="alert_high_again_title">📈 BTC znowu osiągnął maksimum!</string>
     <string name="alert_returned_text">Alert o %1$s przy %2$s, powrót o %3$s</string>
     <string name="alert_earlier_text">Wcześniej: alert o %1$s, powrót o %2$s</string>
+    <string name="alert_at_text">%1$s: %2$s (próg: %3$s)</string>
+    <string name="alert_now_text">Teraz: %1$s (%2$s)</string>
 
     <!-- Kreator uprawnień -->
     <string name="wizard_language_title">Język · Language</string>

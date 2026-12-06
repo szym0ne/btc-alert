@@ -2,10 +2,20 @@
 
 Detailed notes for every test build (in Polish): [docs/pl/CHANGELOG.md](docs/pl/CHANGELOG.md).
 
-## 1.1.11 – unreleased
+## 1.1.12 – unreleased
 
-Changes since 1.1.9, made in test builds 1.1.10–1.1.11:
+Changes since 1.1.9, made in test builds 1.1.10–1.1.12:
 
+- An alert in the notification list now quietly gets the current price at each check, and its
+  header shows the time of the last check. The time of the alert moves into the text:
+  “23:47: 46,221 USD (threshold: 48,000 USD) · Now: 44,100 USD (13:07)”. Before, an alert from
+  the night said “13 h” in the morning, as if the app had done nothing since. In the real-time
+  mode the alert gets the price at most once a minute.
+- Fix (Xiaomi HyperOS): when you unlock after many hours, HyperOS can fold older notifications,
+  and they disappear from the list. An alert folded this way came back only with the ongoing
+  notification turned on. Without it the alert stayed hidden, and no follow-up alert came either,
+  because for the system it was still in the list. Now every check quietly updates the alert, which also brings it
+  back, and with checks more often than every 6 hours HyperOS does not fold it at all.
 - Fix: opening the app no longer delays alerts. Since 1.1.1 every opening restarted the check
   interval and never sent a follow-up alert, so with long intervals, opening the app often could
   push an alert back by hours. Now opening checks the price, can send the follow-up alert and

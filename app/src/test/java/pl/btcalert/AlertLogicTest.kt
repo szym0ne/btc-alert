@@ -306,6 +306,23 @@ class AlertLogicTest {
     }
 
     @Test
+    fun listedAlertGetsThePriceOfEveryPeriodicCheck() {
+        // Since 1.1.12 the header of the alert on the list shows the last check, not the alert from hours ago.
+        val e0 = 5 * minute
+        assertTrue(AlertLogic.refreshDue(live = false, elapsed = e0, refreshedAt = 0L))
+        assertTrue(AlertLogic.refreshDue(live = false, elapsed = e0 + second, refreshedAt = e0)) // e.g. "Refresh now"
+    }
+
+    @Test
+    fun realTimeRefreshesListedAlertAtMostOnceAMinute() {
+        val e0 = 5 * minute
+        assertTrue(AlertLogic.refreshDue(live = true, elapsed = e0, refreshedAt = 0L)) // first price in this process
+        assertFalse(AlertLogic.refreshDue(live = true, elapsed = e0 + second, refreshedAt = e0))
+        assertFalse(AlertLogic.refreshDue(live = true, elapsed = e0 + 59 * second, refreshedAt = e0))
+        assertTrue(AlertLogic.refreshDue(live = true, elapsed = e0 + minute, refreshedAt = e0))
+    }
+
+    @Test
     fun hidePriceOnlyBetweenMinAndMax() {
         // "Hide the price between min and max": collapsed ongoing notification without the price only in range.
         assertTrue(AlertLogic.hidesPrice(true, PriceZone.IN_RANGE))

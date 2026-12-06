@@ -1,10 +1,67 @@
 # Historia wersji
 
-## 1.1.11 – w testach
+## 1.1.12 – wersja testowa, 5.12.2026
 
-`versionName` 1.1.11, `versionCode` 13 (4.12.2026). Zawiera wszystko z 1.1.10 i ma być
+`versionName` 1.1.12, `versionCode` 14 (5.12.2026). Zawiera wszystko z 1.1.10 i 1.1.11 i ma być
 pierwszym wydaniem na GitHubie po 1.1.9. Tag i wydanie dopiero po potwierdzeniu, że działa
 stabilnie.
+
+- **Alert na liście pokazuje ostatnie sprawdzenie.** Przy każdym sprawdzeniu alert z listy
+  dostaje po cichu aktualną cenę i godzinę sprawdzenia (`Notifications.refreshAlert`). W nagłówku
+  jest godzina ostatniego sprawdzenia, a godzina alertu przechodzi do treści:
+  ```
+  BTC Alert • 3 min
+  📉 BTC spadł do minimum!
+  23:47: 46 221 USD (próg: 48 000 USD)
+  Teraz: 44 100 USD (13:07)
+  ```
+  Tak samo „wrócił…”: „Alert o 23:47 przy 46 221 USD, powrót o 01:15” i wiersz „Teraz: …”.
+  W 1.1.11 alert z nocy pokazywał rano „12 godz.” (Poco) i „13 godz.” (Pixel), jakby aplikacja
+  przez ten czas nic nie robiła, choć sprawdzała cenę co 5 i co 10 minut.
+  - Odświeżenie jest ciche (`setOnlyAlertOnce`), a zasady dźwięków i nowych alertów się nie
+    zmieniają.
+  - Na żywo alert dostaje cenę najwyżej raz na minutę (`AlertLogic.refreshDue`).
+  - Alertu wysłanego w tym samym sprawdzeniu aplikacja nie odświeża, bo HyperOS gra dźwięk
+    dopiero po przygotowaniu widoku powiadomienia, a aktualizacja tuż po nim mogłaby go zgubić.
+  - Alert sprzed „Zapisz” (stan alertów jest wtedy od nowa) zostaje bez zmian i jest tylko
+    wysyłany ponownie, co przywraca go po zwinięciu.
+  - Wiersz „Wcześniej: …” w „znowu…” zostaje po odświeżeniu (godziny zapisane w powiadomieniu).
+- **Poprawka (HyperOS): zwinięty alert wraca także bez stałego powiadomienia.** HyperOS przy
+  pierwszym odblokowaniu po wielu godzinach zwija starsze powiadomienia, także alerty. Na Xiaomi
+  Pad zwinięte powiadomienie po prostu znika z listy, bo osobnej grupy „nieistotne” tam nie ma.
+  Od 1.1.8 przywracała je tylko usługa stałego powiadomienia albo trybu na żywo, 2 s po
+  odblokowaniu. Bez stałego powiadomienia alert zostawał więc zwinięty, a aplikacja nie wysyłała
+  też „nadal…”, bo dla systemu alert był na liście (Xiaomi Pad, 5.12.2026). Teraz każde
+  odświeżenie z punktu wyżej przywraca zwinięty alert, więc wraca on przy następnym sprawdzeniu,
+  a po otwarciu aplikacji od razu. Ze stałym powiadomieniem jak dotąd: 2 s po odblokowaniu.
+- **Drobna poprawka dopisku o nieudanym sprawdzeniu.** Po usunięciu dopisku w powiadomieniu
+  zostawała ukryta kopia pierwotnej treści (`pl.btcalert.base_text`): `recoverBuilder` przy
+  `build()` przywracał stare dane. Bez wpływu na to, co widać.
+
+Nowe teksty we wszystkich 12 językach.
+
+Nocny test 5/6.12.2026 na 4 urządzeniach (układ jak przy 1.1.11): wszystko zgodnie z planem.
+- Pad (co 10 min, bez stałego powiadomienia): alerty rano nie były zwinięte. HyperOS ustawia
+  każdemu powiadomieniu zwinięcie ok. 6 h po ostatniej zmianie (`AlarmScheduler-fold`), a każde
+  odświeżenie przesuwa ten termin. Przy sprawdzeniach częstszych niż co 6 h alert w ogóle się
+  nie zwija. Powrotu już zwiniętego alertu ta noc nie sprawdziła.
+- Pixel (co 10 min): alert o 00:58 i „Teraz” o 11:08 zgodne z cenami Binance, 61 cichych
+  odświeżeń.
+- Poco (co 5 min, stałe powiadomienie): dźwięk nowych alertów po 0,5–0,8 s, ciche odświeżenia,
+  po odblokowaniu ponowne wysłanie po ok. 2,5 s z najnowszą treścią.
+- Redmi (co 2 h, tryb samolotowy): powiadomienie o błędzie co 5 min, po wyłączeniu trybu
+  samolotowego znika przy pierwszym udanym sprawdzeniu. Dopisku w alercie nie sprawdzono, bo przed
+  trybem samolotowym nie było alertu.
+
+## 1.1.11 – wersja testowa, 4.12.2026
+
+`versionName` 1.1.11, `versionCode` 13. Nie wydana osobno – jej zmiany są w 1.1.12. Sprawdzona
+przez adb w nocy 4/5.12.2026 na Pixelu 6a, Redmi 7, Poco X6 i Xiaomi Pad: logika alertów poprawna
+na wszystkich czterech. Na HyperOS dźwięk alertu przy zgaszonym ekranie przychodził 0,3 s po
+wysłaniu, ze stałym powiadomieniem i bez niego. W trybie samolotowym próby szły co 5 minut,
+„następna próba” była aktualna, a dopisek w alercie pojawiał się i znikał zgodnie z planem.
+Test wykrył dwie rzeczy poprawione w 1.1.12: alert z nocy wyglądał rano na nieaktualny, a bez
+stałego powiadomienia HyperOS zwijał go na stałe.
 
 - **Napis w karcie ceny.** Gdy monitoring działa, a cena jest równa minimum
   albo niższa, zamiast „Aktualna cena” jest „📉 BTC poniżej minimum”. Gdy jest równa maksimum albo

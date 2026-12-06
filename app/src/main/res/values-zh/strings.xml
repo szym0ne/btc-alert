@@ -109,6 +109,8 @@
     <string name="alert_high_again_title">📈 BTC 再次达到你的最高值！</string>
     <string name="alert_returned_text">%1$s 发出提醒（%2$s），%3$s 回到区间内</string>
     <string name="alert_earlier_text">此前：%1$s 发出提醒，%2$s 回到区间内</string>
+    <string name="alert_at_text">%1$s：%2$s（阈值：%3$s）</string>
+    <string name="alert_now_text">当前：%1$s（%2$s）</string>
 
     <string name="wizard_language_title">语言 · Language</string>
     <string name="wizard_language_text">请选择应用语言。\nChoose the app language.</string>

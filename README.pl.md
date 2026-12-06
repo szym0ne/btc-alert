@@ -33,6 +33,8 @@ Zrzuty pokazują aplikację w wersji angielskiej.
 - **Stałe powiadomienie** (ciche) z ceną i godziną ostatniego i następnego sprawdzenia.
   Opcja „Ukryj cenę między min a max”.
 - **Alerty bez hałasu:**
+  - alert z listy powiadomień dostaje po cichu aktualną cenę przy każdym sprawdzeniu, a w jego
+    nagłówku jest godzina ostatniego sprawdzenia;
   - alert, który jest jeszcze na liście powiadomień, zmienia się po cichu na „↩️ BTC wrócił
     powyżej minimum”, gdy cena wróci, a na „📉 BTC znowu spadł do minimum!”, gdy znowu
     przekroczy próg – z dźwiękiem najwyżej co 30 minut;

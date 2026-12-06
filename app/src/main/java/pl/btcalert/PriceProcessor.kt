@@ -37,7 +37,13 @@ object PriceProcessor {
         val error = if (price == null && currency != "usd") noPriceMessage(context, currency) else null
         val updated = PriceState.setPrice(price, currency, error)
         if (persist) prefs.saveLastState(updated)
-        if (price != null && checkAlerts) AlertChecker.check(context, prefs, price, currency, reminders)
+        if (price != null) {
+            // A successful check. Notes about failed checks go away before the alerts are checked: for a moment
+            // after posting, the notification list still shows the previous version of an alert, so removing
+            // a note after the alert's refresh would post its older text over the new one.
+            CheckFailures.onSuccess(context)
+            if (checkAlerts) AlertChecker.check(context, prefs, price, currency, reminders)
+        }
         return price
     }
 
@@ -54,9 +60,7 @@ object PriceProcessor {
             val currency = Prefs(context).currency
             if (Currencies.needsNbp(currency)) PriceState.setFx(NbpRates.refreshIfStale(context))
             val quote = PriceSources.fetchRest(listOf(currency))
-            val ok = process(context, quote, persist = true, checkAlerts = checkAlerts, reminders = reminders) != null
-            if (ok) CheckFailures.onSuccess(context)
-            ok
+            process(context, quote, persist = true, checkAlerts = checkAlerts, reminders = reminders) != null
         }
     } catch (e: Exception) {
         // Also TimeoutCancellationException – we set the time limit ourselves.
@@ -74,9 +78,7 @@ object PriceProcessor {
             val all = (currencies + prefs.currency).distinct()
             if (all.any { Currencies.needsNbp(it) }) PriceState.setFx(NbpRates.refreshIfStale(context))
             val quote = PriceSources.fetchRest(all)
-            if (process(context, quote, persist = true, checkAlerts = prefs.monitoring, reminders = false) != null) {
-                CheckFailures.onSuccess(context)
-            }
+            process(context, quote, persist = true, checkAlerts = prefs.monitoring, reminders = false)
             // This is a check too (with alerts): in periodic mode the next one counts from now,
             // as after any other – the last check and "next" in the notification match.
             if (prefs.monitoring && !prefs.checkInterval.isLive) {
@@ -109,10 +111,14 @@ object AlertChecker {
     private val shownSeenAt = LongArray(AlertSide.entries.size)
     private const val SHOWN_CACHE_MS = 60_000L
 
+    /** Last refresh of the listed alerts or last alert ([SystemClock.elapsedRealtime]) – see [AlertLogic.refreshDue]. */
+    private var refreshedAt = 0L
+
     @Synchronized
     fun check(context: Context, prefs: Prefs, price: Double, currency: String, reminders: Boolean) {
         if (!prefs.monitoring) return // e.g. a WebSocket price that arrived right after stopping
         val now = System.currentTimeMillis()
+        val posted = BooleanArray(AlertSide.entries.size)
         for (side in AlertSide.entries) {
             val threshold = prefs.threshold(side) ?: continue
             // First the alert from before a reboot – the decision below should see it on the list.
@@ -124,8 +130,34 @@ object AlertChecker {
                 if (Notifications.priceAlert(context, side, d, old, price, threshold, currency)) {
                     prefs.setAlertPosted(side, d.post, now)
                     shownSeenAt[side.ordinal] = SystemClock.elapsedRealtime()
+                    posted[side.ordinal] = true
                 }
             }
+        }
+        refreshListed(context, prefs, price, currency, now, posted)
+    }
+
+    /**
+     * Alerts on the list quietly get the price and time of this check ([Notifications.refreshAlert]), which also
+     * brings back an alert folded by HyperOS 3. Not the alert posted at this check: HyperOS plays its sound only
+     * once the notification view is ready, and an update right after it could swallow the sound. An alert that
+     * does not match the saved state (e.g. from before "Save") is only posted again, unchanged.
+     */
+    private fun refreshListed(context: Context, prefs: Prefs, price: Double, currency: String, now: Long, posted: BooleanArray) {
+        val elapsed = SystemClock.elapsedRealtime()
+        val due = AlertLogic.refreshDue(prefs.checkInterval.isLive, elapsed, refreshedAt)
+        if (due || posted.any { it }) refreshedAt = elapsed
+        if (!due) return
+        for ((side, listed) in Notifications.listedAlerts(context)) {
+            if (posted[side.ordinal]) continue
+            val s = prefs.alertState(side)
+            val threshold = prefs.threshold(side)
+            val refreshed = threshold != null && s.alertAt > 0 && Notifications.refreshAlert(
+                context, side, AlertLogic.restoredPost(s, prefs.alertLastPost(side)), s, threshold, currency, price, now,
+                listed.notification,
+            )
+            if (!refreshed) Notifications.repostAlert(context, side, listed)
+            shownSeenAt[side.ordinal] = elapsed
         }
     }
 

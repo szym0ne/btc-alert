@@ -7,9 +7,12 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.os.SystemClock
+import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import java.util.concurrent.atomic.AtomicLongArray
 
 object Notifications {
     const val CHANNEL_MONITOR = "monitor"
@@ -276,8 +279,8 @@ object Notifications {
      * Sound according to [AlertDecision.sound]: a new notification always, "back" never, "again…" at most
      * every 30 minutes. Only a notification that is on the list changes without sound
      * (`setOnlyAlertOnce`). Removal from the list is reported by [AlarmReceiver.ACTION_ALERT_REMOVED].
+     * Later checks refresh it quietly ([refreshAlert]).
      */
-    @SuppressLint("MissingPermission")
     fun priceAlert(
         context: Context,
         side: AlertSide,
@@ -288,6 +291,67 @@ object Notifications {
         currency: String,
         restore: Boolean = false,
     ): Boolean {
+        // "again…": also the previous alert and return – shows that the price came back in the meantime.
+        val earlier = if (d.post == AlertPost.AGAIN && old.alertAt > 0 && old.returnedAt > 0) {
+            longArrayOf(old.alertAt, old.returnedAt)
+        } else null
+        // Restoring after a reboot posts a new notification, so setOnlyAlertOnce does not silence it.
+        // Own group without a summary and with GROUP_ALERT_SUMMARY – that is how setSilent() works, only
+        // without the common "silent" group, which already holds the ongoing notification.
+        val group = if (restore) GROUP_RESTORED + side.name else null
+        val posted = postAlert(context, side, d.post, d.state, price, threshold, currency, d.sound, earlier, group)
+        if (posted && d.sound && !restore) lastSoundAlertAt = SystemClock.elapsedRealtime()
+        return posted
+    }
+
+    /**
+     * The alert on the list quietly gets the price and time of this check (since 1.1.12). The header shows
+     * when the price was last checked, and the time of the alert moves into the text:
+     *  📉 BTC dropped to your minimum! · 23:47: 349,120 PLN (threshold: 350,000 PLN) · Now: 344,500 PLN (13:07)
+     *  ↩️ BTC is back above your minimum · Alert at 23:47 (349,120 PLN), back at 01:15 · Now: 352,000 PLN (13:07)
+     * Until 1.1.11 an alert from the night said "13 h" in the morning, as if the app had done nothing since.
+     * Each update also brings back an alert folded by HyperOS 3 ([repostAlert]).
+     * [listed] – the alert now on the list: "Earlier: …" of "again…" and the group are taken from it.
+     */
+    fun refreshAlert(
+        context: Context,
+        side: AlertSide,
+        post: AlertPost,
+        s: AlertState,
+        threshold: Double,
+        currency: String,
+        price: Double,
+        checkedAt: Long,
+        listed: Notification,
+    ): Boolean {
+        val alertPrice = s.alertPrice ?: return false
+        val earlier = listed.extras.getLongArray(EXTRA_EARLIER)?.takeIf { post == AlertPost.AGAIN && it.size == 2 }
+        return postAlert(
+            context, side, post, s, alertPrice, threshold, currency, sound = false, earlier, listed.group,
+            nowPrice = price, checkedAt = checkedAt,
+        )
+    }
+
+    /**
+     * Builds and posts the alert. [price] – the price in the alert line (at the alert), [earlier] – the previous
+     * alert and return of "again…", [group] – see [priceAlert]. [nowPrice] and [checkedAt] – a refresh:
+     * the header shows [checkedAt], the alert line gets its time and a "Now: …" line is added.
+     */
+    @SuppressLint("MissingPermission")
+    private fun postAlert(
+        context: Context,
+        side: AlertSide,
+        post: AlertPost,
+        s: AlertState,
+        price: Double,
+        threshold: Double,
+        currency: String,
+        sound: Boolean,
+        earlier: LongArray?,
+        group: String?,
+        nowPrice: Double? = null,
+        checkedAt: Long = 0L,
+    ): Boolean {
         ensureChannels(context)
         val nm = NotificationManagerCompat.from(context)
         if (!nm.areNotificationsEnabled()) return false // nothing would be shown – the caller may try later
@@ -295,33 +359,41 @@ object Notifications {
         fun money(v: Double) = formatPrice(v, currency, locale, wholeUnits = true)
         fun time(t: Long) = formatTime(t, locale, withSeconds = false)
         val low = side == AlertSide.LOW
-        val title = when (d.post) {
+        val title = when (post) {
             AlertPost.STILL -> if (low) R.string.alert_low_still_title else R.string.alert_high_still_title
             AlertPost.RETURNED -> if (low) R.string.alert_low_returned_title else R.string.alert_high_returned_title
             AlertPost.AGAIN -> if (low) R.string.alert_low_again_title else R.string.alert_high_again_title
             else -> if (low) R.string.alert_low_title else R.string.alert_high_title
         }
-        val s = d.state
         val alertPrice = s.alertPrice
-        val text = if (d.post == AlertPost.RETURNED && s.alertAt > 0 && alertPrice != null) {
-            context.getString(R.string.alert_returned_text, time(s.alertAt), money(alertPrice), time(s.returnedAt))
-        } else {
-            context.getString(R.string.alert_text, money(price), money(threshold))
+        val text = when {
+            post == AlertPost.RETURNED && s.alertAt > 0 && alertPrice != null ->
+                context.getString(R.string.alert_returned_text, time(s.alertAt), money(alertPrice), time(s.returnedAt))
+            nowPrice != null && s.alertAt > 0 ->
+                context.getString(R.string.alert_at_text, time(s.alertAt), money(price), money(threshold))
+            else -> context.getString(R.string.alert_text, money(price), money(threshold))
         }
-        // "again…": also the previous alert and return – shows that the price came back in the meantime.
-        val earlier = if (d.post == AlertPost.AGAIN && old.alertAt > 0 && old.returnedAt > 0) {
-            context.getString(R.string.alert_earlier_text, time(old.alertAt), time(old.returnedAt))
-        } else null
+        val lines = listOfNotNull(
+            text,
+            earlier?.let { context.getString(R.string.alert_earlier_text, time(it[0]), time(it[1])) },
+            nowPrice?.let { context.getString(R.string.alert_now_text, money(it), time(checkedAt)) },
+        )
         val b = NotificationCompat.Builder(context, CHANNEL_ALERT)
             .setSmallIcon(R.drawable.ic_stat_btc)
             .setContentTitle(context.getString(title))
             .setContentText(text)
-            .setWhen(if (d.post == AlertPost.RETURNED) s.returnedAt else s.alertAt)
+            .setWhen(
+                when {
+                    nowPrice != null -> checkedAt
+                    post == AlertPost.RETURNED -> s.returnedAt
+                    else -> s.alertAt
+                }
+            )
             .setShowWhen(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .setOnlyAlertOnce(!d.sound)
+            .setOnlyAlertOnce(!sound)
             .setAutoCancel(true)
             .setContentIntent(openAppIntent(context))
             .setDeleteIntent(receiverIntent(context, AlarmReceiver.ACTION_ALERT_REMOVED, RC_ALERT_REMOVED + side.ordinal, side))
@@ -329,18 +401,27 @@ object Notifications {
                 0, context.getString(R.string.main_stop),
                 receiverIntent(context, AlarmReceiver.ACTION_ALERT_STOP, RC_ALERT_STOP + side.ordinal, side),
             )
-        if (earlier != null) b.setStyle(NotificationCompat.BigTextStyle().bigText("$text\n$earlier"))
-        if (restore) {
-            // Restoring after a reboot posts a new notification, so setOnlyAlertOnce does not silence it.
-            // Own group without a summary and with GROUP_ALERT_SUMMARY – that is how setSilent() works, only
-            // without the common "silent" group, which already holds the ongoing notification.
-            b.setGroup(GROUP_RESTORED + side.name)
+        if (lines.size > 1) b.setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
+        // Kept in the notification, so that a refresh shows "Earlier: …" again.
+        if (earlier != null) b.addExtras(Bundle().apply { putLongArray(EXTRA_EARLIER, earlier) })
+        if (group != null) {
+            b.setGroup(group)
             b.setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
         }
+        alertPostedAt.set(side.ordinal, System.currentTimeMillis())
         nm.notify(side.notificationId, b.build())
-        if (d.sound && !restore) lastSoundAlertAt = SystemClock.elapsedRealtime()
         return true
     }
+
+    /**
+     * When the app last posted each alert (System.currentTimeMillis, just before posting; 0 – not yet in this
+     * process). For a moment after posting, the list still shows the previous version – [repostAlert] does not
+     * post such an older version again over the new one.
+     */
+    private val alertPostedAt = AtomicLongArray(AlertSide.entries.size)
+
+    /** Previous alert and return of "again…" ([LongArray] of 2) – in the notification's extras. */
+    private const val EXTRA_EARLIER = "pl.btcalert.earlier"
 
     /**
      * When the last alert with sound was posted ([SystemClock.elapsedRealtime]; 0 – none yet in this process).
@@ -353,25 +434,35 @@ object Notifications {
     private const val GROUP_RESTORED = "pl.btcalert.restored_"
 
     /**
-     * After unlocking: listed alerts are posted again quietly, with unchanged text (the same object
-     * with [Notification.FLAG_ONLY_ALERT_ONCE]). HyperOS 3 folds older notifications on unlock –
-     * alerts too, e.g. from the night – and any update after the folding brings them back
-     * ([REPOST_AFTER_UNLOCK_MS]).
+     * After unlocking (services) and on app open: listed alerts are posted again quietly, with unchanged text.
+     * HyperOS 3 folds older notifications on unlock – alerts too, e.g. from the night – and any update after
+     * the folding brings them back ([REPOST_AFTER_UNLOCK_MS]). Without a running service (periodic mode without
+     * the ongoing notification) this happens at the next check ([refreshAlert]) or when the app is opened.
+     */
+    fun repostAlertsSilently(context: Context) {
+        for ((side, sbn) in listedAlerts(context)) repostAlert(context, side, sbn)
+    }
+
+    /**
+     * The same alert again – the same object with [Notification.FLAG_ONLY_ALERT_ONCE], so without sound.
+     * Not when the app has posted it since this version ([alertPostedAt]) – the newer one brings it back anyway.
      */
     @SuppressLint("MissingPermission")
-    fun repostAlertsSilently(context: Context) {
-        val nm = context.getSystemService(NotificationManager::class.java)
-        val active = try {
-            nm.activeNotifications
-        } catch (e: Exception) {
-            return
-        }
-        for (sbn in active) {
-            if (sbn.id != ID_ALERT_LOW && sbn.id != ID_ALERT_HIGH) continue
-            val n = sbn.notification
-            n.flags = n.flags or Notification.FLAG_ONLY_ALERT_ONCE
-            nm.notify(sbn.tag, sbn.id, n)
-        }
+    fun repostAlert(context: Context, side: AlertSide, sbn: StatusBarNotification) {
+        if (sbn.postTime < alertPostedAt.get(side.ordinal)) return
+        val n = sbn.notification
+        n.flags = n.flags or Notification.FLAG_ONLY_ALERT_ONCE
+        alertPostedAt.set(side.ordinal, System.currentTimeMillis())
+        context.getSystemService(NotificationManager::class.java).notify(side.notificationId, n)
+    }
+
+    /** Alerts on the notification list now, also those folded by HyperOS; empty when the list cannot be read. */
+    fun listedAlerts(context: Context): Map<AlertSide, StatusBarNotification> = try {
+        context.getSystemService(NotificationManager::class.java).activeNotifications
+            .mapNotNull { sbn -> AlertSide.entries.firstOrNull { it.notificationId == sbn.id }?.let { it to sbn } }
+            .toMap()
+    } catch (e: Exception) {
+        emptyMap()
     }
 
     /**
@@ -443,14 +534,16 @@ object Notifications {
                 ?: continue
             val b = Notification.Builder.recoverBuilder(context, sbn.notification)
             if (failedAt == null) {
-                b.extras.remove(EXTRA_BASE_TEXT)
                 b.setStyle(Notification.BigTextStyle().bigText(base))
             } else {
                 val time = formatTime(failedAt, context.appLocale(), withSeconds = false)
-                b.extras.putCharSequence(EXTRA_BASE_TEXT, base)
                 b.setStyle(Notification.BigTextStyle().bigText("$base\n" + context.getString(R.string.alert_check_failed, time)))
             }
-            nm.notify(sbn.tag, sbn.id, b.setOnlyAlertOnce(true).build())
+            // The base text goes straight into the built notification: build() puts the recovered extras over
+            // the builder's own, so until 1.1.11 removing it from the builder did nothing.
+            val n = b.setOnlyAlertOnce(true).build()
+            if (failedAt == null) n.extras.remove(EXTRA_BASE_TEXT) else n.extras.putCharSequence(EXTRA_BASE_TEXT, base)
+            nm.notify(sbn.tag, sbn.id, n)
         }
     }
 

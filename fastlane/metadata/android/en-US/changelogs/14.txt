@@ -1,0 +1,6 @@
+• Alerts in your list show the current price and the time of the last check
+• HyperOS (Xiaomi, Poco): folded alerts come back, also without the ongoing notification, and the alert sound at night is no longer late
+• Opening the app no longer delays alerts or background checks
+• The price card shows “📉 BTC below your minimum” or “📈 BTC above your maximum”
+• Failed price checks are shown in the app and in the notifications
+• A hint that short price moves between checks may go unnoticed

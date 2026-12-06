@@ -109,6 +109,8 @@
     <string name="alert_high_again_title">📈 BTC が再び最大値に達しました！</string>
     <string name="alert_returned_text">%1$s にアラート（%2$s）、%3$s に回復</string>
     <string name="alert_earlier_text">前回：%1$s にアラート、%2$s に回復</string>
+    <string name="alert_at_text">%1$s：%2$s（しきい値：%3$s）</string>
+    <string name="alert_now_text">現在：%1$s（%2$s）</string>
 
     <string name="wizard_language_title">言語 · Language</string>
     <string name="wizard_language_text">アプリの言語を選択してください。\nChoose the app language.</string>

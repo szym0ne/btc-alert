@@ -150,9 +150,11 @@ fun MainScreen(
 
     // A fresh price every time the app is opened or returned to – at most once a minute
     // (in real time the service provides it). This does not move the next background check.
-    // An alert that is no longer on the list (e.g. tapped) counts as removed.
+    // An alert that is no longer on the list (e.g. tapped) counts as removed, and the ones still on it
+    // are posted again – HyperOS 3 may have folded them when unlocking.
     LaunchedEffect(resumeTick) {
         AlertChecker.noteRemoved(context)
+        if (prefs.monitoring) Notifications.repostAlertsSilently(context)
         if (!liveRunning) MonitorController.refreshOnOpen(context)
     }
 

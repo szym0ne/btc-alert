@@ -10,8 +10,8 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.1.9** (30.11.2026, tag `v1.1.9`). W testach: **1.1.11** – następne
-wydanie; wersja testowa 1.1.10 nie będzie wydana osobno. Poprzednia: **1.0** (26.11.2026, tag
+Ostatnia stabilna wersja: **1.1.9** (30.11.2026, tag `v1.1.9`). W testach: **1.1.12** – następne
+wydanie; wersje testowe 1.1.10 i 1.1.11 nie będą wydane osobno. Poprzednia: **1.0** (26.11.2026, tag
 `v1.0`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
 - Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`.
@@ -19,7 +19,7 @@ wydanie; wersja testowa 1.1.10 nie będzie wydana osobno. Poprzednia: **1.0** (2
   `git switch -c poprawki-1.1.9 v1.1.9`.
 - Pliki APK wydanych wersji (od 1.1.9) są na stronie Releases na GitHubie.
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (1.1.11 ma 13 i 1.1.11), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  (1.1.12 ma 14 i 1.1.12), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
 - Wersja dostaje tag i wydanie na GitHubie dopiero po potwierdzeniu, że działa stabilnie.
@@ -174,18 +174,23 @@ min 350 000 PLN · max 400 000 PLN
   wtedy powiadomienia i alarmy aplikacji, więc do jej otwarcia stawałyby też sprawdzenia ceny.
   Proces z usługą pierwszoplanową system zamyka znacznie rzadziej, a gdy to zrobi, uruchamia
   usługę ponownie (`START_STICKY`). Tak samo działa np. Screen Time.
-- HyperOS 3 w chwili odblokowania zwija do „nieistotnych” starsze powiadomienia, także
-  powiadomienia usług, np. rano po nocy bez używania tabletu. Stałe powiadomienie wyglądało więc,
+- HyperOS 3 w chwili odblokowania zwija starsze powiadomienia, także powiadomienia usług, np. rano
+  po nocy bez używania tabletu. W logach SystemUI to „nieistotne” (`FoldLogger`), ale na Xiaomi Pad
+  nie ma takiej grupy: zwinięte powiadomienie po prostu znika z listy. Stałe powiadomienie wyglądało więc,
   jakby znikało w nocy, choć aplikacja i usługa działały (testy na Xiaomi Pad Mini 28.11.2026
   i 29.11.2026). Każda aktualizacja po zwinięciu przywraca je na listę. Dlatego od 1.1.5 usługa
   wysyła powiadomienie ponownie, bez zmiany treści, ok. 2 s po każdym odblokowaniu, w trybach
   okresowych i na żywo. Tak samo robi Screen Time. W 1.1.2–1.1.4 aplikacja wysyłała je przy
   włączeniu ekranu, czyli przed zwinięciem, więc to nie pomagało.
 - Od 1.1.8 w tej samej chwili po cichu wracają także alerty z listy – HyperOS zwija przy
-  odblokowaniu wszystkie starsze powiadomienia, więc alert z nocy mógłby rano trafić do
-  „nieistotnych”. To ten sam obiekt powiadomienia z flagą „tylko raz” (`FLAG_ONLY_ALERT_ONCE`):
+  odblokowaniu wszystkie starsze powiadomienia, więc alert z nocy mógłby rano zniknąć z listy.
+  To ten sam obiekt powiadomienia z flagą „tylko raz” (`FLAG_ONLY_ALERT_ONCE`):
   bez dźwięku i bez zmiany treści. Działa przy włączonym stałym powiadomieniu albo na żywo
   (tylko wtedy aplikacja słyszy odblokowanie).
+- Bez stałego powiadomienia (od 1.1.12) zwinięty alert wraca przy następnym sprawdzeniu, bo każde
+  sprawdzenie po cichu odświeża alert z listy (patrz [Alerty](#alerty)), a także od razu po
+  otwarciu aplikacji. Do 1.1.11 zostawał zwinięty, a aplikacja nie wysyłała też „nadal…”, bo dla
+  systemu alert był na liście (Xiaomi Pad, noc 4/5.12.2026).
 - Powiadomienie jest ciche, więc telefony, które ukrywają ciche powiadomienia na ekranie blokady
   (na testowanym tablecie Xiaomi tak jest domyślnie), pokazują je dopiero po odblokowaniu.
 - Usługa startuje przy włączeniu monitoringu, po restarcie telefonu, przy otwarciu aplikacji
@@ -349,6 +354,20 @@ nie zbierają się kolejne. Bez nowych ustawień (od 1.1.4), bez marginesów (od
   mniej niż kwadrans przed sprawdzeniem wraca przy następnym. Odłożony alert przychodzi
   też przy otwarciu aplikacji, ale nie po „Odśwież teraz”, bo cenę widać wtedy na ekranie.
   Pierwszy alert (gdy od poprzedniego minęło 30 minut) przychodzi od razu.
+- **Alert na liście pokazuje ostatnie sprawdzenie** (od 1.1.12). Przy każdym sprawdzeniu dostaje
+  po cichu aktualną cenę i godzinę sprawdzenia, a w nagłówku jest godzina ostatniego sprawdzenia.
+  Godzina alertu przechodzi do treści:
+  ```
+  BTC Alert • 3 min
+  📉 BTC spadł do minimum!
+  23:47: 46 221 USD (próg: 48 000 USD)
+  Teraz: 44 100 USD (13:07)
+  ```
+  Tak samo „wrócił…”: „Alert o 23:47 przy 46 221 USD, powrót o 01:15” i „Teraz: …”. Do 1.1.11
+  alert z nocy pokazywał rano np. „13 godz.”, jakby aplikacja przez ten czas nic nie robiła.
+  Odświeżenie nie ma dźwięku i nie zmienia zasad z tabeli. Na żywo alert dostaje cenę najwyżej
+  raz na minutę. Alertu wysłanego w tym samym sprawdzeniu aplikacja nie odświeża, bo HyperOS gra
+  dźwięk dopiero po przygotowaniu widoku powiadomienia. Alert sprzed „Zapisz” zostaje bez zmian.
 - **Usunięcie** to przesunięcie, „Wyczyść wszystko” albo dotknięcie alertu. Dopóki alert jest
   na liście, kolejnego nie ma. Aplikacja nie wie, czy alert został przeczytany – wie tylko, czy
   jest na liście.

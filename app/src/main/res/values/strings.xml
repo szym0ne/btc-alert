@@ -130,6 +130,8 @@
     <string name="alert_high_again_title">📈 BTC reached your maximum again!</string>
     <string name="alert_returned_text">Alert at %1$s (%2$s), back at %3$s</string>
     <string name="alert_earlier_text">Earlier: alert at %1$s, back at %2$s</string>
+    <string name="alert_at_text">%1$s: %2$s (threshold: %3$s)</string>
+    <string name="alert_now_text">Now: %1$s (%2$s)</string>
 
     <!-- Permission guide -->
     <string name="wizard_language_title">Language</string>

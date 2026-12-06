@@ -109,6 +109,8 @@
     <string name="alert_high_again_title">📈 BTC знову досяг вашого максимуму!</string>
     <string name="alert_returned_text">Сповіщення о %1$s (%2$s), повернення о %3$s</string>
     <string name="alert_earlier_text">Раніше: сповіщення о %1$s, повернення о %2$s</string>
+    <string name="alert_at_text">%1$s: %2$s (поріг: %3$s)</string>
+    <string name="alert_now_text">Зараз: %1$s (%2$s)</string>
 
     <string name="wizard_language_title">Мова · Language</string>
     <string name="wizard_language_text">Виберіть мову додатка.\nChoose the app language.</string>

@@ -32,6 +32,8 @@ I wrote the prompts, tested the app on real phones, and so on ;-)
 - **Ongoing notification** (silent) with the price and the time of the last and next check.
   With “Hide the price between min and max”, the price is hidden while it stays in your range.
 - **Alerts without noise:**
+  - an alert in the notification list quietly gets the current price at each check, and its
+    header shows the time of the last check;
   - an alert that is still in the notification list quietly changes to “BTC is back above
     your minimum” when the price returns, and to “BTC dropped to your minimum again!” when
     it crosses the threshold once more – with sound at most every 30 minutes;
