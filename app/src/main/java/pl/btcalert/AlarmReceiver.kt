@@ -3,9 +3,12 @@ package pl.btcalert
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
+import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -23,12 +26,22 @@ class AlarmReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
+                val started = SystemClock.elapsedRealtime()
                 handle(ctx, action, side)
+                // HyperOS plays the alert sound from SystemUI only once the notification view is ready. When the
+                // phone falls asleep right after the check, the sound waits for the next wakeup (at night 1.5–4
+                // minutes late, Poco X6 and Xiaomi Pad, 4.12.2026). Until this broadcast is finished, the alarm
+                // keeps the phone awake – so after an alert with sound, with the screen off, finish a bit later.
+                // The check itself is limited to 25 s, and a background broadcast may take 60 s.
+                if (Notifications.lastSoundAlertAt >= started && !screenOn(ctx)) delay(SOUND_WAKE_MS)
             } finally {
                 pending.finish()
             }
         }
     }
+
+    private fun screenOn(context: Context): Boolean =
+        context.getSystemService(PowerManager::class.java)?.isInteractive ?: false
 
     private suspend fun handle(ctx: Context, action: String, side: AlertSide?) {
         val prefs = Prefs(ctx)
@@ -142,5 +155,8 @@ class AlarmReceiver : BroadcastReceiver() {
         /** Which threshold the alert action is about ([AlertSide.name]). */
         const val EXTRA_SIDE = "side"
         private const val RETRY_MS = 5 * 60_000L
+
+        /** After an alert with sound, with the screen off: how long the phone stays awake for the sound (HyperOS). */
+        private const val SOUND_WAKE_MS = 5_000L
     }
 }

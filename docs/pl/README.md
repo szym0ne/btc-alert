@@ -10,9 +10,9 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.1.9** (30.11.2026, tag `v1.1.9`). Następne wydanie: **1.1.11** –
-wersja testowa 1.1.10 nie będzie wydana osobno. Poprzednia: **1.0** (26.11.2026, tag `v1.0`).
-Historia zmian: [CHANGELOG.md](CHANGELOG.md).
+Ostatnia stabilna wersja: **1.1.9** (30.11.2026, tag `v1.1.9`). W testach: **1.1.11** – następne
+wydanie; wersja testowa 1.1.10 nie będzie wydana osobno. Poprzednia: **1.0** (26.11.2026, tag
+`v1.0`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
 - Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`.
   Podgląd wersji: `git checkout v1.1.9`. Poprawki do niej na osobnej gałęzi:
@@ -22,7 +22,7 @@ Historia zmian: [CHANGELOG.md](CHANGELOG.md).
   (ten był sprawdzany na telefonach) i `BTC-Alert-v1.1.9-debug.apk`. Jest też
   `BTC-Alert-v1.1.9-mapping.txt`, z którego można odczytać nazwy klas w błędach wersji release.
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (1.1.10 ma 12 i 1.1.10), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  (1.1.11 ma 13 i 1.1.11), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
 - Wersja dostaje tag i trafia do `releases/` dopiero po potwierdzeniu, że działa stabilnie.
@@ -141,8 +141,10 @@ min 350 000 PLN · max 400 000 PLN
   „Na żywo (ok. co 1 s)”, co sugerowało odświeżanie co sekundę.
 - Po nieudanym sprawdzeniu (od 1.1.10) wiersz z godzinami ma „błąd 14:10”. Bez stałego
   powiadomienia: cichy dopisek w alercie z listy, a po 3 nieudanych próbach w tle i 10 minutach
-  ciche „Nie udało się sprawdzić ceny” (raz na serię). Otwarcie aplikacji i „Odśwież teraz” nie
-  liczą się do serii. W oknie głównym błąd jest przy źródle ceny.
+  ciche „Nie udało się sprawdzić ceny” (raz na serię). Od 1.1.11 przy każdej kolejnej nieudanej
+  próbie dostaje ono po cichu nową godzinę „następnej próby”, jeśli nadal jest na liście.
+  Otwarcie aplikacji i „Odśwież teraz” nie liczą się do serii. W oknie głównym błąd jest przy
+  źródle ceny.
 - Wiersz z godzinami jest krótki, żeby mieścił się w jednej linii: „Sprawdzenie 14:05 ·
   następne 14:10”. Do 1.1.5 było „Ostatnie sprawdzenie 14:05 · następne ok. 14:10”. Godzina
   dzisiejsza jest bez daty. Inny dzień ma datę bez roku, np. „następne 2.12, 14:05”. Rok jest
@@ -261,7 +263,12 @@ Kolejność według światowej renomy waluty. Pary sprawdzone na Binance 26.11.2
   kursie NBP, USD → EUR według BTC/EUR ÷ BTC/USDT z Binance). Wynik jest zaokrąglany do pełnych
   jednostek. Gdy brakuje ceny, kwoty zostają bez zmian i pojawia się komunikat.
 
-Pod ceną w karcie „Aktualna cena” widać, skąd pochodzi:
+Gdy monitoring działa, a cena jest na progu albo za nim, karta ma zamiast „Aktualna cena”, w tym
+samym miejscu i tą samą czcionką, tytuł jak stałe powiadomienie: „📉 BTC poniżej minimum” albo
+„📈 BTC powyżej maksimum” (od 1.1.11). Liczy się od zapisanych progów, więc po zatrzymaniu
+monitoringu i przy innej walucie wybranej bez „Zapisz” jest „Aktualna cena”.
+
+Pod ceną w karcie widać, skąd pochodzi:
 
 ```
 Źródło: Binance BTC/USDT (REST) · 14:05:12
@@ -360,6 +367,11 @@ nie zbierają się kolejne. Bez nowych ustawień (od 1.1.4), bez marginesów (od
   przeszkadzać”, w ustawieniach Androida trzeba pozwolić kanałowi „Alerty cenowe” go omijać
   (Ustawienia → Powiadomienia → BTC Alert → Alerty cenowe → „Ignoruj tryb Nie przeszkadzać”;
   nazwa zależy od telefonu). Aplikacja nie może tego włączyć sama.
+- **HyperOS (Xiaomi, Poco) w nocy** (od 1.1.11). HyperOS gra dźwięk alertu dopiero wtedy, gdy
+  przygotuje widok powiadomienia. Jeśli telefon zaśnie zaraz po sprawdzeniu, dźwięk czeka do
+  następnego wybudzenia – w nocy 3/4.12.2026 na Poco X6 i Xiaomi Pad 1,5–4 minuty. Dlatego po
+  alercie z dźwiękiem przy zgaszonym ekranie aplikacja kończy pracę 5 s później, a budzik systemu
+  przez ten czas nie pozwala telefonowi zasnąć.
 - **„Zapisz”** zaczyna oba alerty od nowa, bez limitów. Jeśli cena jest wtedy poza zakresem,
   od razu przychodzi nowy alert i zastępuje stary.
 - Aplikacja widzi cenę tylko w chwili sprawdzenia. Przy rzadkim sprawdzaniu powrót do zakresu
@@ -456,8 +468,8 @@ nie może sprawdzić, czy ustawienie jest włączone, dlatego użytkownik zaznac
 
 ### Gotowy plik APK
 
-`BTC-Alert-v1.1.10-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
-w nazwie pliku. Obok jest `BTC-Alert-v1.1.10-release-test.apk` – ta sama wersja jako release
+`BTC-Alert-v1.1.11-debug.apk` w tym folderze to zbudowana wersja testowa (debug), z numerem wersji
+w nazwie pliku. Obok jest `BTC-Alert-v1.1.11-release-test.apk` – ta sama wersja jako release
 (opis niżej, w części „Wersja release”). Instalacja:
 1. Skopiuj plik na telefon, np. przez kabel USB, Google Drive albo e-mail do siebie.
 2. Otwórz go na telefonie i zezwól na instalację z tego źródła („Instaluj nieznane aplikacje”).
@@ -534,7 +546,7 @@ testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP, alerty): `.\gradle
 | `PriceSources.kt` | Zapytania REST (Binance, CoinGecko), źródła ceny |
 | `NbpRates.kt` | Kursy NBP i przeliczanie USD → PLN i inne waluty |
 | `PriceProcessor.kt` | Przeliczenie, zapis stanu, sprawdzanie progów alertów |
-| `AlertLogic.kt` | Decyzje o alertach: kolejny po usunięciu, „wrócił”, „znowu…”, dźwięk, stan w tytule |
+| `AlertLogic.kt` | Decyzje o alertach: kolejny po usunięciu, „wrócił”, „znowu…”, dźwięk, stan w tytule i w karcie ceny |
 | `PriceState.kt` | Stan pokazywany na ekranie i w powiadomieniu |
 | `Notifications.kt` | Kanały, stałe powiadomienie i alerty |
 | `PermissionHelper.kt` | Uprawnienia, rozpoznawanie marki telefonu i otwieranie ustawień |

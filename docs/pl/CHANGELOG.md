@@ -1,8 +1,31 @@
 # Historia wersji
 
+## 1.1.11 – w testach
+
+`versionName` 1.1.11, `versionCode` 13 (4.12.2026), gałąź `main`. Zawiera wszystko z 1.1.10 i ma
+być pierwszym wydaniem na GitHubie po 1.1.9. Tag i pliki w `releases/` dopiero po potwierdzeniu,
+że działa stabilnie.
+
+- **Napis w karcie ceny** (pomysł użytkownika). Gdy monitoring działa, a cena jest równa minimum
+  albo niższa, zamiast „Aktualna cena” jest „📉 BTC poniżej minimum”. Gdy jest równa maksimum albo
+  wyższa – „📈 BTC powyżej maksimum”. To ten sam tytuł co w stałym powiadomieniu, w tym samym
+  miejscu i tą samą czcionką co „Aktualna cena”; reszta okna bez zmian. Liczony od zapisanych
+  progów i ceny z karty (`AlertLogic.cardZone`), więc tak samo przy włączonym i wyłączonym stałym
+  powiadomieniu. Bez napisu, gdy monitoring jest zatrzymany, ceny jeszcze nie ma albo na ekranie
+  wybrana jest inna waluta niż zapisana.
+- **HyperOS: dźwięk alertu w nocy od razu.** W nocy 3/4.12.2026 na Poco X6 i Xiaomi Pad alert
+  z dźwiękiem zabrzmiał 1,5–4 minuty po sprawdzeniu. HyperOS gra dźwięk z SystemUI dopiero po
+  przygotowaniu widoku powiadomienia, a telefon zasypiał wcześniej. Teraz po alercie z dźwiękiem,
+  przy zgaszonym ekranie, odbiornik kończy pracę 5 s później (`AlarmReceiver.SOUND_WAKE_MS`), a do
+  tego czasu budzik systemu nie pozwala telefonowi zasnąć. Przy włączonym ekranie bez zmian.
+- **Ciche „Nie udało się sprawdzić ceny” ma aktualną „następną próbę”.** Przy każdej kolejnej
+  nieudanej próbie powiadomienie dostaje po cichu nową godzinę, ale tylko jeśli nadal jest na
+  liście – usuniętego nie przywraca (`Notifications.refreshCheckFailed`). W teście w trybie
+  samolotowym 4.12.2026 o 10:30 nadal pisało „następna próba 10:09”.
+
 ## 1.1.10 – wersja testowa, 3.12.2026
 
-`versionName` 1.1.10, `versionCode` 12, gałąź `main`. Nie wydana osobno – jej zmiany wyjdą
+`versionName` 1.1.10, `versionCode` 12, commit `fcc7c96` (a komentarze po angielsku – `c578e93`). Nie wydana osobno – jej zmiany wyjdą
 na GitHubie w 1.1.11 (decyzja z 4.12.2026). Podpisany `releases/BTC-Alert-v1.1.10.apk` zostaje
 jako archiwum, bez tagu. Noc 3/4.12.2026 na Pixelu 6a, Redmi 7, Poco X6 i Xiaomi Pad (z i bez
 stałego powiadomienia): logika alertów poprawna na wszystkich czterech, sprawdzone przez adb.
@@ -47,7 +70,7 @@ i Xiaomi Pad (HyperOS). Pliki są w `releases/`.
 
 ## 1.1.8 – wersja testowa, 29.11.2026
 
-`versionName` 1.1.8, `versionCode` 10, commit `2dddde0`. Nie wydana osobno – jej zmiany są w 1.1.9.
+`versionName` 1.1.8, `versionCode` 10, commit `b00631c`. Nie wydana osobno – jej zmiany są w 1.1.9.
 Pierwsza kandydatka do publikacji – po przeglądzie całego kodu według scenariuszy.
 
 - **Tryb na żywo „Niezalecane”.** W wyborze trybu podpis zaczyna się od „Niezalecane: bardzo
@@ -75,7 +98,7 @@ Nowe teksty we wszystkich 12 językach.
 
 ## 1.1.7 – wersja testowa, 29.11.2026
 
-`versionName` 1.1.7, `versionCode` 9, commit `4670c3f`. Nie wydana osobno – jej zmiany są w 1.1.8.
+`versionName` 1.1.7, `versionCode` 9, commit `3558d58`. Nie wydana osobno – jej zmiany są w 1.1.8.
 
 - **Alert wraca po restarcie telefonu.** Android przy restarcie usuwa wszystkie powiadomienia.
   Alert, który był wtedy na liście, wraca po uruchomieniu po cichu, z tą samą treścią i godziną.
@@ -94,7 +117,7 @@ Nowe teksty we wszystkich 12 językach.
 
 ## 1.1.6 – wersja testowa, 29.11.2026
 
-`versionName` 1.1.6, `versionCode` 8, commit `75a92e1`. Nie wydana osobno – jej zmiany są w 1.1.7.
+`versionName` 1.1.6, `versionCode` 8, commit `2bd6794`. Nie wydana osobno – jej zmiany są w 1.1.7.
 
 - Nowy przełącznik „Sprawdzaj też po odblokowaniu” pod „Sprawdzanie ceny”, tylko w trybach
   okresowych, domyślnie wyłączony:
@@ -122,7 +145,7 @@ Nowe teksty od razu we wszystkich 12 językach.
 
 ## 1.1.5 – wersja testowa, 29.11.2026
 
-`versionName` 1.1.5, `versionCode` 7, commit `bfce7f3`. Nie wydana osobno – jej zmiany są w 1.1.6.
+`versionName` 1.1.5, `versionCode` 7, commit `e1544d9`. Nie wydana osobno – jej zmiany są w 1.1.6.
 
 - Alerty bez marginesu 0,5%: zdarzeniem jest każde przejście ceny przez próg, zauważone przy
   sprawdzeniu ceny. „↩️ wrócił” pojawia się, gdy tylko cena wróci nad minimum (pod maksimum),
@@ -144,7 +167,7 @@ Nowe teksty od razu we wszystkich 12 językach.
 
 ## 1.1.4 – wersja testowa, 29.11.2026
 
-`versionName` 1.1.4, `versionCode` 6, commit `9075e21`. Nie wydana osobno – jej zmiany są w 1.1.5.
+`versionName` 1.1.4, `versionCode` 6, commit `eeb2b3d`. Nie wydana osobno – jej zmiany są w 1.1.5.
 
 Alerty bez nowych ustawień, zamiast odrzuconego eksperymentu z ustawieniem „Powtarzanie alertu”
 (gałąź `eksperyment-alerty`):
@@ -165,7 +188,7 @@ Alerty bez nowych ustawień, zamiast odrzuconego eksperymentu z ustawieniem „P
 
 ## 1.1.3 – wersja testowa, 28.11.2026
 
-`versionName` 1.1.3, `versionCode` 5, commit `75f5b05`. Nie wydana osobno – jej zmiany są w 1.1.4.
+`versionName` 1.1.3, `versionCode` 5, commit `2b83e13`. Nie wydana osobno – jej zmiany są w 1.1.4.
 
 - Kwoty w powiadomieniach bez części dziesiętnej, zaokrąglone matematycznie (,50 w górę):
   cena oraz min i max w stałym powiadomieniu, cena i próg w alercie (np. `385 412 PLN` zamiast

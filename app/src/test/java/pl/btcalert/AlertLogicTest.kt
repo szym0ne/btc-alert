@@ -270,6 +270,16 @@ class AlertLogicTest {
     }
 
     @Test
+    fun cardZoneOnlyWhileMonitoringInTheSavedCurrency() {
+        assertEquals(PriceZone.BELOW, AlertLogic.cardZone(true, "pln", "pln", 350_000.0, min, max))
+        assertEquals(PriceZone.ABOVE, AlertLogic.cardZone(true, "pln", "pln", 400_000.0, min, max))
+        assertEquals(PriceZone.IN_RANGE, AlertLogic.cardZone(true, "pln", "pln", 375_000.0, min, max))
+        assertNull(AlertLogic.cardZone(false, "pln", "pln", 340_000.0, min, max)) // monitoring stopped
+        assertNull(AlertLogic.cardZone(true, "eur", "pln", 340_000.0, min, max)) // other currency picked, not saved
+        assertNull(AlertLogic.cardZone(true, "pln", "pln", null, min, max)) // no price yet
+    }
+
+    @Test
     fun alertClearedByRestartComesBack() {
         val bootAt = t0 + 10 * 60 * minute
         val shownBefore = alerted() // alert at t0, on the list, phone rebooted 10 h later

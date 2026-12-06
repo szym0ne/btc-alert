@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -337,8 +338,17 @@ object Notifications {
             b.setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
         }
         nm.notify(side.notificationId, b.build())
+        if (d.sound && !restore) lastSoundAlertAt = SystemClock.elapsedRealtime()
         return true
     }
+
+    /**
+     * When the last alert with sound was posted ([SystemClock.elapsedRealtime]; 0 – none yet in this process).
+     * [AlarmReceiver] then keeps the phone awake a little longer, so that HyperOS plays the sound right away.
+     */
+    @Volatile
+    var lastSoundAlertAt = 0L
+        private set
 
     private const val GROUP_RESTORED = "pl.btcalert.restored_"
 
@@ -384,12 +394,26 @@ object Notifications {
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setSilent(true)
+                .setOnlyAlertOnce(true)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setContentIntent(openAppIntent(context))
                 .build()
         )
         return true
+    }
+
+    /**
+     * Next failure in the series (since 1.1.11): the notification still on the list gets the new time of the
+     * next attempt, quietly. Once removed, it does not come back until the next series.
+     */
+    fun refreshCheckFailed(context: Context, s: FailureState) {
+        val shown = try {
+            context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == ID_CHECK_FAILED }
+        } catch (e: Exception) {
+            false
+        }
+        if (shown) checkFailed(context, s)
     }
 
     fun cancelCheckFailed(context: Context) {

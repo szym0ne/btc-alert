@@ -96,6 +96,20 @@ object AlertLogic {
     }
 
     /**
+     * Title of the price card on the main screen (since 1.1.11): the same state as the ongoing notification's
+     * title, from the saved thresholds. Only while monitoring and when the card shows the saved currency –
+     * the thresholds are in it. null – the card keeps "Current price".
+     */
+    fun cardZone(
+        monitoring: Boolean,
+        shownCurrency: String,
+        savedCurrency: String,
+        price: Double?,
+        min: Double?,
+        max: Double?,
+    ): PriceZone? = if (!monitoring || shownCurrency != savedCurrency) null else zone(price, min, max)
+
+    /**
      * One price check for one threshold.
      *
      * [reminders] – whether a notification delayed by the limits ("still…") may be sent: yes at

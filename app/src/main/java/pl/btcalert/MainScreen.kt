@@ -133,6 +133,10 @@ fun MainScreen(
     val exactAllowed = resumeTick.let { PermissionHelper.exactAlarmsAllowed(context) }
     val activeSummary = remember(saveTick, snap.monitoring) { activeAlertsSummary(context, prefs, locale) }
     val shownPrice = snap.priceIn(currency, snap.fx)?.value
+    // "📉 BTC below your minimum" in the price card, like the ongoing notification (saved thresholds).
+    val cardZone = AlertLogic.cardZone(
+        snap.monitoring, currency, prefs.currency, shownPrice, prefs.minPrice, prefs.maxPrice,
+    )
 
     // The min and max fields do not get the cursor when the app opens: the whole screen holds focus,
     // and a field gets it only when tapped.
@@ -223,6 +227,7 @@ fun MainScreen(
         PriceCard(
             snap = snap,
             currency = currency,
+            zone = cardZone,
             locale = locale,
             loading = converting,
             showRefresh = !liveRunning,
@@ -451,6 +456,8 @@ private fun examplePlaceholder(value: Double?, locale: Locale): (@Composable () 
 private fun PriceCard(
     snap: PriceState.Snapshot,
     currency: String,
+    /** Below min / above max ([AlertLogic.cardZone]) – shown instead of "Current price". */
+    zone: PriceZone?,
     locale: Locale,
     loading: Boolean,
     showRefresh: Boolean,
@@ -463,7 +470,12 @@ private fun PriceCard(
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.main_current_price), style = MaterialTheme.typography.labelLarge)
+            val title = when (zone) {
+                PriceZone.BELOW -> R.string.notif_title_below
+                PriceZone.ABOVE -> R.string.notif_title_above
+                else -> R.string.main_current_price
+            }
+            Text(stringResource(title), style = MaterialTheme.typography.labelLarge)
             Text(
                 shown?.let { formatPrice(it.value, currency, locale) } ?: "—",
                 fontSize = 30.sp, fontWeight = FontWeight.Bold,

@@ -1,0 +1,5 @@
+• Otwieranie aplikacji nie opóźnia już alertów ani sprawdzeń w tle
+• W karcie ceny napis „📉 BTC poniżej minimum” albo „📈 BTC powyżej maksimum”, jak w stałym powiadomieniu
+• Nieudane sprawdzenia widać w aplikacji i w stałym powiadomieniu, a bez niego – w alercie i w cichym powiadomieniu
+• HyperOS (Xiaomi, Poco): dźwięk alertu w nocy już się nie spóźnia o kilka minut
+• Podpowiedź, że krótkie spadki i wzrosty między sprawdzeniami mogą umknąć

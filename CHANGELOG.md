@@ -2,6 +2,30 @@
 
 Detailed notes for every test build (in Polish): [docs/pl/CHANGELOG.md](docs/pl/CHANGELOG.md).
 
+## 1.1.11 – unreleased
+
+Changes since 1.1.9, made in test builds 1.1.10–1.1.11:
+
+- Fix: opening the app no longer delays alerts. Since 1.1.1 every opening restarted the check
+  interval and never sent a follow-up alert, so with long intervals, opening the app often could
+  push an alert back by hours. Now opening checks the price, can send the follow-up alert and
+  leaves the background schedule as it is. If the next scheduled check is less than 5 minutes
+  away, the opening replaces it.
+- The price card shows “📉 BTC below your minimum” or “📈 BTC above your maximum” instead of
+  “Current price” while monitoring, when the price is at or beyond your minimum or maximum –
+  the same as the title of the ongoing notification.
+- Failed checks are now visible:
+  - in the app, next to the price source: “Last check failed 13:17 · next attempt 13:22”;
+  - in the ongoing notification: “failed 13:17”;
+  - with the ongoing notification turned off: a note in the alert on your list and, after
+    3 failed background checks over 10 minutes, a silent “Couldn't check the price” notification
+    that keeps the time of the next attempt up to date and disappears after the next successful
+    check.
+- Xiaomi HyperOS: an alert with sound could ring 1.5–4 minutes late at night, because the phone
+  fell asleep before the system played the sound. After such an alert, with the screen off,
+  the app now keeps the phone awake for 5 more seconds.
+- The interval picker says that short drops and rises between checks may go unnoticed.
+
 ## 1.1.9 – 2026-11-30
 
 First public release. Changes since 1.0, made in test builds 1.1–1.1.9:

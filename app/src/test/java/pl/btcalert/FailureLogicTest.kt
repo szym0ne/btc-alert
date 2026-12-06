@@ -35,6 +35,15 @@ class FailureLogicTest {
     }
 
     @Test
+    fun afterTheNotificationFurtherFailuresRefreshIt() {
+        assertFalse(FailureLogic.shouldRefresh(failures(0, 5, 10))) // not shown yet – notify, not refresh
+        val next = FailureLogic.failed(failures(0, 5, 10).copy(notified = true), t0 + 15 * minute, true)
+        assertTrue(FailureLogic.shouldRefresh(next))
+        assertEquals(t0, next.firstAt) // "failing since" stays the same
+        assertTrue(FailureLogic.shouldRefresh(FailureLogic.failed(next, t0 + 17 * minute, false))) // app opened
+    }
+
+    @Test
     fun openingTheAppDoesNotCount() {
         val s = failures(0, 5, 10, background = false)
         assertEquals(FailureState(failedAt = t0 + 10 * minute), s)

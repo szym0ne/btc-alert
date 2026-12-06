@@ -10,7 +10,10 @@ data class FailureState(
     val firstAt: Long = 0L,
     /** How many background checks in a row failed. */
     val count: Int = 0,
-    /** The "Couldn't check the price" notification was already shown – it does not return after removal. */
+    /**
+     * The "Couldn't check the price" notification was already shown: later failures only update the time of the
+     * next attempt in it, and after removal it does not return.
+     */
     val notified: Boolean = false,
 )
 
@@ -29,6 +32,9 @@ object FailureLogic {
     /** Separate notification: after 3 failed background attempts and 10 minutes, once per series. */
     fun shouldNotify(s: FailureState): Boolean =
         !s.notified && s.count >= NOTIFY_COUNT && s.failedAt - s.firstAt >= NOTIFY_AFTER_MS
+
+    /** After the notification: each further failure (also when opening the app) updates its "next attempt". */
+    fun shouldRefresh(s: FailureState): Boolean = s.notified
 }
 
 /**
@@ -62,7 +68,11 @@ object CheckFailures {
         var s = FailureLogic.failed(prefs.failures, System.currentTimeMillis(), background)
         if (!prefs.statusNotificationEnabled) {
             Notifications.markAlerts(context, s.failedAt)
-            if (FailureLogic.shouldNotify(s) && Notifications.checkFailed(context, s)) s = s.copy(notified = true)
+            if (FailureLogic.shouldNotify(s)) {
+                if (Notifications.checkFailed(context, s)) s = s.copy(notified = true)
+            } else if (FailureLogic.shouldRefresh(s)) {
+                Notifications.refreshCheckFailed(context, s) // new "next attempt" – only if still on the list
+            }
         }
         prefs.failures = s
         PriceState.setFailedAt(s.failedAt)

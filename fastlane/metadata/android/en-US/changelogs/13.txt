@@ -1,0 +1,5 @@
+• Opening the app no longer delays alerts or background checks
+• The price card shows “📉 BTC below your minimum” or “📈 BTC above your maximum”, like the ongoing notification
+• Failed price checks are shown in the app and in the ongoing notification; with it turned off, in the alert and in a silent notification
+• HyperOS (Xiaomi, Poco): the alert sound at night is no longer a few minutes late
+• A hint that short price moves between checks may go unnoticed
