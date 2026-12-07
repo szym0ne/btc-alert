@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 /**
  * Receives alarms and notification actions: the periodic price check, the real-time watchdog,
  * manual refresh, the check on app open and after unlocking (optional), the "Stop" button and
- * swiping away the ongoing notification, and in alerts the "Stop monitoring" button
- * and removal of the alert from the list.
+ * swiping away the ongoing notification, in alerts the "Stop monitoring" button
+ * and removal of the alert from the list, and with a long interval the quiet repost of listed alerts.
  */
 class AlarmReceiver : BroadcastReceiver() {
 
@@ -99,6 +99,16 @@ class AlarmReceiver : BroadcastReceiver() {
                 poll(ctx, interval, reminders = true)
             }
 
+            // Long interval (since 1.1.13): listed alerts are posted again quietly, unchanged, so that HyperOS
+            // does not fold them before the next check ([CheckInterval.KEEP_ALERTS_MS]). No price check and
+            // no change to the schedule. With no alert on the list the chain ends – the next alert starts it.
+            ACTION_KEEP_ALERTS -> {
+                if (!prefs.monitoring || !interval.keepsAlertsListed) return
+                if (Notifications.listedAlerts(ctx).isEmpty()) return
+                Notifications.repostAlertsSilently(ctx)
+                AlarmScheduler.scheduleKeepAlerts(ctx)
+            }
+
             // "Stop" button in the ongoing notification (works in every mode).
             ACTION_STOP -> MonitorController.stop(ctx)
 
@@ -151,6 +161,7 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_STATUS_DISMISSED = "pl.btcalert.STATUS_DISMISSED"
         const val ACTION_ALERT_STOP = "pl.btcalert.ALERT_STOP"
         const val ACTION_ALERT_REMOVED = "pl.btcalert.ALERT_REMOVED"
+        const val ACTION_KEEP_ALERTS = "pl.btcalert.KEEP_ALERTS"
 
         /** Which threshold the alert action is about ([AlertSide.name]). */
         const val EXTRA_SIDE = "side"

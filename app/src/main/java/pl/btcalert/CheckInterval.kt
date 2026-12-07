@@ -28,7 +28,22 @@ enum class CheckInterval(val minutes: Int, @StringRes val label: Int) {
     /** Time until the next check. */
     fun nextDelayMs(): Long = minutes * 60_000L
 
+    /**
+     * Whether listed alerts need a quiet repost between checks ([KEEP_ALERTS_MS]): periodic intervals longer than
+     * that, i.e. from "every 8 hours". Up to "every 4 hours" every check refreshes the alerts often enough.
+     */
+    val keepsAlertsListed: Boolean get() = !isLive && nextDelayMs() > KEEP_ALERTS_MS
+
     companion object {
+        /**
+         * HyperOS 3 (Xiaomi) folds a notification exactly 6 hours after an update, and a folded alert is hidden
+         * from the list (`AlarmScheduler-fold`: no fold alarm on the first post, a new one at every later post;
+         * Xiaomi Pad, nights 4/5 and 5/6.12.2026). So with a long interval a listed alert is posted again quietly
+         * every 4 hours (since 1.1.13). 2 hours of margin: HyperOS moves alarms at night by a few minutes,
+         * and an inexact alarm (Android 12 without the "Alarms & reminders" permission) may come up to 1 hour late.
+         */
+        const val KEEP_ALERTS_MS = 4 * 60 * 60_000L
+
         /** For a new installation: "Every 5 minutes" (real time is not recommended). */
         val DEFAULT = MIN_5
 

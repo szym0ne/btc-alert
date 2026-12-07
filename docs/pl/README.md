@@ -191,6 +191,12 @@ min 350 000 PLN · max 400 000 PLN
   sprawdzenie po cichu odświeża alert z listy (patrz [Alerty](#alerty)), a także od razu po
   otwarciu aplikacji. Do 1.1.11 zostawał zwinięty, a aplikacja nie wysyłała też „nadal…”, bo dla
   systemu alert był na liście (Xiaomi Pad, noc 4/5.12.2026).
+- Kiedy HyperOS zwija (logi SystemUI `AlarmScheduler-fold`, Xiaomi Pad, noce 4/5 i 5/6.12.2026):
+  dokładnie 6 h po aktualizacji powiadomienia. Pierwsze wysłanie nie ustawia tego budzika, ustawia
+  go każde kolejne, a każde następne go przesuwa. Dlatego od 1.1.12 przy sprawdzaniu co 4 godziny
+  lub częściej alert w ogóle się nie zwija. Przy dłuższych interwałach od 1.1.13 aplikacja co 4 h po
+  cichu wysyła alert z listy ponownie, bez zmiany treści (`AlarmReceiver.ACTION_KEEP_ALERTS`). Nie
+  sprawdza przy tym ceny i nie zmienia harmonogramu sprawdzeń.
 - Powiadomienie jest ciche, więc telefony, które ukrywają ciche powiadomienia na ekranie blokady
   (na testowanym tablecie Xiaomi tak jest domyślnie), pokazują je dopiero po odblokowaniu.
 - Usługa startuje przy włączeniu monitoringu, po restarcie telefonu, przy otwarciu aplikacji

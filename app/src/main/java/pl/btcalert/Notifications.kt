@@ -437,7 +437,8 @@ object Notifications {
      * After unlocking (services) and on app open: listed alerts are posted again quietly, with unchanged text.
      * HyperOS 3 folds older notifications on unlock – alerts too, e.g. from the night – and any update after
      * the folding brings them back ([REPOST_AFTER_UNLOCK_MS]). Without a running service (periodic mode without
-     * the ongoing notification) this happens at the next check ([refreshAlert]) or when the app is opened.
+     * the ongoing notification) this happens at the next check ([refreshAlert]), when the app is opened and, with
+     * a long interval, every 4 hours between checks ([AlarmReceiver.ACTION_KEEP_ALERTS], since 1.1.13).
      */
     fun repostAlertsSilently(context: Context) {
         for ((side, sbn) in listedAlerts(context)) repostAlert(context, side, sbn)

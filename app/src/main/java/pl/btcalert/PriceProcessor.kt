@@ -135,6 +135,12 @@ object AlertChecker {
             }
         }
         refreshListed(context, prefs, price, currency, now, posted)
+        // Long interval: the next quiet repost 4 h after this check (also when the app was opened).
+        if (prefs.checkInterval.keepsAlertsListed &&
+            (posted.any { it } || Notifications.listedAlerts(context).isNotEmpty())
+        ) {
+            AlarmScheduler.scheduleKeepAlerts(context)
+        }
     }
 
     /**

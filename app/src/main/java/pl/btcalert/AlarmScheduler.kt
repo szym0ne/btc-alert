@@ -19,6 +19,7 @@ import android.os.SystemClock
 object AlarmScheduler {
     private const val RC_POLL = 100
     private const val RC_WATCHDOG = 101
+    private const val RC_KEEP_ALERTS = 102
 
     /** How often the watchdog checks that real-time mode works (and resumes it if the system killed it). */
     private const val WATCHDOG_INTERVAL_MS = 15 * 60_000L
@@ -38,10 +39,19 @@ object AlarmScheduler {
         schedule(context, AlarmReceiver.ACTION_WATCHDOG, RC_WATCHDOG, WATCHDOG_INTERVAL_MS)
     }
 
+    /**
+     * Quiet repost of the listed alerts [CheckInterval.KEEP_ALERTS_MS] from now (since 1.1.13). Every check
+     * and every keep-alive moves it, so it fires only between checks of a long interval.
+     */
+    fun scheduleKeepAlerts(context: Context) {
+        schedule(context, AlarmReceiver.ACTION_KEEP_ALERTS, RC_KEEP_ALERTS, CheckInterval.KEEP_ALERTS_MS)
+    }
+
     fun cancelAll(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java)
         am.cancel(pendingIntent(context, AlarmReceiver.ACTION_POLL, RC_POLL))
         am.cancel(pendingIntent(context, AlarmReceiver.ACTION_WATCHDOG, RC_WATCHDOG))
+        am.cancel(pendingIntent(context, AlarmReceiver.ACTION_KEEP_ALERTS, RC_KEEP_ALERTS))
         Prefs(context).nextCheckAt = 0L
         PriceState.setNextCheck(0L)
     }

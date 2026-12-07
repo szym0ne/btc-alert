@@ -1,5 +1,27 @@
 # Historia wersji
 
+## 1.1.13 – wersja testowa, 6.12.2026
+
+`versionName` 1.1.13, `versionCode` 15.
+
+- **HyperOS: alert z listy nie znika przy długim interwale.** HyperOS zwija powiadomienie
+  dokładnie 6 h po aktualizacji (`AlarmScheduler-fold`). Pierwsze wysłanie alertu nie uruchamia tego
+  budzika, uruchamia go dopiero każde kolejne: odświeżenie przy sprawdzeniu, „wrócił…”, „znowu…”,
+  ciche wysłanie po otwarciu aplikacji (logi Xiaomi Pada z nocy 4/5 i 5/6.12.2026). Do „co 4 godziny”
+  każde sprawdzenie odświeża alert częściej niż co 6 h. Przy „co 8 godzin”, „co 24 godziny”, „co 3 dni”
+  i „co tydzień” bez stałego powiadomienia alert zaktualizowany wieczorem (np. po otwarciu aplikacji)
+  był w nocy zwijany i wracał dopiero przy następnym sprawdzeniu albo po otwarciu aplikacji. Teraz,
+  gdy alert jest na liście, aplikacja co 4 h po cichu wysyła go ponownie, bez zmiany treści
+  (`AlarmReceiver.ACTION_KEEP_ALERTS`, `CheckInterval.KEEP_ALERTS_MS`).
+  - Bez sprawdzania ceny i bez zmiany harmonogramu sprawdzeń. Każde sprawdzenie liczy 4 h od nowa.
+  - 2 h zapasu: HyperOS przesuwa budziki w nocy o kilka minut, a budzik niedokładny (Android 12
+    bez uprawnienia „Alarmy i przypomnienia”) może przyjść do 1 h później.
+  - Bez dźwięku (`FLAG_ONLY_ALERT_ONCE`), bez nowego ustawienia.
+  - Gdy na liście nie ma alertu, budzik się nie powtarza. Uruchomi go następny alert.
+  - Sprawdzone na Xiaomi Padzie 6.12.2026: ponowne wysłanie bez zmiany treści też przesuwa budzik
+    zwinięcia o 6 h. Alert zaktualizowany o 13:17 przetrwał odblokowanie o 19:25, bo ciche wysłanie
+    o 17:17 przesunęło zwinięcie z 19:17 na 23:17.
+
 ## 1.1.12 – 6.12.2026
 
 `versionName` 1.1.12, `versionCode` 14 (wersja testowa z 5.12.2026). Zawiera wszystko z 1.1.10
