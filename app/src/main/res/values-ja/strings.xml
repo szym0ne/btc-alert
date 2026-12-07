@@ -79,6 +79,7 @@
     <string name="error_no_threshold">しきい値を1つ以上入力してください</string>
     <string name="error_min_ge_max">最小値は最大値より小さくしてください</string>
     <string name="error_fetch">価格を取得できませんでした：%1$s</string>
+    <string name="error_no_internet">インターネット接続なし – 価格を取得できませんでした</string>
     <string name="error_no_fx">NBPレートがないため、価格を %1$s に換算できません</string>
     <string name="error_no_price">%1$s の現在価格がありません</string>
     <string name="error_convert_thresholds">現在価格がないため、しきい値を換算できませんでした。金額を確認してください。</string>

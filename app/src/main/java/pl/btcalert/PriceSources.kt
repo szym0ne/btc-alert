@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.URLEncoder
+import java.net.UnknownHostException
 
 /** Where the price comes from: the provider and the way it was fetched (WebSocket / REST). */
 enum class PriceSource(val provider: String, val channel: String?) {
@@ -32,6 +33,12 @@ enum class PriceSource(val provider: String, val channel: String?) {
 }
 
 /**
+ * No price source could even be resolved – the phone has no internet (e.g. airplane mode). The screen then
+ * says so plainly instead of the system text about the last source tried ([PriceSources.failure], since 1.1.14).
+ */
+class NoInternetException(cause: Throwable) : IOException("No internet", cause)
+
+/**
  * One-off BTC price fetch through REST – in USD (BTC/USDT pair) and straight from Binance pairs
  * for currencies that have them (BTC/EUR, BTC/JPY…). Used in periodic mode, on refresh
  * and as a backup when the WebSocket is down.
@@ -50,7 +57,7 @@ object PriceSources {
     suspend fun fetchRest(currencies: Collection<String>): Quote {
         val extra = currencies.distinct().mapNotNull { Currencies.of(it) }
             .filter { it.code != "usd" && it.binanceSymbol != null }
-        var lastError: Exception? = null
+        val errors = mutableListOf<Exception>()
 
         if (extra.isNotEmpty()) {
             val symbols = listOf("BTCUSDT") + extra.mapNotNull { it.binanceSymbol }
@@ -61,7 +68,7 @@ object PriceSources {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    lastError = e
+                    errors += e
                 }
             }
         }
@@ -74,7 +81,7 @@ object PriceSources {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                lastError = e
+                errors += e
             }
         }
         try {
@@ -89,9 +96,21 @@ object PriceSources {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            lastError = e
+            errors += e
         }
-        throw lastError ?: IOException("No price source available")
+        throw failure(errors)
+    }
+
+    /**
+     * The error after every source failed. None of them resolved ([UnknownHostException] each time):
+     * [NoInternetException]. Until 1.1.13 the screen showed the English system text about the last source only,
+     * e.g. `Unable to resolve host "api.coingecko.com"`, although both Binance servers failed the same way.
+     * Any other error as it is – e.g. "HTTP 451" when Binance answered but refused.
+     */
+    internal fun failure(errors: List<Exception>): Exception = when {
+        errors.isEmpty() -> IOException("No price source available")
+        errors.all { it is UnknownHostException } -> NoInternetException(errors.last())
+        else -> errors.last()
     }
 
     /** [{"symbol":"BTCUSDT","price":"60145.36"},{"symbol":"BTCJPY","price":"9649799.00"}] */

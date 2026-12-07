@@ -79,6 +79,7 @@
     <string name="error_no_threshold">Gib mindestens einen Schwellenwert ein</string>
     <string name="error_min_ge_max">Das Minimum muss kleiner als das Maximum sein</string>
     <string name="error_fetch">Preis konnte nicht abgerufen werden: %1$s</string>
+    <string name="error_no_internet">Kein Internet – Preis konnte nicht abgerufen werden</string>
     <string name="error_no_fx">Kein NBP-Kurs – der Preis kann nicht in %1$s umgerechnet werden</string>
     <string name="error_no_price">Kein aktueller Preis in %1$s</string>
     <string name="error_convert_thresholds">Die Schwellenwerte konnten nicht umgerechnet werden – kein aktueller Preis. Bitte prüfe die Beträge.</string>

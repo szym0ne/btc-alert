@@ -83,6 +83,7 @@
     <string name="error_no_threshold">Podaj przynajmniej jeden próg</string>
     <string name="error_min_ge_max">Minimum musi być mniejsze od maksimum</string>
     <string name="error_fetch">Błąd pobierania ceny: %1$s</string>
+    <string name="error_no_internet">Brak internetu – nie udało się pobrać ceny</string>
     <string name="error_no_fx">Brak kursu NBP – nie można przeliczyć ceny na %1$s</string>
     <string name="error_no_price">Brak aktualnej ceny w %1$s</string>
     <string name="error_convert_thresholds">Nie udało się przeliczyć progów – brak aktualnej ceny. Sprawdź kwoty.</string>

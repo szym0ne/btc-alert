@@ -1,5 +1,21 @@
 # Historia wersji
 
+## 1.1.14 – wersja testowa, 6.12.2026
+
+`versionName` 1.1.14, `versionCode` 16. Poza tą zmianą jak 1.1.13.
+
+- **Brak internetu po polsku.** Gdy nie da się rozwiązać adresu żadnego źródła ceny (np. w trybie
+  samolotowym), okno pokazuje pod ceną „Brak internetu – nie udało się pobrać ceny”
+  (`NoInternetException`). Do 1.1.13 był tam angielski komunikat Androida o ostatnim źródle:
+  „Błąd pobierania ceny: Unable to resolve host "api.coingecko.com": No address associated with
+  hostname”. Oba serwery Binance zawiodły tak samo, a wiersz wyżej podawał Binance jako źródło
+  ostatniej udanej ceny (Poco, 6.12.2026).
+  - Napis pojawia się tam, gdzie dotąd ten komunikat, głównie przy wyłączonym monitoringu (otwarcie
+    aplikacji, „Odśwież teraz”). Przy włączonym monitoringu okresowym okno nadal pokazuje „Ostatnie
+    sprawdzenie nieudane … · następna próba …”.
+  - Inne błędy bez zmian, np. „HTTP 451”, gdy Binance odpowiedział, ale odmówił.
+  - We wszystkich 12 językach aplikacji, bez nowego ustawienia.
+
 ## 1.1.13 – wersja testowa, 6.12.2026
 
 `versionName` 1.1.13, `versionCode` 15.

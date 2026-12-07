@@ -79,6 +79,7 @@
     <string name="error_no_threshold">请至少输入一个阈值</string>
     <string name="error_min_ge_max">最低值必须小于最高值</string>
     <string name="error_fetch">无法获取价格：%1$s</string>
+    <string name="error_no_internet">无互联网连接 – 无法获取价格</string>
     <string name="error_no_fx">没有 NBP 汇率 – 无法将价格换算为 %1$s</string>
     <string name="error_no_price">没有 %1$s 的当前价格</string>
     <string name="error_convert_thresholds">无法换算阈值 – 没有当前价格。请检查金额。</string>

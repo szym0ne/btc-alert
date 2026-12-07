@@ -99,6 +99,7 @@
     <string name="error_no_threshold">Enter at least one threshold</string>
     <string name="error_min_ge_max">The minimum must be lower than the maximum</string>
     <string name="error_fetch">Couldn\'t fetch the price: %1$s</string>
+    <string name="error_no_internet">No internet – couldn\'t fetch the price</string>
     <string name="error_no_fx">No NBP exchange rate – can\'t convert the price to %1$s</string>
     <string name="error_no_price">No current price in %1$s</string>
     <string name="error_convert_thresholds">Couldn\'t convert the thresholds – no current price. Check the amounts.</string>

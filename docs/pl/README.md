@@ -229,6 +229,12 @@ Powiadomienie można wyłączyć przełącznikiem „Stałe powiadomienie” na 
    rynkowe, a potem samej pary BTC/USDT.
 3. **CoinGecko** (ostatnia deska ratunku): cena w USD i w walutach z parą na Binance.
 
+Gdy zawiodą wszystkie źródła, pod ceną jest błąd ostatniego z nich. Przy włączonym monitoringu
+okresowym okno pokazuje zamiast niego „Ostatnie sprawdzenie nieudane … · następna próba …”.
+Od 1.1.14 brak internetu (np. tryb samolotowy: nie da się rozwiązać żadnego adresu) daje napis
+„Brak internetu – nie udało się pobrać ceny” zamiast angielskiego komunikatu Androida o CoinGecko
+(`NoInternetException`).
+
 Binance podaje cenę w dolarach w parze **BTC/USDT**. USDT to stablecoin powiązany z dolarem
 (≈ 1 USD), dlatego aplikacja traktuje tę cenę jako cenę w USD.
 

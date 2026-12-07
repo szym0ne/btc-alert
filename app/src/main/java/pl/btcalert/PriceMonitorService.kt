@@ -246,7 +246,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            PriceState.setError(getString(R.string.error_fetch, e.message ?: e.javaClass.simpleName))
+            PriceState.setError(PriceProcessor.fetchErrorMessage(this, e))
         }
     }
 

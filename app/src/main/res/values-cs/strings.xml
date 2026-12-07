@@ -79,6 +79,7 @@
     <string name="error_no_threshold">Zadejte alespoň jeden limit</string>
     <string name="error_min_ge_max">Minimum musí být menší než maximum</string>
     <string name="error_fetch">Cenu se nepodařilo načíst: %1$s</string>
+    <string name="error_no_internet">Bez internetu – cenu se nepodařilo načíst</string>
     <string name="error_no_fx">Chybí kurz NBP – cenu nelze přepočítat na %1$s</string>
     <string name="error_no_price">Chybí aktuální cena v %1$s</string>
     <string name="error_convert_thresholds">Limity se nepodařilo přepočítat – chybí aktuální cena. Zkontrolujte částky.</string>

@@ -79,6 +79,7 @@
     <string name="error_no_threshold">Introduce al menos un umbral</string>
     <string name="error_min_ge_max">El mínimo debe ser menor que el máximo</string>
     <string name="error_fetch">No se pudo obtener el precio: %1$s</string>
+    <string name="error_no_internet">Sin conexión a internet: no se pudo obtener el precio</string>
     <string name="error_no_fx">Sin tipo de cambio del NBP: no se puede convertir el precio a %1$s</string>
     <string name="error_no_price">No hay precio actual en %1$s</string>
     <string name="error_convert_thresholds">No se pudieron convertir los umbrales: no hay precio actual. Revisa los importes.</string>

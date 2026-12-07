@@ -79,6 +79,7 @@
     <string name="error_no_threshold">Введіть принаймні один поріг</string>
     <string name="error_min_ge_max">Мінімум має бути меншим за максимум</string>
     <string name="error_fetch">Не вдалося отримати ціну: %1$s</string>
+    <string name="error_no_internet">Немає інтернету – не вдалося отримати ціну</string>
     <string name="error_no_fx">Немає курсу NBP – не вдається перерахувати ціну в %1$s</string>
     <string name="error_no_price">Немає поточної ціни в %1$s</string>
     <string name="error_convert_thresholds">Не вдалося перерахувати пороги – немає поточної ціни. Перевірте суми.</string>

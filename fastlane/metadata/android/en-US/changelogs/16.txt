@@ -1,0 +1,2 @@
+• HyperOS (Xiaomi, Poco): alerts stay in your list also with long check intervals – the app quietly posts them again every 4 hours
+• “No internet” instead of a technical error when the price cannot be fetched

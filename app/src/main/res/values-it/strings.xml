@@ -79,6 +79,7 @@
     <string name="error_no_threshold">Inserisci almeno una soglia</string>
     <string name="error_min_ge_max">Il minimo deve essere inferiore al massimo</string>
     <string name="error_fetch">Impossibile recuperare il prezzo: %1$s</string>
+    <string name="error_no_internet">Nessuna connessione a Internet – impossibile recuperare il prezzo</string>
     <string name="error_no_fx">Nessun tasso NBP – impossibile convertire il prezzo in %1$s</string>
     <string name="error_no_price">Nessun prezzo attuale in %1$s</string>
     <string name="error_convert_thresholds">Impossibile convertire le soglie – nessun prezzo attuale. Controlla gli importi.</string>

@@ -1,0 +1,2 @@
+• HyperOS (Xiaomi, Poco): alerty zostają na liście także przy długich interwałach – aplikacja co 4 godziny po cichu wysyła je ponownie
+• „Brak internetu” zamiast technicznego błędu, gdy nie da się pobrać ceny

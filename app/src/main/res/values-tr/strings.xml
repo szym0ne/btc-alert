@@ -79,6 +79,7 @@
     <string name="error_no_threshold">En az bir eşik girin</string>
     <string name="error_min_ge_max">Minimum, maksimumdan küçük olmalıdır</string>
     <string name="error_fetch">Fiyat alınamadı: %1$s</string>
+    <string name="error_no_internet">İnternet yok – fiyat alınamadı</string>
     <string name="error_no_fx">NBP kuru yok – fiyat %1$s cinsine çevrilemiyor</string>
     <string name="error_no_price">%1$s cinsinden güncel fiyat yok</string>
     <string name="error_convert_thresholds">Eşikler çevrilemedi – güncel fiyat yok. Tutarları kontrol edin.</string>

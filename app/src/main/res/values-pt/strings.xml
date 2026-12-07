@@ -79,6 +79,7 @@
     <string name="error_no_threshold">Informe pelo menos um limite</string>
     <string name="error_min_ge_max">O mínimo precisa ser menor que o máximo</string>
     <string name="error_fetch">Não foi possível obter o preço: %1$s</string>
+    <string name="error_no_internet">Sem internet – não foi possível obter o preço</string>
     <string name="error_no_fx">Sem taxa do NBP – não é possível converter o preço para %1$s</string>
     <string name="error_no_price">Sem preço atual em %1$s</string>
     <string name="error_convert_thresholds">Não foi possível converter os limites – sem preço atual. Confira os valores.</string>

@@ -64,9 +64,14 @@ object PriceProcessor {
         }
     } catch (e: Exception) {
         // Also TimeoutCancellationException – we set the time limit ourselves.
-        PriceState.setError(context.getString(R.string.error_fetch, e.message ?: e.javaClass.simpleName))
+        PriceState.setError(fetchErrorMessage(context, e))
         false
     }
+
+    /** The error under the price: "No internet…" when no source could be resolved, otherwise the error's own text. */
+    fun fetchErrorMessage(context: Context, e: Exception): String =
+        if (e is NoInternetException) context.getString(R.string.error_no_internet)
+        else context.getString(R.string.error_fetch, e.message ?: e.javaClass.simpleName)
 
     /**
      * Fresh prices for currencies picked on screen (showing the price and converting min/max),
