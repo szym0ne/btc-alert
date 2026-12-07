@@ -2,6 +2,19 @@
 
 Detailed notes for every test build (in Polish): [docs/pl/CHANGELOG.md](docs/pl/CHANGELOG.md).
 
+## 1.1.14 – 2026-12-07
+
+Changes since 1.1.12, made in test builds 1.1.13–1.1.14:
+
+- Fix (Xiaomi HyperOS): with checks every 8 hours or less often and the ongoing notification
+  turned off, an alert could disappear from the list overnight. HyperOS folds a notification
+  6 hours after its last update and hides it when you unlock. While an alert is in the list, the
+  app now posts it again every 4 hours – unchanged, silently, without checking the price and
+  without moving the check schedule.
+- When the price cannot be fetched because there is no internet (e.g. airplane mode), the app
+  says “No internet – couldn't fetch the price” instead of a technical English error about the
+  last price source.
+
 ## 1.1.12 – 2026-12-06
 
 Changes since 1.1.9, made in test builds 1.1.10–1.1.12:

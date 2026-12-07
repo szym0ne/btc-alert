@@ -1,8 +1,11 @@
 # Historia wersji
 
-## 1.1.14 – wersja testowa, 6.12.2026
+## 1.1.14 – 7.12.2026
 
-`versionName` 1.1.14, `versionCode` 16. Poza tą zmianą jak 1.1.13.
+`versionName` 1.1.14, `versionCode` 16 (wersja testowa z 6.12.2026). Poza tą zmianą jak 1.1.13.
+Zawiera wszystko z 1.1.13, która nie była wydana osobno. Wydanie na GitHubie (tag `v1.1.14`) po
+udanym nocnym teście 6/7.12.2026 na 4 urządzeniach: na Xiaomi Padzie i Poco (co 24 h) alert ani
+razu się nie zwinął, Redmi (co 8 h) i Pixel (co 10 min) bez uwag.
 
 - **Brak internetu po polsku.** Gdy nie da się rozwiązać adresu żadnego źródła ceny (np. w trybie
   samolotowym), okno pokazuje pod ceną „Brak internetu – nie udało się pobrać ceny”
