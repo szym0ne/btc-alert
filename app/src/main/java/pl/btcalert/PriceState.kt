@@ -31,7 +31,7 @@ data class DirectPrice(val value: Double, val at: Long, val source: PriceSource)
 
 /**
  * Price to show in a given currency.
- * [direct] = straight from the exchange (USD from BTC/USDT, EUR from BTC/EUR…); false = converted from USD at the NBP rate.
+ * [direct] = straight from the exchange (USD from BTC/USDT, EUR from BTC/EUR…); false = converted from USD at the ECB rate.
  */
 data class DisplayPrice(val value: Double, val direct: Boolean, val source: PriceSource, val at: Long)
 
@@ -40,10 +40,10 @@ private const val DIRECT_MAX_LAG_MS = 15 * 60_000L
 
 /**
  * Currencies with a Binance pair (EUR, JPY, MXN, BRL, TRY, ARS): price straight from the pair, and if it
- * is missing or much older than the USD price – through the NBP rate (except ARS).
- * Others (PLN, GBP, CHF, CNY, CAD, AUD, CZK): always from the USD price at the NBP rate.
+ * is missing or much older than the USD price – through the ECB rate (except ARS).
+ * Others (PLN, GBP, CHF, CNY, CAD, AUD, CZK): always from the USD price at the ECB rate.
  */
-fun PriceState.Snapshot.priceIn(currency: String, fx: NbpRates.Rates?): DisplayPrice? {
+fun PriceState.Snapshot.priceIn(currency: String, fx: FxRates.Rates?): DisplayPrice? {
     val info = Currencies.of(currency) ?: return null
     val usd = priceUsd
     val usdAt = updatedAt
@@ -57,9 +57,9 @@ fun PriceState.Snapshot.priceIn(currency: String, fx: NbpRates.Rates?): DisplayP
     if (d != null && (usdAt == null || usdAt - d.at <= DIRECT_MAX_LAG_MS)) {
         return DisplayPrice(d.value, direct = true, source = d.source, at = d.at)
     }
-    if (info.binanceSymbol != null && !info.nbpFallback) return null
+    if (info.binanceSymbol != null && !info.fxFallback) return null
     if (usd == null || usdAt == null || usdSource == null) return null
-    return NbpRates.convert(usd, currency, fx)?.let {
+    return FxRates.convert(usd, currency, fx)?.let {
         DisplayPrice(it, direct = false, source = usdSource, at = usdAt)
     }
 }
@@ -67,7 +67,7 @@ fun PriceState.Snapshot.priceIn(currency: String, fx: NbpRates.Rates?): DisplayP
 /** State shared by the service, alarms and the screen (within the app process). */
 object PriceState {
     data class Snapshot(
-        /** Last BTC price in USD (BTC/USDT pair on Binance) – the basis for NBP conversions. */
+        /** Last BTC price in USD (BTC/USDT pair on Binance) – the basis for ECB conversions. */
         val priceUsd: Double? = null,
         val updatedAt: Long? = null,
         val source: PriceSource? = null,
@@ -82,7 +82,7 @@ object PriceState {
         val nextCheckAt: Long = 0L,
         /** Last failed check in periodic mode; 0 – the last one succeeded. */
         val failedAt: Long = 0L,
-        val fx: NbpRates.Rates? = null,
+        val fx: FxRates.Rates? = null,
     )
 
     private val _state = MutableStateFlow(Snapshot())
@@ -107,7 +107,7 @@ object PriceState {
                 monitoring = p.monitoring,
                 nextCheckAt = p.nextCheckAt,
                 failedAt = p.failures.failedAt,
-                fx = it.fx ?: NbpRates.current(context),
+                fx = it.fx ?: FxRates.current(context),
                 status = when {
                     it.status.state != ConnState.STOPPED -> it.status
                     !p.monitoring -> LiveStatus(ConnState.STOPPED)
@@ -119,7 +119,7 @@ object PriceState {
     }
 
     /** Stores new prices (in USD and/or from exchange pairs, from one source) and returns the new state. */
-    fun applyQuote(quote: PriceSources.Quote, fx: NbpRates.Rates?): Snapshot = _state.updateAndGet {
+    fun applyQuote(quote: PriceSources.Quote, fx: FxRates.Rates?): Snapshot = _state.updateAndGet {
         val now = System.currentTimeMillis()
         it.copy(
             priceUsd = quote.usd ?: it.priceUsd,
@@ -152,5 +152,5 @@ object PriceState {
 
     fun setFailedAt(at: Long) = _state.update { it.copy(failedAt = at) }
 
-    fun setFx(fx: NbpRates.Rates?) = _state.update { it.copy(fx = fx ?: it.fx) }
+    fun setFx(fx: FxRates.Rates?) = _state.update { it.copy(fx = fx ?: it.fx) }
 }

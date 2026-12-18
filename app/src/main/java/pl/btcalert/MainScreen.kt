@@ -161,7 +161,7 @@ fun MainScreen(
     /**
      * Currency change: "Current price" in the new currency right away, and min and max converted
      * proportionally – by the ratio of current BTC prices in both currencies, from the same sources
-     * as the price on screen (e.g. USD → PLN at the NBP rate, USD → EUR by BTC/EUR ÷ BTC/USDT from Binance).
+     * as the price on screen (e.g. USD → PLN at the ECB rate, USD → EUR by BTC/EUR ÷ BTC/USDT from Binance).
      */
     val selectCurrency: (String) -> Unit = select@{ newCurrency ->
         if (newCurrency == currency) return@select
@@ -531,11 +531,12 @@ private fun PriceCard(
 /**
  * Where the price comes from:
  *  - straight from the exchange: "Source: Binance BTC/USDT (REST) · 14:05:12", "Source: Binance BTC/JPY (WebSocket) · …",
- *  - converted at the NBP rate: "Based on BTC/USDT from Binance WebSocket · 14:05:12"
- *    and the NBP rate with its date (2026-11-25): 1 USD = 3.6512 PLN.
+ *  - converted at the ECB rate: "Based on BTC/USDT from Binance WebSocket · 14:05:12"
+ *    and the ECB rate with its date (2026-12-18): 1 USD = 4.1464 PLN,
+ *  - "Powered by CoinGecko" under a price from CoinGecko – required by the CoinGecko API terms.
  */
 @Composable
-private fun SourceLines(shown: DisplayPrice, currency: String, fx: NbpRates.Rates?, locale: Locale) {
+private fun SourceLines(shown: DisplayPrice, currency: String, fx: FxRates.Rates?, locale: Locale) {
     val time = formatTime(shown.at, locale)
     val source = shown.source
     if (shown.direct) {
@@ -547,13 +548,16 @@ private fun SourceLines(shown: DisplayPrice, currency: String, fx: NbpRates.Rate
             stringResource(R.string.main_source_converted, source.usdPair, source.label, time),
             style = MaterialTheme.typography.bodySmall,
         )
-        val rate = NbpRates.usdRate(currency, fx)
+        val rate = FxRates.usdRate(currency, fx)
         if (fx != null && rate != null) {
             Text(
                 stringResource(R.string.main_fx_converted, fx.date, formatRate(rate, locale), currency.uppercase()),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+    }
+    if (source == PriceSource.COINGECKO) {
+        Text(stringResource(R.string.main_powered_by_coingecko), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -579,7 +583,7 @@ private fun CurrencyDialog(current: String, locale: Locale, onDismiss: () -> Uni
                             Text("${c.upper} – ${c.displayName(locale)}")
                             Text(
                                 c.pair?.let { stringResource(R.string.currency_source_binance, it) }
-                                    ?: stringResource(R.string.currency_source_nbp),
+                                    ?: stringResource(R.string.currency_source_ecb),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }

@@ -8,7 +8,7 @@
     <string name="main_source">ソース：%1$s · %2$s</string>
     <string name="main_next_check">次回チェック：%1$s 頃</string>
     <string name="main_source_converted">%2$s の %1$s に基づく · %3$s</string>
-    <string name="main_fx_converted">NBPレート（%1$s）で換算：1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">ECBレート（%1$s）で換算：1 USD = %2$s %3$s</string>
     <string name="main_fx_loading">価格を取得中…</string>
     <string name="main_refresh">今すぐ更新</string>
     <string name="main_currency">通貨</string>
@@ -44,7 +44,7 @@
     <string name="main_needs_status_notif">常時通知が必要です</string>
     <string name="range_min">最小 %1$s</string>
     <string name="range_max">最大 %1$s</string>
-    <string name="currency_source_nbp">NBPレート</string>
+    <string name="currency_source_ecb">ECBレート</string>
 
     <string name="interval_title">価格チェック</string>
     <string name="interval_live">リアルタイム（WebSocket）</string>
@@ -80,7 +80,7 @@
     <string name="error_min_ge_max">最小値は最大値より小さくしてください</string>
     <string name="error_fetch">価格を取得できませんでした：%1$s</string>
     <string name="error_no_internet">インターネット接続なし – 価格を取得できませんでした</string>
-    <string name="error_no_fx">NBPレートがないため、価格を %1$s に換算できません</string>
+    <string name="error_no_fx">ECBレートがないため、価格を %1$s に換算できません</string>
     <string name="error_no_price">%1$s の現在価格がありません</string>
     <string name="error_convert_thresholds">現在価格がないため、しきい値を換算できませんでした。金額を確認してください。</string>
     <string name="toast_saved">保存しました</string>

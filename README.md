@@ -53,7 +53,7 @@ No account, no ads, no analytics. The app connects only to:
 
 - **Binance** – the BTC price,
 - **CoinGecko** – a backup price source,
-- **NBP** (National Bank of Poland) – exchange rates for currencies without a Binance pair.
+- **ECB** (European Central Bank) – exchange rates for currencies without a Binance pair.
 
 Your settings stay on your phone; Android backup is turned off for this app.
 

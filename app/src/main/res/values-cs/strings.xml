@@ -8,7 +8,7 @@
     <string name="main_source">Zdroj: %1$s · %2$s</string>
     <string name="main_next_check">Další kontrola kolem %1$s</string>
     <string name="main_source_converted">Podle %1$s z %2$s · %3$s</string>
-    <string name="main_fx_converted">přepočteno kurzem NBP (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">přepočteno kurzem ECB (%1$s): 1 USD = %2$s %3$s</string>
     <string name="main_fx_loading">Načítání ceny…</string>
     <string name="main_refresh">Obnovit nyní</string>
     <string name="main_currency">Měna</string>
@@ -44,7 +44,7 @@
     <string name="main_needs_status_notif">Vyžaduje trvalé oznámení</string>
     <string name="range_min">min. %1$s</string>
     <string name="range_max">max. %1$s</string>
-    <string name="currency_source_nbp">kurz NBP</string>
+    <string name="currency_source_ecb">kurz ECB</string>
 
     <string name="interval_title">Kontrola ceny</string>
     <string name="interval_live">V reálném čase (WebSocket)</string>
@@ -80,7 +80,7 @@
     <string name="error_min_ge_max">Minimum musí být menší než maximum</string>
     <string name="error_fetch">Cenu se nepodařilo načíst: %1$s</string>
     <string name="error_no_internet">Bez internetu – cenu se nepodařilo načíst</string>
-    <string name="error_no_fx">Chybí kurz NBP – cenu nelze přepočítat na %1$s</string>
+    <string name="error_no_fx">Chybí kurz ECB – cenu nelze přepočítat na %1$s</string>
     <string name="error_no_price">Chybí aktuální cena v %1$s</string>
     <string name="error_convert_thresholds">Limity se nepodařilo přepočítat – chybí aktuální cena. Zkontrolujte částky.</string>
     <string name="toast_saved">Uloženo</string>

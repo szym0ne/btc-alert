@@ -9,9 +9,9 @@ import org.junit.Test
 /** Which price is shown for a currency and where it comes from. */
 class PriceDisplayTest {
 
-    /** NBP rates: how much 1 unit of a currency costs in PLN. */
-    private val fx = NbpRates.Rates(
-        mids = mapOf("USD" to 4.0, "EUR" to 4.4, "GBP" to 5.0, "JPY" to 0.025),
+    /** ECB rates: 1 EUR = 1.1 USD = 4.4 PLN = 0.88 GBP = 176 JPY (so 1 USD = 4 PLN = 0.8 GBP = 160 JPY). */
+    private val fx = FxRates.Rates(
+        perEur = mapOf("USD" to 1.1, "PLN" to 4.4, "GBP" to 0.88, "JPY" to 176.0),
         date = "2026-11-25",
         fetchedAt = 0L,
     )
@@ -36,51 +36,51 @@ class PriceDisplayTest {
     }
 
     @Test
-    fun eurFallsBackToNbpWhenPairMissing() {
+    fun eurFallsBackToEcbRateWhenPairMissing() {
         val p = snapshot(direct = emptyMap()).priceIn("eur", fx)!!
-        assertEquals(60_000.0 * 4.0 / 4.4, p.value, 1e-6)
+        assertEquals(60_000.0 / 1.1, p.value, 1e-6)
         assertFalse(p.direct)
     }
 
     @Test
-    fun eurFallsBackToNbpWhenPairIsStale() {
+    fun eurFallsBackToEcbRateWhenPairIsStale() {
         val stale = mapOf("eur" to DirectPrice(55_000.0, now - 20 * 60_000L, PriceSource.BINANCE_WS))
         assertFalse(snapshot(direct = stale).priceIn("eur", fx)!!.direct)
     }
 
     @Test
-    fun plnAndGbpAreAlwaysConvertedViaNbp() {
+    fun plnAndGbpAreAlwaysConvertedAtEcbRate() {
         val pln = snapshot().priceIn("pln", fx)!!
         assertEquals(240_000.0, pln.value, 1e-6)
         assertFalse(pln.direct)
         val gbp = snapshot().priceIn("gbp", fx)!!
-        assertEquals(60_000.0 * 4.0 / 5.0, gbp.value, 1e-6) // through PLN: USD → PLN → GBP
-        assertNull(snapshot().priceIn("pln", null)) // without the NBP rate we do not guess
-        assertNull(snapshot().priceIn("czk", fx)) // no CZK rate in the table
+        assertEquals(48_000.0, gbp.value, 1e-6) // through EUR: USD → EUR → GBP
+        assertNull(snapshot().priceIn("pln", null)) // without the ECB rate we do not guess
+        assertNull(snapshot().priceIn("czk", fx)) // no CZK rate
     }
 
     @Test
-    fun jpyDirectOrViaNbp() {
+    fun jpyDirectOrAtEcbRate() {
         val direct = snapshot(direct = mapOf("jpy" to DirectPrice(9_600_000.0, now, PriceSource.BINANCE_REST))).priceIn("jpy", fx)!!
         assertTrue(direct.direct)
         assertEquals(9_600_000.0, direct.value, 0.0)
         val converted = snapshot(direct = emptyMap()).priceIn("jpy", fx)!!
-        assertEquals(60_000.0 * 4.0 / 0.025, converted.value, 1e-3)
+        assertEquals(9_600_000.0, converted.value, 1e-3)
         assertFalse(converted.direct)
     }
 
     @Test
-    fun arsHasNoNbpFallback() {
+    fun arsHasNoEcbFallback() {
         assertNull(snapshot(direct = emptyMap()).priceIn("ars", fx))
         val ars = snapshot(direct = mapOf("ars" to DirectPrice(106_000_000.0, now, PriceSource.BINANCE_WS))).priceIn("ars", fx)!!
         assertTrue(ars.direct)
     }
 
     @Test
-    fun nbpUsdRate() {
-        assertEquals(4.0, NbpRates.usdRate("pln", fx)!!, 1e-9)
-        assertEquals(4.0 / 4.4, NbpRates.usdRate("eur", fx)!!, 1e-9)
-        assertEquals(1.0, NbpRates.usdRate("usd", null)!!, 0.0)
+    fun ecbUsdRate() {
+        assertEquals(4.0, FxRates.usdRate("pln", fx)!!, 1e-9)
+        assertEquals(1 / 1.1, FxRates.usdRate("eur", fx)!!, 1e-9)
+        assertEquals(1.0, FxRates.usdRate("usd", null)!!, 0.0)
     }
 
     @Test
@@ -97,12 +97,12 @@ class PriceDisplayTest {
         assertEquals(2, Currencies.of("pln")!!.fractionDigits)
         assertEquals("BTC/USDT", Currencies.of("usd")!!.pair)
         assertEquals("BTC/JPY", Currencies.of("jpy")!!.pair)
-        assertNull(Currencies.of("gbp")!!.pair) // only through NBP
+        assertNull(Currencies.of("gbp")!!.pair) // only at the ECB rate
         assertEquals("jpy", Currencies.bySymbol("BTCJPY")!!.code)
-        assertTrue(Currencies.needsNbp("pln"))
-        assertTrue(Currencies.needsNbp("eur"))
-        assertFalse(Currencies.needsNbp("ars"))
-        assertFalse(Currencies.needsNbp("usd"))
+        assertTrue(Currencies.needsFx("pln"))
+        assertTrue(Currencies.needsFx("eur"))
+        assertFalse(Currencies.needsFx("ars"))
+        assertFalse(Currencies.needsFx("usd"))
     }
 
     @Test

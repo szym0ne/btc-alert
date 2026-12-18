@@ -9,7 +9,7 @@
     <string name="main_source">Źródło: %1$s · %2$s</string>
     <string name="main_next_check">Następne sprawdzenie ok. %1$s</string>
     <string name="main_source_converted">Na podstawie %1$s z %2$s · %3$s</string>
-    <string name="main_fx_converted">przeliczone po kursie NBP (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">przeliczone po kursie EBC (%1$s): 1 USD = %2$s %3$s</string>
     <string name="main_fx_loading">Pobieranie ceny…</string>
     <string name="main_refresh">Odśwież teraz</string>
     <string name="main_currency">Waluta</string>
@@ -45,7 +45,7 @@
     <string name="main_needs_status_notif">Wymaga stałego powiadomienia</string>
     <string name="range_min">min %1$s</string>
     <string name="range_max">max %1$s</string>
-    <string name="currency_source_nbp">kurs NBP</string>
+    <string name="currency_source_ecb">kurs EBC</string>
 
     <!-- Częstotliwość sprawdzania -->
     <string name="interval_title">Sprawdzanie ceny</string>
@@ -84,7 +84,7 @@
     <string name="error_min_ge_max">Minimum musi być mniejsze od maksimum</string>
     <string name="error_fetch">Błąd pobierania ceny: %1$s</string>
     <string name="error_no_internet">Brak internetu – nie udało się pobrać ceny</string>
-    <string name="error_no_fx">Brak kursu NBP – nie można przeliczyć ceny na %1$s</string>
+    <string name="error_no_fx">Brak kursu EBC – nie można przeliczyć ceny na %1$s</string>
     <string name="error_no_price">Brak aktualnej ceny w %1$s</string>
     <string name="error_convert_thresholds">Nie udało się przeliczyć progów – brak aktualnej ceny. Sprawdź kwoty.</string>
     <string name="toast_saved">Zapisano</string>

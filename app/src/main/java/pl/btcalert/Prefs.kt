@@ -160,7 +160,7 @@ class Prefs(context: Context) {
 
     // --- Last known price (shown when the app is opened again) ---
 
-    /** Last price in USD (BTC/USDT) – PLN is converted from it at the NBP rate. */
+    /** Last price in USD (BTC/USDT) – PLN is converted from it at the ECB rate. */
     val lastPriceUsd: Double? get() = getDouble(KEY_LAST_USD)
     val lastUpdatedAt: Long get() = sp.getLong(KEY_LAST_AT, 0L)
     val lastSource: PriceSource? get() = PriceSource.fromStored(sp.getString(KEY_LAST_SOURCE, null))
@@ -242,41 +242,56 @@ class Prefs(context: Context) {
         get() = sp.getLong(KEY_NEXT_CHECK, 0L)
         set(v) = sp.edit().putLong(KEY_NEXT_CHECK, v).apply()
 
-    // --- NBP rate ---
+    // --- Exchange rates ---
 
-    var fxRates: NbpRates.Rates?
-        get() {
-            sp.getString(KEY_FX_JSON, null)?.let { json ->
-                return runCatching {
-                    val all = JSONObject(json)
-                    val mids = all.getJSONObject("mids")
-                    NbpRates.Rates(
-                        mids = buildMap { mids.keys().forEach { code -> put(code, mids.getDouble(code)) } },
-                        date = all.getString("date"),
-                        fetchedAt = all.getLong("fetchedAt"),
-                    )
-                }.getOrNull()
-            }
-            // Saved by version 1.0 – only USD and EUR. fetchedAt = 0, so the full table will be fetched.
-            val usd = getDouble(KEY_FX_USD) ?: return null
-            val eur = getDouble(KEY_FX_EUR) ?: return null
-            val date = sp.getString(KEY_FX_DATE, null) ?: return null
-            return NbpRates.Rates(mapOf("USD" to usd, "EUR" to eur), date, 0L)
-        }
+    /**
+     * ECB rates (since version 1.2), under their own key. Until the first ECB rates are saved – the NBP rates
+     * of version 1.1.14 or older, moved to the ECB form ([FxRates.fromNbp]). The old NBP record is only
+     * read, never written: an older version installed over this one goes on reading its own NBP rates.
+     */
+    var fxRates: FxRates.Rates?
+        get() = sp.getString(KEY_FX_ECB_JSON, null)?.let { ecbRates(it) } ?: nbpRatesOfOlderVersion()
         set(v) {
-            val e = sp.edit().remove(KEY_FX_USD).remove(KEY_FX_EUR).remove(KEY_FX_DATE).remove(KEY_FX_AT)
-            if (v == null) {
-                e.remove(KEY_FX_JSON)
-            } else {
-                val mids = JSONObject()
-                v.mids.forEach { (code, mid) -> mids.put(code, mid) }
-                e.putString(
-                    KEY_FX_JSON,
-                    JSONObject().put("mids", mids).put("date", v.date).put("fetchedAt", v.fetchedAt).toString(),
-                )
-            }
-            e.apply()
+            sp.edit().apply {
+                if (v == null) {
+                    remove(KEY_FX_ECB_JSON)
+                } else {
+                    val rates = JSONObject()
+                    v.perEur.forEach { (code, rate) -> rates.put(code, rate) }
+                    putString(
+                        KEY_FX_ECB_JSON,
+                        JSONObject().put("base", "EUR").put("date", v.date).put("fetchedAt", v.fetchedAt)
+                            .put("rates", rates).toString(),
+                    )
+                }
+            }.apply()
         }
+
+    private fun ecbRates(json: String): FxRates.Rates? = runCatching {
+        val all = JSONObject(json)
+        if (all.getString("base") != "EUR") return@runCatching null
+        val rates = all.getJSONObject("rates")
+        val perEur = buildMap {
+            rates.keys().forEach { code -> rates.getDouble(code).takeIf { it.isFinite() && it > 0 }?.let { put(code, it) } }
+        }
+        FxRates.Rates(perEur, all.getString("date"), all.getLong("fetchedAt")).takeIf { "USD" in perEur }
+    }.getOrNull()
+
+    /** NBP rates saved by version 1.1.14 or older, in the ECB form – read only, see [fxRates]. */
+    private fun nbpRatesOfOlderVersion(): FxRates.Rates? {
+        sp.getString(KEY_NBP_JSON, null)?.let { json ->
+            return runCatching {
+                val all = JSONObject(json)
+                val mids = all.getJSONObject("mids")
+                FxRates.fromNbp(buildMap { mids.keys().forEach { code -> put(code, mids.getDouble(code)) } }, all.getString("date"))
+            }.getOrNull()
+        }
+        // Saved by version 1.0 – only USD and EUR.
+        val usd = getDouble(KEY_NBP_USD) ?: return null
+        val eur = getDouble(KEY_NBP_EUR) ?: return null
+        val date = sp.getString(KEY_NBP_DATE, null) ?: return null
+        return FxRates.fromNbp(mapOf("USD" to usd, "EUR" to eur), date)
+    }
 
     private fun getDouble(key: String): Double? = sp.getString(key, null)?.toDoubleOrNull()
 
@@ -296,7 +311,8 @@ class Prefs(context: Context) {
         private const val KEY_LANGUAGE = "language"
         private const val KEY_RECENT_CURRENCY = "recent_currency"
         private const val KEY_LAST_DIRECT = "last_direct_prices"
-        private const val KEY_FX_JSON = "fx_rates_json"
+        private const val KEY_FX_ECB_JSON = "fx_rates_ecb_json"
+        private const val KEY_NBP_JSON = "fx_rates_json" // up to version 1.1.14, read only
         private const val KEY_THEME = "theme_mode"
         private const val KEY_STATUS_NOTIFICATION = "status_notification"
         private const val KEY_CHECK_ON_UNLOCK = "check_on_unlock"
@@ -314,9 +330,8 @@ class Prefs(context: Context) {
         private const val KEY_FAIL_FIRST = "fail_first_at"
         private const val KEY_FAIL_COUNT = "fail_count"
         private const val KEY_FAIL_NOTIFIED = "fail_notified"
-        private const val KEY_FX_USD = "fx_usd_pln"
-        private const val KEY_FX_EUR = "fx_eur_pln"
-        private const val KEY_FX_DATE = "fx_date"
-        private const val KEY_FX_AT = "fx_fetched_at"
+        private const val KEY_NBP_USD = "fx_usd_pln" // version 1.0, read only
+        private const val KEY_NBP_EUR = "fx_eur_pln"
+        private const val KEY_NBP_DATE = "fx_date"
     }
 }

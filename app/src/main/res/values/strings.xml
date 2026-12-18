@@ -25,7 +25,8 @@
     <string name="main_source">Source: %1$s · %2$s</string>
     <string name="main_next_check">Next check around %1$s</string>
     <string name="main_source_converted">Based on %1$s from %2$s · %3$s</string>
-    <string name="main_fx_converted">converted at the NBP rate (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">converted at the ECB rate (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_powered_by_coingecko" translatable="false">Powered by CoinGecko</string>
     <string name="main_fx_loading">Fetching the price…</string>
     <string name="main_refresh">Refresh now</string>
     <string name="main_currency">Currency</string>
@@ -61,7 +62,7 @@
     <string name="main_needs_status_notif">Requires the ongoing notification</string>
     <string name="range_min">min %1$s</string>
     <string name="range_max">max %1$s</string>
-    <string name="currency_source_nbp">NBP exchange rate</string>
+    <string name="currency_source_ecb">ECB exchange rate</string>
 
     <!-- Check frequency -->
     <string name="interval_title">Price checks</string>
@@ -100,7 +101,7 @@
     <string name="error_min_ge_max">The minimum must be lower than the maximum</string>
     <string name="error_fetch">Couldn\'t fetch the price: %1$s</string>
     <string name="error_no_internet">No internet – couldn\'t fetch the price</string>
-    <string name="error_no_fx">No NBP exchange rate – can\'t convert the price to %1$s</string>
+    <string name="error_no_fx">No ECB exchange rate – can\'t convert the price to %1$s</string>
     <string name="error_no_price">No current price in %1$s</string>
     <string name="error_convert_thresholds">Couldn\'t convert the thresholds – no current price. Check the amounts.</string>
     <string name="toast_saved">Saved</string>

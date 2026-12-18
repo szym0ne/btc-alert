@@ -157,7 +157,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
      * Illiquid pairs (e.g. BTC/MXN, BTC/ARS) may have no trades for an hour or more,
      * and the WebSocket sends little or nothing then. If there was no message from the pair for
      * [QUIET_PAIR_MS], its last price is fetched through REST – as in periodic mode.
-     * Otherwise the price would switch to the NBP rate after 15 minutes, and vanish for ARS (no NBP).
+     * Otherwise the price would switch to the ECB rate after 15 minutes, and vanish for ARS (no ECB rate).
      */
     private fun startQuietPairCheck() {
         quietPairJob?.cancel()
@@ -180,13 +180,13 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         return listOfNotNull("BTCUSDT", pair?.takeIf { it != "BTCUSDT" })
     }
 
-    /** Refreshing the NBP rate (if the currency needs it): every 15 min checks if it is over an hour old. */
+    /** Refreshing the ECB rates (if the currency needs them): every 15 min checks if it is over an hour old. */
     private fun restartFxJob() {
         fxJob?.cancel()
         fxJob = scope.launch {
             while (isActive) {
                 val ctx = this@PriceMonitorService
-                val rates = if (Currencies.needsNbp(Prefs(ctx).currency)) NbpRates.refreshIfStale(ctx) else NbpRates.current(ctx)
+                val rates = if (Currencies.needsFx(Prefs(ctx).currency)) FxRates.refreshIfStale(ctx) else FxRates.current(ctx)
                 PriceState.setFx(rates)
                 delay(if (rates == null) FX_RETRY_MS else FX_CHECK_MS)
             }

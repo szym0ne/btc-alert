@@ -54,7 +54,7 @@ Bez konta, reklam i analityki. Aplikacja łączy się tylko z:
 
 - **Binance** – cena BTC,
 - **CoinGecko** – zapasowe źródło ceny,
-- **NBP** – kursy walut, które nie mają pary na Binance.
+- **EBC** (Europejski Bank Centralny) – kursy walut, które nie mają pary na Binance.
 
 Ustawienia zostają na telefonie; kopia zapasowa Androida jest dla tej aplikacji wyłączona.
 

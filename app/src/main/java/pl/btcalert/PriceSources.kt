@@ -73,7 +73,7 @@ object PriceSources {
             }
         }
         // If some pair is temporarily unavailable, a request for many pairs returns an error –
-        // then at least the USD price (the rest is converted at the NBP rate).
+        // then at least the USD price (the rest is converted at the ECB rate).
         for (host in binanceHosts) {
             try {
                 val price = JSONObject(Http.get("$host/api/v3/ticker/price?symbol=BTCUSDT")).getString("price").toDouble()

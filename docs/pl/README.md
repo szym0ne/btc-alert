@@ -228,7 +228,8 @@ Powiadomienie można wyłączyć przełącznikiem „Stałe powiadomienie” na 
    zapytanie o potrzebne pary, np. `GET /api/v3/ticker/price?symbols=["BTCUSDT","BTCJPY"]`.
    Po błędzie aplikacja próbuje serwera `data-api.binance.vision`, który udostępnia tylko dane
    rynkowe, a potem samej pary BTC/USDT.
-3. **CoinGecko** (ostatnia deska ratunku): cena w USD i w walutach z parą na Binance.
+3. **CoinGecko** (ostatnia deska ratunku): cena w USD i w walutach z parą na Binance. Pod ceną
+   z CoinGecko jest dopisek „Powered by CoinGecko”, którego wymaga regulamin API CoinGecko (od 1.2).
 
 Gdy zawiodą wszystkie źródła, pod ceną jest błąd ostatniego z nich. Przy włączonym monitoringu
 okresowym okno pokazuje zamiast niego „Ostatnie sprawdzenie nieudane … · następna próba …”.
@@ -246,28 +247,29 @@ Kolejność według światowej renomy waluty. Pary sprawdzone na Binance 26.11.2
 | # | Waluta | Skąd cena |
 |---|---|---|
 | 1 | USD – dolar amerykański | Binance BTC/USDT |
-| 2 | EUR – euro | Binance BTC/EUR (zapas: kurs NBP) |
-| 3 | JPY – jen (bez części dziesiętnej) | Binance BTC/JPY (zapas: kurs NBP) |
-| 4 | GBP – funt szterling | kurs NBP (para BTC/GBP na Binance jest wstrzymana) |
-| 5 | CHF – frank szwajcarski | kurs NBP |
-| 6 | CNY – juan | kurs NBP |
-| 7 | CAD – dolar kanadyjski | kurs NBP |
-| 8 | AUD – dolar australijski | kurs NBP |
-| 9 | MXN – peso meksykańskie | Binance BTC/MXN (zapas: kurs NBP) |
-| 10 | BRL – real brazylijski | Binance BTC/BRL (zapas: kurs NBP) |
-| 11 | PLN – złoty | kurs NBP |
-| 12 | CZK – korona czeska | kurs NBP |
-| 13 | TRY – lira turecka | Binance BTC/TRY (zapas: kurs NBP) |
-| 14 | ARS – peso argentyńskie | Binance BTC/ARS, **bez zapasu NBP** |
+| 2 | EUR – euro | Binance BTC/EUR (zapas: kurs EBC) |
+| 3 | JPY – jen (bez części dziesiętnej) | Binance BTC/JPY (zapas: kurs EBC) |
+| 4 | GBP – funt szterling | kurs EBC (para BTC/GBP na Binance jest wstrzymana) |
+| 5 | CHF – frank szwajcarski | kurs EBC |
+| 6 | CNY – juan | kurs EBC |
+| 7 | CAD – dolar kanadyjski | kurs EBC |
+| 8 | AUD – dolar australijski | kurs EBC |
+| 9 | MXN – peso meksykańskie | Binance BTC/MXN (zapas: kurs EBC) |
+| 10 | BRL – real brazylijski | Binance BTC/BRL (zapas: kurs EBC) |
+| 11 | PLN – złoty | kurs EBC |
+| 12 | CZK – korona czeska | kurs EBC |
+| 13 | TRY – lira turecka | Binance BTC/TRY (zapas: kurs EBC) |
+| 14 | ARS – peso argentyńskie | Binance BTC/ARS, **bez zapasu** |
 
-- **ARS bez zapasu NBP:** cena BTC/ARS na Binance odzwierciedla rynkowy kurs peso. Oficjalny
-  kurs NBP (tabela B, raz w tygodniu) różnił się od niego 26.11.2026 o 10,6%, więc przeliczenie
-  mogłoby dawać fałszywe alerty. Gdy ceny z Binance brak, aplikacja pokazuje „Brak aktualnej ceny”.
+- **ARS bez zapasu:** EBC nie publikuje kursu peso od 30.10.2020. Zresztą cena BTC/ARS na Binance
+  odzwierciedla rynkowy kurs peso, który 26.11.2026 różnił się od oficjalnego o 10,6%, więc
+  przeliczenie mogłoby dawać fałszywe alerty. Gdy ceny z Binance brak, aplikacja pokazuje
+  „Brak aktualnej ceny”.
 - **Mało płynne pary (BTC/MXN, BTC/ARS):** potrafią nie mieć transakcji przez ponad godzinę
   (26.11.2026 najdłuższa przerwa: MXN 171 min, ARS 76 min), a WebSocket nic wtedy nie wysyła.
   W trybie na żywo, gdy z pary nie było wiadomości przez 5 minut, aplikacja pobiera jej ostatnią
   cenę przez REST. Cena z pary starsza o ponad 15 minut od ceny w USD (np. gdy Binance REST jest
-  niedostępny) jest zastępowana przeliczeniem po kursie NBP, a w ARS – komunikatem o braku ceny.
+  niedostępny) jest zastępowana przeliczeniem po kursie EBC, a w ARS – komunikatem o braku ceny.
 - **Wybór waluty:** przyciski USD, EUR, waluty kraju telefonu i ostatnio wybranej z listy, a pod
   przyciskiem „Więcej” lista wszystkich walut z nazwą i źródłem ceny.
 - **Domyślna waluta** to waluta kraju ustawionego w telefonie (np. Polska → PLN, Niemcy → EUR),
@@ -275,7 +277,7 @@ Kolejność według światowej renomy waluty. Pary sprawdzone na Binance 26.11.2
   wybranego w aplikacji, więc np. polski telefon z aplikacją po turecku nadal ma przycisk PLN.
 - **Przeliczanie progów:** przy zmianie waluty kwoty min i max zmieniają się proporcjonalnie do
   aktualnych cen BTC w obu walutach, z tych samych źródeł co „Aktualna cena” (np. USD → PLN po
-  kursie NBP, USD → EUR według BTC/EUR ÷ BTC/USDT z Binance). Wynik jest zaokrąglany do pełnych
+  kursie EBC, USD → EUR według BTC/EUR ÷ BTC/USDT z Binance). Wynik jest zaokrąglany do pełnych
   jednostek. Gdy brakuje ceny, kwoty zostają bez zmian i pojawia się komunikat.
 
 Gdy monitoring działa, a cena jest na progu albo za nim, karta ma zamiast „Aktualna cena”, w tym
@@ -291,35 +293,44 @@ Pod ceną w karcie widać, skąd pochodzi:
 
 ```
 Na podstawie BTC/USDT z Binance WebSocket · 14:05:12
-przeliczone po kursie NBP (2026-11-25): 1 USD = 3,6512 PLN
+przeliczone po kursie EBC (2026-12-18): 1 USD = 4,1464 PLN
 ```
 
-### Przeliczanie przez kurs NBP
+### Przeliczanie po kursie EBC
 
 Ceny walut bez pary na Binance (i pozostałych w zapasie) są obliczane z ceny w USD po
-**średnim kursie NBP (tabela A)**, przez złotówki:
+**kursach referencyjnych Europejskiego Banku Centralnego**, przez euro (od 1.2):
 
 ```
-cena_PLN = cena_USD × kurs_USD/PLN
-cena_X   = cena_USD × kurs_USD/PLN ÷ kurs_X/PLN     (np. X = GBP, CHF, CZK)
+cena_X = cena_USD ÷ kurs_USD/EUR × kurs_X/EUR     (np. X = PLN, GBP, CZK; dla EUR kurs_X/EUR = 1)
 ```
 
-- Źródło: darmowe API Narodowego Banku Polskiego, bez klucza:
-  `https://api.nbp.pl/api/exchangerates/tables/A/?format=json`
-  (pole `rates[].mid` – ile PLN kosztuje 1 jednostka waluty, data tabeli w `effectiveDate`).
-- NBP publikuje tabelę A **w dni robocze, ok. 12:00**. W weekendy i święta API zwraca
-  ostatnią opublikowaną tabelę, więc używany jest kurs z ostatniego dnia roboczego.
-- Aplikacja pobiera kurs **najwyżej raz na godzinę** i zapamiętuje go. Gdy NBP jest chwilowo
-  niedostępne, używa ostatniego zapamiętanego kursu.
-- Jeśli kursu nie ma wcale (pierwsze uruchomienie bez dostępu do NBP), przeliczona cena nie jest
+Przykład z 18.12.2026: 45 589,64 USD ÷ 1,0704 × 4,4383 ≈ 189 033 PLN.
+
+- Źródło: darmowe API EBC, bez klucza, jedno zapytanie o wszystkie waluty (`FxRates.kt`):
+  `https://data-api.ecb.europa.eu/service/data/EXR/D.USD+JPY+GBP+CHF+CNY+CAD+AUD+MXN+BRL+PLN+CZK+TRY.EUR.SP00.A?lastNObservations=1&format=csvdata&detail=dataonly`
+- Zapytanie ma nagłówek `Accept: text/csv`. Przy `application/json` EBC odpowiada w formacie
+  SDMX-JSON mimo `format=csvdata`, a takiej odpowiedzi aplikacja nie przyjmuje. Odpowiedź to CSV
+  z liniami zakończonymi CRLF: `OBS_VALUE` – ile jednostek waluty jest wart 1 EUR, `TIME_PERIOD` – data kursu.
+- EBC publikuje kursy **w dni robocze TARGET, ok. 16:00** czasu środkowoeuropejskiego (bez 1.01,
+  Wielkiego Piątku, Poniedziałku Wielkanocnego, 1.05, 25 i 26.12). Przed 16:00, w weekendy i święta
+  najnowszy jest kurs z poprzedniego dnia roboczego.
+- Aplikacja pobiera kursy **najwyżej raz na godzinę** i zapamiętuje je. Gdy EBC jest chwilowo
+  niedostępny albo odpowie czymś innym niż CSV, aplikacja używa ostatnich zapamiętanych kursów,
+  a błąd trafia do logu (znacznik `FxRates`, widoczny przez adb). Waluta, której zabraknie
+  w odpowiedzi, zachowuje poprzedni kurs.
+- Jeśli kursu nie ma wcale (pierwsze uruchomienie bez dostępu do EBC), przeliczona cena nie jest
   wyświetlana, a alerty w tej walucie są wstrzymane do czasu pobrania kursu. Aplikacja nie
   porównuje progów np. w PLN z ceną w USD.
-- Przy cenie przeliczonej widać użyty kurs i datę tabeli. Dla walut innych niż PLN jest to kurs
-  krzyżowy z tabeli NBP (USD/PLN ÷ X/PLN), np. `1 USD = 0,9123 EUR`.
+- Przy cenie przeliczonej widać użyty kurs i jego datę, np. `1 USD = 4,1464 PLN` albo `1 USD = 0,9342 EUR`.
 - Kliknięcie waluty od razu zmienia „Aktualną cenę”, jeszcze przed zapisaniem. Progi alertów
   przechodzą na nową walutę dopiero po „Zapisz”.
-- Kurs średni NBP to kurs referencyjny, a nie kurs, po którym realnie wymienisz pieniądze.
-  Cena w PLN jest więc przybliżeniem ceny rynkowej.
+- Kurs referencyjny EBC nie jest kursem, po którym realnie wymienisz pieniądze. Cena w PLN jest
+  więc przybliżeniem ceny rynkowej.
+- **Aktualizacja z 1.1.14 lub starszej:** kursy zapamiętane przez starszą wersję są przeliczane
+  na postać EBC, więc bez internetu ceny i alerty działają dalej, dokładnie jak przed aktualizacją.
+  Pierwsze sprawdzenie z internetem pobiera kursy EBC. Stary zapis zostaje nietknięty, a kursy EBC
+  mają osobny klucz, więc starsza wersja zainstalowana na nowszą nie odczyta ich jako swoich.
 
 ## Ponowne łączenie (tryb na żywo)
 
@@ -533,7 +544,16 @@ $env:JAVA_HOME = "<folder z JDK 17>"
 ```
 
 APK trafi do `app\build\outputs\apk\debug\app-debug.apk`. Kontrola jakości: `.\gradlew.bat lintDebug`,
-testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP, alerty): `.\gradlew.bat testDebugUnitTest`.
+testy (pola z kwotą, wybór ceny, waluty i przeliczanie kursami EBC, alerty): `.\gradlew.bat testDebugUnitTest`.
+
+Testy kursów korzystają z prawdziwych odpowiedzi serwerów, zapisanych bajt w bajt
+w `app\src\test\resources\fx` (`.gitattributes`: `-text`, bo odpowiedź EBC ma końce linii CRLF).
+Test z prawdziwym EBC wymaga internetu, więc uruchamia się go osobno, przed każdą kompilacją testową
+(`--rerun`, bo inaczej Gradle może uznać testy za aktualne i nic nie uruchomić):
+
+```powershell
+$env:BTC_ALERT_LIVE = "1"; .\gradlew.bat testDebugUnitTest --tests pl.btcalert.EcbLiveTest --rerun
+```
 
 ### Wersja release
 
@@ -568,9 +588,9 @@ testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP, alerty): `.\gradle
 | `StatusService.kt` | Usługa trybów okresowych, która tylko trzyma stałe powiadomienie |
 | `BinanceLiveFeed.kt` | Połączenie WebSocket i logika ponownego łączenia |
 | `AlarmScheduler.kt`, `AlarmReceiver.kt` | Alarmy: okresowe sprawdzenia, strażnik, odświeżenie |
-| `Currencies.kt` | Lista 14 walut: kolejność, para na Binance, zapas NBP, waluta kraju |
+| `Currencies.kt` | Lista 14 walut: kolejność, para na Binance, zapas EBC, waluta kraju |
 | `PriceSources.kt` | Zapytania REST (Binance, CoinGecko), źródła ceny |
-| `NbpRates.kt` | Kursy NBP i przeliczanie USD → PLN i inne waluty |
+| `FxRates.kt` | Kursy EBC, przeliczanie USD → PLN i inne waluty, przeniesienie kursów starszej wersji |
 | `PriceProcessor.kt` | Przeliczenie, zapis stanu, sprawdzanie progów alertów |
 | `AlertLogic.kt` | Decyzje o alertach: kolejny po usunięciu, „wrócił”, „znowu…”, dźwięk, stan w tytule i w karcie ceny |
 | `PriceState.kt` | Stan pokazywany na ekranie i w powiadomieniu |
@@ -585,4 +605,5 @@ testy (pola z kwotą, wybór ceny, waluty i przeliczanie NBP, alerty): `.\gradle
 ## Dokumentacja zewnętrzna
 
 - [Binance – WebSocket Streams](https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams)
-- [NBP – API kursów walut](https://api.nbp.pl/)
+- [EBC – API kursów walut (ECB Data Portal)](https://data.ecb.europa.eu/help/api/overview)
+- [CoinGecko – API](https://www.coingecko.com/en/api)

@@ -8,7 +8,7 @@
     <string name="main_source">Fonte: %1$s · %2$s</string>
     <string name="main_next_check">Próxima verificação por volta de %1$s</string>
     <string name="main_source_converted">Com base em %1$s de %2$s · %3$s</string>
-    <string name="main_fx_converted">convertido pela taxa do NBP (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">convertido pela taxa do BCE (%1$s): 1 USD = %2$s %3$s</string>
     <string name="main_fx_loading">Obtendo o preço…</string>
     <string name="main_refresh">Atualizar agora</string>
     <string name="main_currency">Moeda</string>
@@ -44,7 +44,7 @@
     <string name="main_needs_status_notif">Requer a notificação fixa</string>
     <string name="range_min">mín. %1$s</string>
     <string name="range_max">máx. %1$s</string>
-    <string name="currency_source_nbp">taxa do NBP</string>
+    <string name="currency_source_ecb">taxa do BCE</string>
 
     <string name="interval_title">Verificação do preço</string>
     <string name="interval_live">Em tempo real (WebSocket)</string>
@@ -80,7 +80,7 @@
     <string name="error_min_ge_max">O mínimo precisa ser menor que o máximo</string>
     <string name="error_fetch">Não foi possível obter o preço: %1$s</string>
     <string name="error_no_internet">Sem internet – não foi possível obter o preço</string>
-    <string name="error_no_fx">Sem taxa do NBP – não é possível converter o preço para %1$s</string>
+    <string name="error_no_fx">Sem taxa do BCE – não é possível converter o preço para %1$s</string>
     <string name="error_no_price">Sem preço atual em %1$s</string>
     <string name="error_convert_thresholds">Não foi possível converter os limites – sem preço atual. Confira os valores.</string>
     <string name="toast_saved">Salvo</string>

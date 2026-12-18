@@ -8,6 +8,6 @@ Prosta aplikacja, która powiadamia, gdy cena 1 BTC – w wybranej walucie – s
 • Alerty bez hałasu: alert zmienia się po cichu na „BTC wrócił powyżej minimum”, gdy cena wróci, a po jego usunięciu kolejny przychodzi najwyżej co 30 minut, jeśli cena nadal jest poza zakresem
 • Alert wraca po restarcie telefonu
 
-Bez konta, reklam i analityki. Aplikacja łączy się tylko z Binance (cena BTC), CoinGecko (zapasowe źródło ceny) i NBP (kursy walut).
+Bez konta, reklam i analityki. Aplikacja łączy się tylko z Binance (cena BTC), CoinGecko (zapasowe źródło ceny) i Europejskim Bankiem Centralnym (kursy walut).
 
 Cały kod napisała sztuczna inteligencja: Claude Opus 5.5 firmy Anthropic.

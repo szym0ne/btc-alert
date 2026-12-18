@@ -31,10 +31,13 @@ object Http {
         .callTimeout(0, TimeUnit.SECONDS)
         .build()
 
-    /** GET returning the response body. Cancelling the coroutine aborts the request. */
-    suspend fun get(url: String): String = suspendCancellableCoroutine { cont ->
+    /**
+     * GET returning the response body. Cancelling the coroutine aborts the request.
+     * [accept] – the format to ask for; some servers (the ECB) answer in it whatever the URL says.
+     */
+    suspend fun get(url: String, accept: String = "application/json"): String = suspendCancellableCoroutine { cont ->
         val call = client.newCall(
-            Request.Builder().url(url).header("Accept", "application/json").build()
+            Request.Builder().url(url).header("Accept", accept).build()
         )
         cont.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {

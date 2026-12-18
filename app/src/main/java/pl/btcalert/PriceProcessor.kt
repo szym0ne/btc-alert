@@ -8,7 +8,7 @@ import kotlinx.coroutines.withTimeout
 
 /**
  * Common path for every new price (from the WebSocket and from REST):
- * save the USD and pair prices → price in the user's currency (from a pair or through NBP) →
+ * save the USD and pair prices → price in the user's currency (from a pair or at the ECB rate) →
  * check the alert thresholds.
  */
 object PriceProcessor {
@@ -20,7 +20,7 @@ object PriceProcessor {
      * [reminders] – whether this check may send another alert ("still…") after the previous one was
      * removed: yes in the background (schedule, real time) and when the app is opened, not after
      * "Refresh now" or a currency change.
-     * @return price in the user's currency or null if it cannot be determined (e.g. no NBP rate).
+     * @return price in the user's currency or null if it cannot be determined (e.g. no ECB rate).
      */
     fun process(
         context: Context,
@@ -31,7 +31,7 @@ object PriceProcessor {
     ): Double? {
         val prefs = Prefs(context)
         val currency = prefs.currency
-        val fx = NbpRates.current(context)
+        val fx = FxRates.current(context)
         val snapshot = PriceState.applyQuote(quote, fx)
         val price = snapshot.priceIn(currency, fx)?.value
         val error = if (price == null && currency != "usd") noPriceMessage(context, currency) else null
@@ -47,10 +47,10 @@ object PriceProcessor {
         return price
     }
 
-    /** "No NBP rate…" or – for a currency not converted through NBP (ARS) – "No current price…". */
+    /** "No ECB rate…" or – for a currency not converted at the ECB rate (ARS) – "No current price…". */
     fun noPriceMessage(context: Context, currency: String): String {
         val code = currency.uppercase()
-        return if (Currencies.needsNbp(currency)) context.getString(R.string.error_no_fx, code)
+        return if (Currencies.needsFx(currency)) context.getString(R.string.error_no_fx, code)
         else context.getString(R.string.error_no_price, code)
     }
 
@@ -58,7 +58,7 @@ object PriceProcessor {
     suspend fun checkOnce(context: Context, checkAlerts: Boolean, reminders: Boolean): Boolean = try {
         withTimeout(CHECK_TIMEOUT_MS) {
             val currency = Prefs(context).currency
-            if (Currencies.needsNbp(currency)) PriceState.setFx(NbpRates.refreshIfStale(context))
+            if (Currencies.needsFx(currency)) PriceState.setFx(FxRates.refreshIfStale(context))
             val quote = PriceSources.fetchRest(listOf(currency))
             process(context, quote, persist = true, checkAlerts = checkAlerts, reminders = reminders) != null
         }
@@ -81,7 +81,7 @@ object PriceProcessor {
         withTimeout(CHECK_TIMEOUT_MS) {
             val prefs = Prefs(context)
             val all = (currencies + prefs.currency).distinct()
-            if (all.any { Currencies.needsNbp(it) }) PriceState.setFx(NbpRates.refreshIfStale(context))
+            if (all.any { Currencies.needsFx(it) }) PriceState.setFx(FxRates.refreshIfStale(context))
             val quote = PriceSources.fetchRest(all)
             process(context, quote, persist = true, checkAlerts = prefs.monitoring, reminders = false)
             // This is a check too (with alerts): in periodic mode the next one counts from now,

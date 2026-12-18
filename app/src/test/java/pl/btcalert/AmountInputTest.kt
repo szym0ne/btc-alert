@@ -99,12 +99,12 @@ class AmountInputTest {
     }
 
     @Test
-    fun nbpConversion() {
-        val rates = NbpRates.Rates(mids = mapOf("USD" to 4.0, "EUR" to 4.25), date = "2026-11-25", fetchedAt = 0L)
-        assertEquals(100.0, NbpRates.convert(100.0, "usd", null)!!, 0.0)
-        assertEquals(400.0, NbpRates.convert(100.0, "pln", rates)!!, 1e-9)
-        assertEquals(100.0 * 4.0 / 4.25, NbpRates.convert(100.0, "eur", rates)!!, 1e-9)
-        assertNull(NbpRates.convert(100.0, "pln", null)) // without the NBP rate we do not guess the price
+    fun fxConversion() {
+        val rates = FxRates.Rates(perEur = mapOf("USD" to 1.25, "PLN" to 5.0), date = "2026-11-25", fetchedAt = 0L)
+        assertEquals(100.0, FxRates.convert(100.0, "usd", null)!!, 0.0)
+        assertEquals(400.0, FxRates.convert(100.0, "pln", rates)!!, 1e-9)
+        assertEquals(80.0, FxRates.convert(100.0, "eur", rates)!!, 1e-9)
+        assertNull(FxRates.convert(100.0, "pln", null)) // without the ECB rate we do not guess the price
     }
 
     /** Converting min/max when the currency changes – rounding to whole units. */

@@ -8,7 +8,7 @@
     <string name="main_source">Джерело: %1$s · %2$s</string>
     <string name="main_next_check">Наступна перевірка близько %1$s</string>
     <string name="main_source_converted">На основі %1$s з %2$s · %3$s</string>
-    <string name="main_fx_converted">перераховано за курсом NBP (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">перераховано за курсом ЄЦБ (%1$s): 1 USD = %2$s %3$s</string>
     <string name="main_fx_loading">Отримання ціни…</string>
     <string name="main_refresh">Оновити зараз</string>
     <string name="main_currency">Валюта</string>
@@ -44,7 +44,7 @@
     <string name="main_needs_status_notif">Потрібне постійне сповіщення</string>
     <string name="range_min">мін. %1$s</string>
     <string name="range_max">макс. %1$s</string>
-    <string name="currency_source_nbp">курс NBP</string>
+    <string name="currency_source_ecb">курс ЄЦБ</string>
 
     <string name="interval_title">Перевірка ціни</string>
     <string name="interval_live">Реальний час (WebSocket)</string>
@@ -80,7 +80,7 @@
     <string name="error_min_ge_max">Мінімум має бути меншим за максимум</string>
     <string name="error_fetch">Не вдалося отримати ціну: %1$s</string>
     <string name="error_no_internet">Немає інтернету – не вдалося отримати ціну</string>
-    <string name="error_no_fx">Немає курсу NBP – не вдається перерахувати ціну в %1$s</string>
+    <string name="error_no_fx">Немає курсу ЄЦБ – не вдається перерахувати ціну в %1$s</string>
     <string name="error_no_price">Немає поточної ціни в %1$s</string>
     <string name="error_convert_thresholds">Не вдалося перерахувати пороги – немає поточної ціни. Перевірте суми.</string>
     <string name="toast_saved">Збережено</string>

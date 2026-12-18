@@ -8,7 +8,7 @@
     <string name="main_source">来源：%1$s · %2$s</string>
     <string name="main_next_check">下次检查约在 %1$s</string>
     <string name="main_source_converted">基于 %2$s 的 %1$s · %3$s</string>
-    <string name="main_fx_converted">按 NBP 汇率（%1$s）换算：1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">按欧洲央行汇率（%1$s）换算：1 USD = %2$s %3$s</string>
     <string name="main_fx_loading">正在获取价格…</string>
     <string name="main_refresh">立即刷新</string>
     <string name="main_currency">货币</string>
@@ -44,7 +44,7 @@
     <string name="main_needs_status_notif">需要常驻通知</string>
     <string name="range_min">最低 %1$s</string>
     <string name="range_max">最高 %1$s</string>
-    <string name="currency_source_nbp">NBP 汇率</string>
+    <string name="currency_source_ecb">欧洲央行汇率</string>
 
     <string name="interval_title">价格检查</string>
     <string name="interval_live">实时（WebSocket）</string>
@@ -80,7 +80,7 @@
     <string name="error_min_ge_max">最低值必须小于最高值</string>
     <string name="error_fetch">无法获取价格：%1$s</string>
     <string name="error_no_internet">无互联网连接 – 无法获取价格</string>
-    <string name="error_no_fx">没有 NBP 汇率 – 无法将价格换算为 %1$s</string>
+    <string name="error_no_fx">没有欧洲央行汇率 – 无法将价格换算为 %1$s</string>
     <string name="error_no_price">没有 %1$s 的当前价格</string>
     <string name="error_convert_thresholds">无法换算阈值 – 没有当前价格。请检查金额。</string>
     <string name="toast_saved">已保存</string>

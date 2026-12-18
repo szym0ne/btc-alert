@@ -8,7 +8,7 @@
     <string name="main_source">Quelle: %1$s · %2$s</string>
     <string name="main_next_check">Nächste Prüfung gegen %1$s</string>
     <string name="main_source_converted">Basierend auf %1$s von %2$s · %3$s</string>
-    <string name="main_fx_converted">umgerechnet zum NBP-Kurs (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">umgerechnet zum EZB-Kurs (%1$s): 1 USD = %2$s %3$s</string>
     <string name="main_fx_loading">Preis wird abgerufen…</string>
     <string name="main_refresh">Jetzt aktualisieren</string>
     <string name="main_currency">Währung</string>
@@ -44,7 +44,7 @@
     <string name="main_needs_status_notif">Erfordert die dauerhafte Benachrichtigung</string>
     <string name="range_min">min. %1$s</string>
     <string name="range_max">max. %1$s</string>
-    <string name="currency_source_nbp">NBP-Kurs</string>
+    <string name="currency_source_ecb">EZB-Kurs</string>
 
     <string name="interval_title">Preisprüfung</string>
     <string name="interval_live">Echtzeit (WebSocket)</string>
@@ -80,7 +80,7 @@
     <string name="error_min_ge_max">Das Minimum muss kleiner als das Maximum sein</string>
     <string name="error_fetch">Preis konnte nicht abgerufen werden: %1$s</string>
     <string name="error_no_internet">Kein Internet – Preis konnte nicht abgerufen werden</string>
-    <string name="error_no_fx">Kein NBP-Kurs – der Preis kann nicht in %1$s umgerechnet werden</string>
+    <string name="error_no_fx">Kein EZB-Kurs – der Preis kann nicht in %1$s umgerechnet werden</string>
     <string name="error_no_price">Kein aktueller Preis in %1$s</string>
     <string name="error_convert_thresholds">Die Schwellenwerte konnten nicht umgerechnet werden – kein aktueller Preis. Bitte prüfe die Beträge.</string>
     <string name="toast_saved">Gespeichert</string>

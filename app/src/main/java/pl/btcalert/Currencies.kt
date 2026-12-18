@@ -6,18 +6,18 @@ import java.util.Locale
 
 /**
  * App currency.
- * [binanceSymbol]: BTC pair on Binance with a direct price (null = always through the NBP rate).
- * [nbpFallback]: whether to convert from USD at the NBP rate when the Binance price is missing.
+ * [binanceSymbol]: BTC pair on Binance with a direct price (null = always through the ECB rate).
+ * [fxFallback]: whether to convert from USD at the ECB rate when the Binance price is missing.
  */
-data class AppCurrency(val code: String, val binanceSymbol: String?, val nbpFallback: Boolean) {
+data class AppCurrency(val code: String, val binanceSymbol: String?, val fxFallback: Boolean) {
 
     val upper: String get() = code.uppercase(Locale.ROOT)
 
     /** Pair for the source description, e.g. "BTC/USDT", "BTC/JPY". */
     val pair: String? get() = binanceSymbol?.let { "BTC/" + it.removePrefix("BTC") }
 
-    /** Whether the NBP rate is needed – always (PLN, GBP…) or as a fallback (EUR, JPY…). */
-    val needsNbp: Boolean get() = code != "usd" && (binanceSymbol == null || nbpFallback)
+    /** Whether the ECB rate is needed – always (PLN, GBP…) or as a fallback (EUR, JPY…). */
+    val needsFx: Boolean get() = code != "usd" && (binanceSymbol == null || fxFallback)
 
     /** Number of decimal places: JPY 0, others 2. */
     val fractionDigits: Int
@@ -32,29 +32,29 @@ object Currencies {
 
     /** In display order – by worldwide importance of the currency. */
     val all: List<AppCurrency> = listOf(
-        AppCurrency("usd", "BTCUSDT", nbpFallback = false),
-        AppCurrency("eur", "BTCEUR", nbpFallback = true),
-        AppCurrency("jpy", "BTCJPY", nbpFallback = true),
-        AppCurrency("gbp", null, nbpFallback = true), // the BTC/GBP pair on Binance is suspended
-        AppCurrency("chf", null, nbpFallback = true),
-        AppCurrency("cny", null, nbpFallback = true),
-        AppCurrency("cad", null, nbpFallback = true),
-        AppCurrency("aud", null, nbpFallback = true),
-        AppCurrency("mxn", "BTCMXN", nbpFallback = true),
-        AppCurrency("brl", "BTCBRL", nbpFallback = true),
-        AppCurrency("pln", null, nbpFallback = true),
-        AppCurrency("czk", null, nbpFallback = true),
-        AppCurrency("try", "BTCTRY", nbpFallback = true),
-        // No NBP fallback: BTC/ARS reflects the market peso rate, while the official NBP rate
-        // (published weekly) can differ from it by more than 10%.
-        AppCurrency("ars", "BTCARS", nbpFallback = false),
+        AppCurrency("usd", "BTCUSDT", fxFallback = false),
+        AppCurrency("eur", "BTCEUR", fxFallback = true),
+        AppCurrency("jpy", "BTCJPY", fxFallback = true),
+        AppCurrency("gbp", null, fxFallback = true), // the BTC/GBP pair on Binance is suspended
+        AppCurrency("chf", null, fxFallback = true),
+        AppCurrency("cny", null, fxFallback = true),
+        AppCurrency("cad", null, fxFallback = true),
+        AppCurrency("aud", null, fxFallback = true),
+        AppCurrency("mxn", "BTCMXN", fxFallback = true),
+        AppCurrency("brl", "BTCBRL", fxFallback = true),
+        AppCurrency("pln", null, fxFallback = true),
+        AppCurrency("czk", null, fxFallback = true),
+        AppCurrency("try", "BTCTRY", fxFallback = true),
+        // No ECB fallback: the ECB has not published an ARS rate since 30.10.2020, and BTC/ARS reflects
+        // the market peso rate, which can differ from the official one by more than 10%.
+        AppCurrency("ars", "BTCARS", fxFallback = false),
     )
 
     fun of(code: String): AppCurrency? = all.firstOrNull { it.code == code }
 
     fun bySymbol(symbol: String): AppCurrency? = all.firstOrNull { it.binanceSymbol == symbol }
 
-    fun needsNbp(code: String): Boolean = of(code)?.needsNbp == true
+    fun needsFx(code: String): Boolean = of(code)?.needsFx == true
 
     private val euroCountries = setOf(
         "AT", "BE", "BG", "HR", "CY", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT",
