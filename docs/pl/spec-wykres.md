@@ -338,6 +338,7 @@ Założenie „mniej niż 100 KB więcej” nie jest spełnione, ale przyrost o 
 Były już w 1.1.14, a wyszły na jaw 19.12.2026 przy pracy nad wykresem. Poprawki są w osobnych commitach:
 
 - **Zerwane połączenie** (`Http.get`): gdy połączenie zerwało się albo zamilkło w połowie odpowiedzi, zapytanie nigdy się nie kończyło. Sprawdzanie okresowe traciło wtedy po 25 s całe sprawdzenie, a w trybie „Na żywo” kursy walut mogły przestać się odświeżać aż do restartu aplikacji albo zapisania ustawień. Teraz takie zapytanie kończy się błędem: cenę podaje następny serwer, a kursy pobiera następna próba.
+- **ARS z CoinGecko** (`PriceSources.fetchRest`): gdy Binance nie działał, cena w ARS pochodziła z CoinGecko, który liczy peso innym kursem (19.12.2026: 75 916 957 zamiast 81 801 396 ARS, o 7% mniej), i mogła wywołać fałszywy alert min. Teraz aplikacja bierze cenę w ARS tylko z Binance. Gdy jej nie dostanie, przez 15 minut używa ostatniej, a potem pokazuje „Brak aktualnej ceny w ARS” i ponawia sprawdzenie jak po każdym błędzie. W EUR, JPY, MXN, BRL i TRY cena z CoinGecko różniła się najwyżej o 0,8%, więc zapas zostaje.
 
 ## Zmiany w istniejącym kodzie (lista zamknięta)
 
@@ -345,12 +346,12 @@ Były już w 1.1.14, a wyszły na jaw 19.12.2026 przy pracy nad wykresem. Popraw
 | --- | --- |
 | `Http.kt` | parametr `accept` z wartością domyślną jak dziś; zerwane połączenie to błąd („Stare błędy w pobieraniu ceny”) |
 | `NbpRates.kt` → `FxRates.kt` | EBC, nowy zapis, migracja, błąd w logu |
-| `Currencies.kt` | nowe nazwy `fxFallback`, `needsFx` |
+| `Currencies.kt` | nowe nazwy `fxFallback`, `needsFx`; `fxFallback` mówi też, czy wolno wziąć cenę z CoinGecko |
 | `Prefs.kt` | nowy klucz kursów (stare tylko do odczytu), `chart_period` |
 | `PriceState.kt`, `PriceProcessor.kt`, `PriceMonitorService.kt` | przepięcie na `FxRates`, bez zmian logiki |
 | `MainScreen.kt` | `SourceLines` (EBC, „Powered by CoinGecko”, napis o nieaktualnym kursie), wiersz z przyciskiem „Wykres” w `PriceCard` |
 | `Notifications.kt` | `FLAG_ACTIVITY_CLEAR_TOP` w `openAppIntent` i nowy numer `RC_OPEN` |
-| `PriceSources.kt` | komentarz NBP → EBC (część 1); lista hostów Binance `internal` zamiast `private`, bez zmiany zawartości (część 2) |
+| `PriceSources.kt` | komentarz NBP → EBC (część 1); lista hostów Binance `internal` zamiast `private`, bez zmiany zawartości (część 2); CoinGecko bez ARS i parametr `get` dla testów („Stare błędy w pobieraniu ceny”) |
 | `app/build.gradle.kts` | komentarz NBP → EBC (część 1) |
 | `AndroidManifest.xml` | nowa `ChartActivity`; `MainActivity` bez zmian |
 | `res/values*/strings.xml` | nowe i zmienione teksty w 12 językach |
@@ -370,6 +371,7 @@ Każdy nowy tekst jako zasób w `values/strings.xml` (angielski) i w 11 pozosta�
 
 - `NbpBaselineTest` i `EcbRatesTest` – opisane w części 1 („Zabezpieczenia przed kodem”),
 - `HttpTest` – kod sieciowy alertów i kursów, z serwerem na tym samym komputerze: treść i kod odpowiedzi, połączenie zerwane w połowie, anulowanie, limity czasu,
+- `PriceSourcesTest` – o co i w jakiej kolejności pyta sprawdzanie ceny w każdej walucie, ARS nigdy z CoinGecko; jaki błąd widać, gdy zawiodą wszystkie serwery,
 - `KlinesParseTest` – indeksy świecy, ostatni punkt to teraz, zegar telefonu spóźniony lub spieszący o godzinę, brak świec, odpowiedź ucięta albo inna niż świece; punkty z CoinGecko,
 - `EcbHistoryTest` – plik z historią kursów: te same kursy co w pliku dziennym, czytany tylko potrzebny początek, dni bez kursu, inna kolejność dni, plik ucięty albo inny,
 - `ChartMathTest`:

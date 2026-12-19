@@ -44,7 +44,7 @@ class NoInternetException(cause: Throwable) : IOException("No internet", cause)
  * and as a backup when the WebSocket is down.
  *
  * Order: Binance (all pairs in one request) → Binance's market-data-only
- * server → just the BTC/USDT pair → CoinGecko.
+ * server → just the BTC/USDT pair → CoinGecko (not for ARS).
  */
 object PriceSources {
 
@@ -53,8 +53,11 @@ object PriceSources {
 
     internal val binanceHosts = listOf("https://api.binance.com", "https://data-api.binance.vision")
 
-    /** @param currencies currencies that need a price straight from the exchange (USD is always included). */
-    suspend fun fetchRest(currencies: Collection<String>): Quote {
+    /**
+     * @param currencies currencies that need a price straight from the exchange (USD is always included).
+     * @param get the HTTP call, replaced in tests.
+     */
+    suspend fun fetchRest(currencies: Collection<String>, get: suspend (url: String) -> String = { Http.get(it) }): Quote {
         val extra = currencies.distinct().mapNotNull { Currencies.of(it) }
             .filter { it.code != "usd" && it.binanceSymbol != null }
         val errors = mutableListOf<Exception>()
@@ -64,7 +67,7 @@ object PriceSources {
             val param = URLEncoder.encode(symbols.joinToString(",", "[", "]") { "\"$it\"" }, "UTF-8")
             for (host in binanceHosts) {
                 try {
-                    return parseBinanceList(Http.get("$host/api/v3/ticker/price?symbols=$param"))
+                    return parseBinanceList(get("$host/api/v3/ticker/price?symbols=$param"))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -76,7 +79,7 @@ object PriceSources {
         // then at least the USD price (the rest is converted at the ECB rate).
         for (host in binanceHosts) {
             try {
-                val price = JSONObject(Http.get("$host/api/v3/ticker/price?symbol=BTCUSDT")).getString("price").toDouble()
+                val price = JSONObject(get("$host/api/v3/ticker/price?symbol=BTCUSDT")).getString("price").toDouble()
                 return Quote(usd = price, direct = emptyMap(), source = PriceSource.BINANCE_REST)
             } catch (e: CancellationException) {
                 throw e
@@ -85,11 +88,14 @@ object PriceSources {
             }
         }
         try {
-            val codes = (listOf("usd") + extra.map { it.code }).joinToString(",")
+            // No pesos from CoinGecko: it converts them at a different rate – on 19.12.2026 its price was 7% below
+            // BTC/ARS on Binance, enough for a false alert. Better an error than a wrong price.
+            val others = extra.filter { it.fxFallback }
+            val codes = (listOf("usd") + others.map { it.code }).joinToString(",")
             val bitcoin = JSONObject(
-                Http.get("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=$codes")
+                get("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=$codes")
             ).getJSONObject("bitcoin")
-            val direct = extra.mapNotNull { c ->
+            val direct = others.mapNotNull { c ->
                 bitcoin.optDouble(c.code).takeUnless { it.isNaN() }?.let { c.code to it }
             }.toMap()
             return Quote(usd = bitcoin.getDouble("usd"), direct = direct, source = PriceSource.COINGECKO)

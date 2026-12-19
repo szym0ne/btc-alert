@@ -7,7 +7,7 @@ import java.util.Locale
 /**
  * App currency.
  * [binanceSymbol]: BTC pair on Binance with a direct price (null = always through the ECB rate).
- * [fxFallback]: whether to convert from USD at the ECB rate when the Binance price is missing.
+ * [fxFallback]: whether to convert from USD at the ECB rate, or ask CoinGecko, when the Binance price is missing.
  */
 data class AppCurrency(val code: String, val binanceSymbol: String?, val fxFallback: Boolean) {
 

@@ -228,7 +228,7 @@ Powiadomienie można wyłączyć przełącznikiem „Stałe powiadomienie” na 
    zapytanie o potrzebne pary, np. `GET /api/v3/ticker/price?symbols=["BTCUSDT","BTCJPY"]`.
    Po błędzie aplikacja próbuje serwera `data-api.binance.vision`, który udostępnia tylko dane
    rynkowe, a potem samej pary BTC/USDT.
-3. **CoinGecko** (ostatnia deska ratunku): cena w USD i w walutach z parą na Binance. Pod ceną
+3. **CoinGecko** (ostatnia deska ratunku): cena w USD i w walutach z parą na Binance, poza ARS. Pod ceną
    z CoinGecko jest dopisek „Powered by CoinGecko”, którego wymaga regulamin API CoinGecko (od 1.2).
 
 Gdy zawiodą wszystkie źródła, pod ceną jest błąd ostatniego z nich. Przy włączonym monitoringu
@@ -267,8 +267,9 @@ Kolejność według światowej renomy waluty. Pary sprawdzone na Binance 26.11.2
 
 - **ARS bez zapasu:** EBC nie publikuje kursu peso od 30.10.2020. Zresztą cena BTC/ARS na Binance
   odzwierciedla rynkowy kurs peso, który 26.11.2026 różnił się od oficjalnego o 10,6%, więc
-  przeliczenie mogłoby dawać fałszywe alerty. Gdy ceny z Binance brak, aplikacja pokazuje
-  „Brak aktualnej ceny”.
+  przeliczenie mogłoby dawać fałszywe alerty. Z tego samego powodu od 1.2 aplikacja nie bierze ceny
+  w ARS z CoinGecko (19.12.2026 była o 7% niższa niż na Binance). Gdy ceny z Binance brak, aplikacja
+  pokazuje „Brak aktualnej ceny”.
 - **Mało płynne pary (BTC/MXN, BTC/ARS):** potrafią nie mieć transakcji przez ponad godzinę
   (26.11.2026 najdłuższa przerwa: MXN 171 min, ARS 76 min), a WebSocket nic wtedy nie wysyła.
   W trybie na żywo, gdy z pary nie było wiadomości przez 5 minut, aplikacja pobiera jej ostatnią
