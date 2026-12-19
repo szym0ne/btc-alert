@@ -319,6 +319,10 @@ Przykład z 18.12.2026: 45 589,64 USD ÷ 1,0704 × 4,4383 ≈ 189 033 PLN.
   niedostępny albo odpowie czymś innym niż CSV, aplikacja używa ostatnich zapamiętanych kursów,
   a błąd trafia do logu (znacznik `FxRates`, widoczny przez adb). Waluta, której zabraknie
   w odpowiedzi, zachowuje poprzedni kurs.
+- Gdy najnowszy znany kurs jest **starszy niż tydzień** mimo próby odświeżenia, pod linią z kursem
+  pojawia się czerwony napis „Kurs nieaktualny – nie udało się pobrać nowszego”. Ceny i alerty działają
+  dalej na tym kursie, a powiadomienia się nie zmieniają. Najdłuższa zwykła przerwa EBC (Wielkanoc,
+  Boże Narodzenie) to 5 dni, więc napis oznacza trwały problem, np. zmianę adresu API.
 - Jeśli kursu nie ma wcale (pierwsze uruchomienie bez dostępu do EBC), przeliczona cena nie jest
   wyświetlana, a alerty w tej walucie są wstrzymane do czasu pobrania kursu. Aplikacja nie
   porównuje progów np. w PLN z ceną w USD.

@@ -9,6 +9,7 @@
     <string name="main_next_check">Sonraki kontrol yaklaşık %1$s</string>
     <string name="main_source_converted">%2$s kaynağından %1$s baz alınarak · %3$s</string>
     <string name="main_fx_converted">ECB kuruyla çevrildi (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_stale">Kur güncel değil – daha yenisi alınamadı</string>
     <string name="main_fx_loading">Fiyat alınıyor…</string>
     <string name="main_refresh">Şimdi yenile</string>
     <string name="main_currency">Para birimi</string>

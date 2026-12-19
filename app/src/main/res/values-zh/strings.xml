@@ -9,6 +9,7 @@
     <string name="main_next_check">下次检查约在 %1$s</string>
     <string name="main_source_converted">基于 %2$s 的 %1$s · %3$s</string>
     <string name="main_fx_converted">按欧洲央行汇率（%1$s）换算：1 USD = %2$s %3$s</string>
+    <string name="main_fx_stale">汇率已过时 – 无法获取更新的汇率</string>
     <string name="main_fx_loading">正在获取价格…</string>
     <string name="main_refresh">立即刷新</string>
     <string name="main_currency">货币</string>

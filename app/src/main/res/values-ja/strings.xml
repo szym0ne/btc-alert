@@ -9,6 +9,7 @@
     <string name="main_next_check">次回チェック：%1$s 頃</string>
     <string name="main_source_converted">%2$s の %1$s に基づく · %3$s</string>
     <string name="main_fx_converted">ECBレート（%1$s）で換算：1 USD = %2$s %3$s</string>
+    <string name="main_fx_stale">レートが古くなっています – 新しいレートを取得できませんでした</string>
     <string name="main_fx_loading">価格を取得中…</string>
     <string name="main_refresh">今すぐ更新</string>
     <string name="main_currency">通貨</string>

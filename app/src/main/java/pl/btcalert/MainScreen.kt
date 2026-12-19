@@ -554,6 +554,13 @@ private fun SourceLines(shown: DisplayPrice, currency: String, fx: FxRates.Rates
                 stringResource(R.string.main_fx_converted, fx.date, formatRate(rate, locale), currency.uppercase()),
                 style = MaterialTheme.typography.bodySmall,
             )
+            if (FxRates.isStale(fx)) {
+                Text(
+                    stringResource(R.string.main_fx_stale),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
     }
     if (source == PriceSource.COINGECKO) {

@@ -9,6 +9,7 @@
     <string name="main_next_check">Próxima verificação por volta de %1$s</string>
     <string name="main_source_converted">Com base em %1$s de %2$s · %3$s</string>
     <string name="main_fx_converted">convertido pela taxa do BCE (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_stale">Taxa desatualizada – não foi possível obter uma mais recente</string>
     <string name="main_fx_loading">Obtendo o preço…</string>
     <string name="main_refresh">Atualizar agora</string>
     <string name="main_currency">Moeda</string>

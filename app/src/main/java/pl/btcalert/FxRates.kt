@@ -5,6 +5,10 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /**
@@ -24,6 +28,8 @@ object FxRates {
         val date: String,
         /** When the rates were fetched (System.currentTimeMillis); 0 – moved from the NBP rates of an older version. */
         val fetchedAt: Long,
+        /** Last attempt to refresh these rates, also a failed one (that only in memory, not in [Prefs]). */
+        val triedAt: Long = fetchedAt,
     )
 
     /** Currencies with an ECB rate: USD and every app currency converted from it, except EUR – the base (and ARS). */
@@ -64,7 +70,7 @@ object FxRates {
         } catch (e: Exception) {
             // Visible in logcat (adb): without it a rate that stopped refreshing would go unnoticed.
             Log.w(TAG, "ECB rates not refreshed, keeping the rates of ${old?.date}", e)
-            old
+            old?.copy(triedAt = System.currentTimeMillis())?.also { cached = it }
         }
     }
 
@@ -139,4 +145,17 @@ object FxRates {
 
     /** How many units of the currency 1 USD is worth by the ECB rates, e.g. 4.1464 PLN or 0.9342 EUR. */
     fun usdRate(currency: String, rates: Rates?): Double? = convert(1.0, currency, rates)
+
+    /**
+     * Whether the rates are outdated: the last attempt to refresh them failed or brought the same ones, and they
+     * were already older than a week. This never happens while the ECB answers (its longest break, at Easter or
+     * Christmas, is 5 days). Rates remembered from long ago do not count until the app tries to refresh them.
+     * Prices are still converted with outdated rates, the price card only says so. An unreadable date or one
+     * in the future does not count.
+     */
+    fun isStale(rates: Rates): Boolean {
+        val date = runCatching { LocalDate.parse(rates.date) }.getOrNull() ?: return false
+        val tried = Instant.ofEpochMilli(rates.triedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+        return ChronoUnit.DAYS.between(date, tried) > 7
+    }
 }

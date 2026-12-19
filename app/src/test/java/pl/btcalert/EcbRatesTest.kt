@@ -11,6 +11,8 @@ import pl.btcalert.RatesFixtures.BTC_USD
 import pl.btcalert.RatesFixtures.DATE
 import pl.btcalert.RatesFixtures.ECB_PER_EUR
 import pl.btcalert.RatesFixtures.PRICES_1_1_14
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * ECB rates instead of NBP (version 1.2, docs/pl/spec-wykres.md, part 1), written before the new code
@@ -165,5 +167,44 @@ class EcbRatesTest {
     fun nothingToMoveWithoutUsdAndEur() {
         assertNull(FxRates.fromNbp(mapOf("USD" to 4.1458, "GBP" to 5.3045), DATE))
         assertNull(FxRates.fromNbp(mapOf("EUR" to 4.4470), DATE))
+    }
+
+    // --- An outdated rate is marked on the price card ---
+
+    /** Noon of that day in this computer's time zone, like System.currentTimeMillis(). */
+    private fun noon(day: String): Long =
+        LocalDate.parse(day).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    @Test
+    fun rateOlderThanAWeekIsOutdated() {
+        // Last attempt to refresh on the day [tried]; the newest rate the app has is still that of [date].
+        fun stale(date: String, tried: String) =
+            FxRates.isStale(FxRates.Rates(ECB_PER_EUR, date, fetchedAt = noon(DATE), triedAt = noon(tried)))
+        // The longest normal breaks of the ECB, 5 days: Easter 2027 (Thursday's rate until Tuesday 16:00)
+        // and Christmas on a Monday (2028: Friday's rate until Wednesday 16:00).
+        assertFalse(stale("2027-03-25", "2027-03-30"))
+        assertFalse(stale("2028-12-22", "2028-12-27"))
+        assertFalse(stale(DATE, "2026-12-25")) // 7 days – not yet
+        assertTrue(stale(DATE, "2026-12-26")) // 8 days
+        assertTrue(stale(DATE, "2027-02-01"))
+        assertFalse(stale(DATE, "2026-12-01")) // the phone's clock set back
+        assertFalse(stale("not a date", "2027-02-01"))
+    }
+
+    @Test
+    fun oldRateIsOutdatedOnlyAfterAnAttemptToRefreshIt() {
+        // The app was not used for a month. Until the ECB answers it shows the rate from then – without
+        // "couldn't fetch a newer one", because it has not tried yet.
+        val saved = FxRates.Rates(ECB_PER_EUR, DATE, fetchedAt = noon(DATE))
+        assertFalse(FxRates.isStale(saved))
+        assertFalse(FxRates.isStale(FxRates.fromNbp(RatesFixtures.NBP_MIDS, DATE)!!)) // the same after the update from 1.1.14
+
+        val failed = saved.copy(triedAt = noon("2027-01-18"))
+        assertTrue(FxRates.isStale(failed))
+        // The ECB answers, but still with the old rates.
+        assertTrue(FxRates.isStale(FxRates.Rates(ECB_PER_EUR, DATE, fetchedAt = noon("2027-01-18"))))
+        // New rates after a failed attempt.
+        val fresh = FxRates.Rates(ECB_PER_EUR, "2027-01-18", fetchedAt = noon("2027-01-18"))
+        assertFalse(FxRates.isStale(FxRates.merge(failed, fresh)))
     }
 }

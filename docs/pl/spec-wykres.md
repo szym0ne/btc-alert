@@ -1,6 +1,6 @@
 # BTC Alert – kursy EBC i ekran wykresu (specyfikacja)
 
-Stan na 18.12.2026. Poprawiona wersja szkicu z czatu, po sprawdzeniu z kodem 1.1.14 i z API na żywo. Makieta: [makieta-wykresu.png](makieta-wykresu.png); czym różni się od tego tekstu, opisuje sekcja „Makieta”.
+Stan na 19.12.2026. Poprawiona wersja szkicu z czatu, po sprawdzeniu z kodem 1.1.14 i z API na żywo. Makieta: [makieta-wykresu.png](makieta-wykresu.png); czym różni się od tego tekstu, opisuje sekcja „Makieta”.
 
 ## Cel i zasady
 
@@ -38,6 +38,7 @@ https://data-api.ecb.europa.eu/service/data/EXR/D.USD+JPY+GBP+CHF+CNY+CAD+AUD+MX
 - **Odświeżanie jak dziś:** najwyżej raz na godzinę; przy błędzie zostaje poprzedni kurs, żeby awaria EBC nie blokowała alertów. Kolejność w `PriceProcessor.checkOnce` bez zmian: kurs przed ceną, w tym samym limicie 25 s (EBC odpowiada w 0,2–0,5 s, podobnie jak NBP). Błąd odświeżenia trafia do logu (`Log.w`), żeby odczyt przez adb go pokazał – dziś `NbpRates` połyka go bez śladu.
 - **Waluta, której brakuje w odpowiedzi,** zachowuje poprzedni kurs: nowe kursy scalać z zapisanymi, nie zastępować całości.
 - **Data kursu** = `TIME_PERIOD`. EBC publikuje kursy ok. 16:00 czasu środkowoeuropejskiego w dni robocze TARGET (bez 1.01, Wielkiego Piątku, Poniedziałku Wielkanocnego, 1.05, 25 i 26.12). Rano najświeższy jest więc kurs z poprzedniego dnia roboczego, tak jak dziś z NBP przed południem.
+- **Nieaktualny kurs** (dodane 19.12.2026): gdy kurs jest starszy niż 7 dni mimo próby odświeżenia, pod linią z kursem na karcie ceny stoi czerwony napis „Kurs nieaktualny – nie udało się pobrać nowszego” (`main_fx_stale`, 12 języków). Przeliczanie, alerty i powiadomienia się nie zmieniają. Najdłuższa zwykła przerwa EBC to 5 dni (Wielkanoc, Boże Narodzenie), więc napis oznacza trwały problem, np. zmianę adresu API. Kurs zapamiętany dawno temu (aplikacja długo nieużywana) pokazuje go dopiero po nieudanej próbie odświeżenia, żeby napis nie mignął zaraz po otwarciu aplikacji (`Rates.triedAt`, `FxRates.isStale`).
 
 ### Wzór
 
@@ -113,6 +114,13 @@ Każdy znany błąd wprowadziłem raz celowo i osobno, a potem cofnąłem:
 | nowe kursy zastępują stare zamiast scalać | nie przechodzi `currencyMissingFromTheAnswerKeepsItsOldRate` |
 
 Test na żywo: zmienna `BTC_ALERT_LIVE` dociera do testów, a `--rerun` wymusza wykonanie; bez zmiennej test jest pominięty.
+
+**Ostrzeżenie o nieaktualnym kursie (19.12.2026):** dwa testy w `EcbRatesTest`:
+
+- `rateOlderThanAWeekIsOutdated`: najdłuższe zwykłe przerwy EBC (po 5 dni), granica 7 i 8 dni, cofnięty zegar telefonu, nieczytelna data,
+- `oldRateIsOutdatedOnlyAfterAnAttemptToRefreshIt`: kurs sprzed miesiąca przed próbą odświeżenia, po nieudanej próbie, po odpowiedzi EBC ze starym kursem i po nowym kursie.
+
+Siedem celowych błędów testy złapały wszystkie: próg 4, 6 i 8 dni, bieżąca godzina albo czas udanego pobrania zamiast czasu próby, odwrócona różnica dni, nieczytelna data uznana za starą.
 
 Dalej obowiązuje: bez zaliczonych testów nie ma APK, a testy jednostkowe idą w tym samym poleceniu co kompilacja.
 
@@ -300,7 +308,7 @@ Od góry:
 | `Currencies.kt` | nowe nazwy `fxFallback`, `needsFx` |
 | `Prefs.kt` | nowy klucz kursów (stare tylko do odczytu), `chart_period` |
 | `PriceState.kt`, `PriceProcessor.kt`, `PriceMonitorService.kt` | przepięcie na `FxRates`, bez zmian logiki |
-| `MainScreen.kt` | `SourceLines` (EBC, „Powered by CoinGecko”), wiersz z przyciskiem „Wykres” w `PriceCard` |
+| `MainScreen.kt` | `SourceLines` (EBC, „Powered by CoinGecko”, napis o nieaktualnym kursie), wiersz z przyciskiem „Wykres” w `PriceCard` |
 | `Notifications.kt` | `FLAG_ACTIVITY_CLEAR_TOP` w `openAppIntent` |
 | `PriceSources.kt` | komentarz NBP → EBC (część 1); lista hostów Binance `internal` zamiast `private`, bez zmiany zawartości (część 2) |
 | `app/build.gradle.kts` | komentarz NBP → EBC (część 1) |
@@ -365,6 +373,7 @@ Część 1:
 - [ ] Ceny w PLN, GBP i CZK zgadzają się z ręcznym przeliczeniem kursami EBC z danego dnia.
 - [ ] Po aktualizacji z 1.1.14 w trybie samolotowym alerty w PLN działają na przeliczonym zapisie NBP; po powrocie internetu pierwsze sprawdzenie pobiera kurs EBC.
 - [ ] Data kursu w podpisie zmienia się w każdy dzień roboczy.
+- [ ] Kurs starszy niż tydzień mimo prób odświeżenia ma czerwony napis pod linią z kursem, a po udanym pobraniu napis znika.
 - [ ] Poza changelogiem nie ma wzmianki o NBP w żadnym języku ani README.
 - [ ] Przy cenie z CoinGecko widać „Powered by CoinGecko”.
 

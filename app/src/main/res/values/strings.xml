@@ -26,6 +26,7 @@
     <string name="main_next_check">Next check around %1$s</string>
     <string name="main_source_converted">Based on %1$s from %2$s · %3$s</string>
     <string name="main_fx_converted">converted at the ECB rate (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_stale">Outdated rate – couldn\'t fetch a newer one</string>
     <string name="main_powered_by_coingecko" translatable="false">Powered by CoinGecko</string>
     <string name="main_fx_loading">Fetching the price…</string>
     <string name="main_refresh">Refresh now</string>

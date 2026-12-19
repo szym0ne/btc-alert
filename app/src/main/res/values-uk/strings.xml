@@ -9,6 +9,7 @@
     <string name="main_next_check">Наступна перевірка близько %1$s</string>
     <string name="main_source_converted">На основі %1$s з %2$s · %3$s</string>
     <string name="main_fx_converted">перераховано за курсом ЄЦБ (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_stale">Курс застарів – не вдалося отримати новіший</string>
     <string name="main_fx_loading">Отримання ціни…</string>
     <string name="main_refresh">Оновити зараз</string>
     <string name="main_currency">Валюта</string>
