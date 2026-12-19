@@ -198,4 +198,33 @@
     <string name="check_failed_title">Couldn\'t check the price</string>
     <string name="check_failed_text">Failing since %1$s · next attempt %2$s</string>
     <string name="interval_gap_hint">Short drops and rises between checks may go unnoticed.</string>
+    <!-- Chart. The period names are button labels – keep them short. -->
+    <string name="chart_open">Chart</string>
+    <string name="chart_range">Range…</string>
+    <string name="chart_24h">24 h</string>
+    <string name="chart_7d">7 days</string>
+    <string name="chart_30d">30 days</string>
+    <string name="chart_90d">90 days</string>
+    <string name="chart_1y">1 year</string>
+    <string name="chart_5y">5 years</string>
+    <string name="chart_all">All</string>
+    <string name="chart_change">%1$s (%2$s) in this period</string>
+    <string name="chart_lowest">Lowest in this period: %1$s (%2$s)</string>
+    <string name="chart_highest">Highest in this period: %1$s (%2$s)</string>
+    <string name="chart_data_since">Data since %1$s</string>
+    <string name="chart_alerts_currency">Alerts are set in %1$s – their thresholds are shown on the chart in %1$s</string>
+    <string name="chart_interval">%1$s · interval %2$s</string>
+    <string name="chart_converted">%1$s, converted at the ECB reference rate</string>
+    <string name="chart_coingecko">CoinGecko (Binance unavailable)</string>
+    <string name="chart_no_data">No data for this period</string>
+    <string name="chart_retry">Try again</string>
+    <string name="chart_error">Couldn\'t load the chart</string>
+    <string name="chart_error_offline">No internet – couldn\'t load the chart</string>
+    <string name="chart_error_unavailable">Chart not available for %1$s</string>
+    <string name="chart_error_wait">Too many requests – try again after %1$s</string>
+    <string name="chart_fullscreen">Full screen</string>
+    <string name="chart_fullscreen_exit">Exit full screen</string>
+    <string name="chart_back">Back</string>
+    <!-- Read aloud by TalkBack, e.g. "BTC price in PLN, 7 days: from 380,000 PLN to 412,000 PLN, change +3.2%" -->
+    <string name="chart_description">BTC price in %1$s, %2$s: from %3$s to %4$s, change %5$s</string>
 </resources>

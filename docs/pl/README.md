@@ -337,6 +337,30 @@ Przykład z 18.12.2026: 45 589,64 USD ÷ 1,0704 × 4,4383 ≈ 189 033 PLN.
   Pierwsze sprawdzenie z internetem pobiera kursy EBC. Stary zapis zostaje nietknięty, a kursy EBC
   mają osobny klucz, więc starsza wersja zainstalowana na nowszą nie odczyta ich jako swoich.
 
+## Wykres (od 1.2)
+
+Przycisk „Wykres” na karcie ceny otwiera wykres ceny BTC w walucie z tej karty. To osobny ekran
+(`ChartActivity`) z własnym kodem sieciowym: ustawienia alertów tylko czyta i nie wpływa na sprawdzanie ceny.
+
+- **Okresy:** 24 h, 7 dni (domyślnie), 30 dni, 90 dni, 1 rok, 5 lat, wszystko (od 17.08.2017) albo dni
+  z kalendarza („Zakres…”). Ostatni wybrany przycisk jest zapamiętywany.
+- **Ceny:** świece BTC/USDT z Binance, a dla ARS BTC/ARS (od 21.06.2023). W pozostałych 12 walutach każdy
+  punkt jest przeliczony kursem EBC z jego chwili, więc stary wykres w PLN nie zmienia się razem
+  z dzisiejszym kursem. W EUR, JPY, MXN, BRL i TRY koniec wykresu może się różnić od ceny na karcie o ułamek
+  procenta, bo karta bierze cenę prosto z pary na Binance.
+- **Kursy:** plik EBC z całą historią, `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip`. Zaczyna się
+  od najnowszego dnia, więc aplikacja czyta tylko jego początek (24 KB dla roku) i przerywa pobieranie.
+- **Zapas:** CoinGecko, gdy Binance nie odpowiada – do roku wstecz i nie dla ARS, gdzie jego cena różni się o 7%.
+- **Progi alertów** to linie min i max na wykresie w zapisanej walucie, gdy monitorowanie jest włączone.
+  Próg poza wykresem ma etykietę przy krawędzi ze strzałką.
+- **Dotyk:** dotknięcie pokazuje cenę i datę na 3 sekundy, przytrzymanie i przesuwanie – pod palcem.
+  Data to koniec świecy; przy okresie „1 rok” to północ UTC, czyli w Polsce 01:00 (latem 02:00).
+- **Odświeżanie:** przy otwarciu i po powrocie na ekran wykresu, jeśli dane mają ponad minutę. W trakcie oglądania
+  wykres się nie zmienia, a godzina ostatniej ceny stoi w linii źródła.
+- **Błędy** mają krótki komunikat i „Spróbuj ponownie”; szczegóły są w logu (znacznik `Chart`, widoczny przez adb).
+
+Powody tych decyzji i szczegóły: [spec-wykres.md](spec-wykres.md).
+
 ## Ponowne łączenie (tryb na żywo)
 
 Logika jest w `BinanceLiveFeed.kt`:
@@ -549,15 +573,15 @@ $env:JAVA_HOME = "<folder z JDK 17>"
 ```
 
 APK trafi do `app\build\outputs\apk\debug\app-debug.apk`. Kontrola jakości: `.\gradlew.bat lintDebug`,
-testy (pola z kwotą, wybór ceny, waluty i przeliczanie kursami EBC, alerty): `.\gradlew.bat testDebugUnitTest`.
+testy (pola z kwotą, wybór ceny, waluty i przeliczanie kursami EBC, alerty, wykres): `.\gradlew.bat testDebugUnitTest`.
 
-Testy kursów korzystają z prawdziwych odpowiedzi serwerów, zapisanych bajt w bajt
-w `app\src\test\resources\fx` (`.gitattributes`: `-text`, żeby Git nie zmieniał w nich końców linii).
-Test z prawdziwym EBC wymaga internetu, więc uruchamia się go osobno, przed każdą kompilacją testową
-(`--rerun`, bo inaczej Gradle może uznać testy za aktualne i nic nie uruchomić):
+Testy kursów i wykresu korzystają z prawdziwych odpowiedzi serwerów, zapisanych bajt w bajt
+w `app\src\test\resources` (`.gitattributes`: `-text`, żeby Git nie zmieniał w nich końców linii).
+Testy na prawdziwych serwerach (EBC, Binance, CoinGecko) wymagają internetu, więc uruchamia się je osobno,
+przed każdą kompilacją testową (`--rerun`, bo inaczej Gradle może uznać testy za aktualne i nic nie uruchomić):
 
 ```powershell
-$env:BTC_ALERT_LIVE = "1"; .\gradlew.bat testDebugUnitTest --tests pl.btcalert.EcbLiveTest --rerun
+$env:BTC_ALERT_LIVE = "1"; .\gradlew.bat testDebugUnitTest --tests pl.btcalert.EcbLiveTest --tests pl.btcalert.ChartLiveTest --rerun
 ```
 
 ### Wersja release
@@ -585,6 +609,11 @@ $env:BTC_ALERT_LIVE = "1"; .\gradlew.bat testDebugUnitTest --tests pl.btcalert.E
 |---|---|
 | `MainActivity.kt` | Aktywność: język, kreator albo ekran główny |
 | `MainScreen.kt` | Ekran główny: waluta, progi min i max, częstotliwość, wygląd, język |
+| `ChartActivity.kt` | Ekran wykresu: aktywność i pobieranie danych w tle ekranu (`ChartModel`) |
+| `ChartScreen.kt` | Wygląd wykresu: nagłówek, okresy, linia, progi, dotyk, kalendarz |
+| `ChartFormat.kt` | Kwoty i daty na wykresie w języku aplikacji |
+| `ChartMath.kt` | Obliczenia wykresu: odczyt odpowiedzi, kursy w czasie, osie, progi |
+| `HistorySources.kt` | Historia cen (Binance, CoinGecko) i kursów EBC dla wykresu |
 | `OnboardingScreen.kt` | Kreator uprawnień |
 | `LanguagePicker.kt` | Lista wyboru języka (kreator i ekran główny) |
 | `AmountInput.kt` | Pola z kwotą: separatory tysięcy w trakcie pisania |

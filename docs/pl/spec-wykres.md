@@ -115,22 +115,24 @@ Dalej obowiązuje: bez zaliczonych testów nie ma APK, a testy jednostkowe idą 
 
 ## Część 2: ekran wykresu
 
+Stan: kod napisany 19.12.2026, sprawdzony testami i na prawdziwych serwerach, jeszcze nie na telefonie. Sekcje poniżej opisują to, co powstało; czym różni się od pierwszego planu, zbiera sekcja „Zmiany względem planu”.
+
 ### Wejście i nawigacja
 
-- **Przycisk „Wykres”** w nowym wierszu na dole karty ceny (`PriceCard`), po prawej. „Odśwież teraz” stoi w tym samym wierszu po lewej, gdy jest widoczny. W trybie na żywo go nie ma, a „Wykres” jest zawsze.
+- **Przycisk „Wykres”** w nowym wierszu na dole karty ceny (`PriceCard`), po prawej. „Odśwież teraz” stoi w tym samym wierszu po lewej, gdy jest widoczny. W trybie na żywo go nie ma, a „Wykres” jest zawsze. Przy dużej czcionce przyciski stają jeden pod drugim.
 - **`ChartActivity`:** osobna aktywność (`exported="false"`, rodzic `MainActivity`). Ekran główny zostaje pod spodem razem z niezapisanymi zmianami.
 - `attachBaseContext` jak w `MainActivity` (`AppTheme.wrap(AppLanguage.wrap(base))`). Bez tego na Androidzie 8–12 wykres byłby w języku i motywie systemu.
-- **Bez `configChanges`** w manifeście: obrót odtwarza tylko `ChartActivity`. Okres, zakres i pełny ekran są w `rememberSaveable`, dane w cache w pamięci procesu, więc po obrocie nic się nie pobiera ponownie.
+- **Bez `configChanges`** w manifeście: obrót odtwarza tylko `ChartActivity`. Okres, dane i trwające pobieranie trzyma `ChartModel` (`ViewModel`), więc obrót niczego nie przerywa ani nie pobiera ponownie. Okres jest też w `onSaveInstanceState`, na wypadek gdy Android zamknie aplikację w tle.
 - Waluta przychodzi w `Intent` z karty ceny, także niezapisana.
 - Powrót: strzałka ← albo systemowe „wstecz”; w pełnym ekranie pierwsze „wstecz” zamyka pełny ekran.
-- `Notifications.openAppIntent` dostaje `FLAG_ACTIVITY_CLEAR_TOP`: dotknięcie powiadomienia podczas oglądania wykresu zamyka wykres i wraca do istniejącego ekranu głównego, bez drugiej kopii.
+- **Dotknięcie powiadomienia** podczas oglądania wykresu zamyka wykres i wraca do istniejącego ekranu głównego, bez drugiej kopii: `Notifications.openAppIntent` ma `FLAG_ACTIVITY_CLEAR_TOP`. Numer `RC_OPEN` zmienił się z 0 na 3, bo `FLAG_UPDATE_CURRENT` podmienia w istniejącym `PendingIntent` tylko dodatki, a nie flagi. Z numerem 0 nowa flaga nie zadziałałaby na telefonie, który pamięta `PendingIntent` z wersji 1.1.14.
 - Powrót z wykresu działa jak powrót do aplikacji z każdego innego miejsca (`onResume` → odświeżenie przy otwarciu, najwyżej raz na minutę). To istniejące zachowanie, bez zmian.
 
 ### Waluta i progi
 
 - Wykres pokazuje walutę z karty ceny; osobnego przełącznika nie ma.
-- Linie progów (Min, Max) są tylko wtedy, gdy waluta wykresu jest zapisaną walutą alertów. Zawsze pokazują zapisane wartości (`Prefs.minPrice`, `maxPrice`), nie wpisane bez „Zapisz”: linia nie może pokazywać alertu, który nie działa. Nieustawiony próg nie ma linii.
-- Waluta wykresu inna niż zapisana: wykres normalnie, bez linii, a pod wykresem jeden wiersz, np. „Alerty są ustawione w PLN – ich progi widać na wykresie w PLN”. Tę samą zasadę walut stosuje dziś karta ceny (`AlertLogic.cardZone`). Pozioma linia przeliczona dzisiejszym kursem byłaby błędna dla przeszłości, bo próg w PLN wyrażony w EUR zmienia się razem z kursem.
+- Linie progów (min, max) są tylko wtedy, gdy waluta wykresu jest zapisaną walutą alertów, a **monitorowanie jest włączone**. Zawsze pokazują zapisane wartości (`Prefs.minPrice`, `maxPrice`), nie wpisane bez „Zapisz”. Powód jest jeden: linia nie może pokazywać alertu, który nie działa. „Zatrzymaj” w powiadomieniu usuwa linie od razu. Nieustawiony próg nie ma linii.
+- Waluta wykresu inna niż zapisana: wykres normalnie, bez linii, a pod wykresem jeden wiersz, np. „Alerty są ustawione w PLN – ich progi widać na wykresie w PLN”. Tę samą zasadę stosuje dziś karta ceny (`AlertLogic.cardZone`). Pozioma linia przeliczona dzisiejszym kursem byłaby błędna dla przeszłości, bo próg w PLN wyrażony w EUR zmienia się razem z kursem.
 
 ### Źródło danych
 
@@ -145,9 +147,9 @@ Dalej obowiązuje: bez zaliczonych testów nie ma APK, a testy jednostkowe idą 
   - bywają zawieszane, a wtedy zwracają stare świece bez błędu (BTC/GBP, BTC/PLN – sprawdzone 18.12.2026),
   - cena z pary różni się od przeliczenia o 0,2–0,9%, więc przy parach ta sama chwila miałaby inną cenę zależnie od okresu.
 - Skutek: dla EUR, JPY, MXN, BRL i TRY ostatni punkt wykresu może się różnić od ceny na karcie o ułamek procenta. O tyle samo przecięcie linii progu może się minąć z chwilą alertu. Karta i alerty dalej używają par, a linia źródła pod wykresem mówi, skąd są liczby.
-- Hosty Binance jak w `PriceSources` (`api.binance.com`, potem `data-api.binance.vision`). Do następnego hosta przechodzić przy wyjątku sieciowym lub kodzie innym niż 200, z wyjątkiem 429 i 418.
-- Okres kończący się teraz, a ostatnia świeca zamknięta ponad dobę temu: para jest zawieszona, co traktujemy jak błąd źródła. Dla ARS nie ma zapasu: „Wykres niedostępny dla ARS”.
-- Pierwsza świeca późniejsza niż początek okresu (ARS): wykres od pierwszego punktu i dopisek „Dane od {data}”, z datą z odpowiedzi, nie wpisaną na sztywno. Przyciski okresów nie są wyszarzane.
+- Hosty Binance jak w `PriceSources` (`api.binance.com`, potem `data-api.binance.vision`). Następny host przy każdym błędzie oprócz 429 i 418.
+- **Para bez bieżących cen:** okres kończy się teraz, a ostatnia świeca zamknęła się ponad dobę temu (para zawieszona), albo Binance odpowiada HTTP 400 „Invalid symbol” (para wycofana). To błąd źródła. Dla ARS nie ma zapasu: „Wykres niedostępny dla ARS”.
+- Pierwsza świeca późniejsza niż początek okresu (ARS): wykres od pierwszego punktu i dopisek „Dane od {data}”, z dniem, w którym zaczęła się ta świeca. Przyciski okresów nie są wyszarzane.
 - Luk (przerwa dłuższa niż 3 interwały) nie łączyć linią.
 
 ### Zapytanie i punkty
@@ -157,13 +159,13 @@ Dalej obowiązuje: bez zaliczonych testów nie ma APK, a testy jednostkowe idą 
 ```
 
 - Dla okresów z przycisków wystarczy `limit`: najnowsze N świec, z których ostatnia jeszcze trwa. Dla własnego zakresu `startTime`, `endTime` i `limit=1000`.
-- Z każdej świecy brać indeksy 2 (high), 3 (low), 4 (close) i 6 (closeTime).
+- Z każdej świecy brane są indeksy 0 (openTime), 2 (high), 3 (low), 4 (close) i 6 (closeTime).
 - **Punkt linii = koniec świecy i cena zamknięcia:** czas = `closeTime + 1 ms`, ale nie później niż teraz, więc ostatni punkt to „teraz” i bieżąca cena. Przy czasie otwarcia świeca tygodniowa byłaby przesunięta o 6 dni, a dymek pokazywałby poniedziałek dla ceny z niedzieli.
-- Nowy kod: `HistorySources.kt` (pobieranie) oraz czyste funkcje parsowania i obliczeń (`ChartMath.kt`), objęte testami.
+- `HistorySources.kt` pobiera i pamięta, a `ChartMath.kt` to czyste funkcje odczytu i obliczeń, objęte testami. Odpowiedzi czyta własny, krótki kod, bo `org.json` Androida nie działa w testach jednostkowych. Odpowiedź ucięta albo inna niż świece to błąd.
 
 ### Okresy
 
-Rząd `FilterChip` przewijany poziomo; domyślnie 7 dni, ostatni wybrany okres zapamiętany w `Prefs` (`chart_period`).
+Rząd `FilterChip` przewijany poziomo; domyślnie 7 dni, ostatni wybrany okres zapamiętany w `Prefs` (`chart_period`). Rząd zaczyna się obok wybranego przycisku, a dotknięty przycisk ucięty na krawędzi wjeżdża cały na ekran.
 
 | Okres | Interwał | `limit` |
 | --- | --- | --- |
@@ -175,32 +177,33 @@ Rząd `FilterChip` przewijany poziomo; domyślnie 7 dni, ostatni wybrany okres z
 | 5 lat | `3d` | 609 |
 | Wszystko | `1w` | 1000 (zwraca wszystkie, ok. 488 świec od 14.08.2017) |
 
-**Własny zakres:** przycisk „Zakres…” w górnym pasku, po prawej. Po wyborze pokazuje zakres, np. „3.03–17.05.2025”, a żaden przycisk okresu nie jest zaznaczony.
+**Własny zakres:** przycisk „Zakres…” w górnym pasku, po prawej. Po wyborze pokazuje zakres, np. „03.03–17.05.2025”, a żaden przycisk okresu nie jest zaznaczony.
 
-- `DateRangePicker` z Material3 (w BOM 2024.12.01 wymaga `@OptIn(ExperimentalMaterial3Api::class)`),
-- daty od–do włącznie, od 00:00 pierwszego dnia do 23:59:59 ostatniego (albo do teraz),
-- przyszłe daty zablokowane; najwcześniejsza data to 17.08.2017 (dla ARS pierwsza świeca BTC/ARS),
+- `DateRangePicker` z Material3 (w BOM 2024.12.01 wymaga `@OptIn(ExperimentalMaterial3Api::class)`); wybrany tylko jeden dzień to wykres tego dnia,
+- daty od–do włącznie, od 00:00 pierwszego dnia do 23:59:59 ostatniego (albo do teraz), w strefie telefonu,
+- przyszłe daty zablokowane; najwcześniejsza data to 17.08.2017, a dla ARS 21.06.2023 – pierwszy dzień BTC/ARS,
 - interwał = najmniejszy z `5m, 15m, 30m, 1h, 2h, 4h, 6h, 12h, 1d, 3d, 1w`, przy którym świec jest najwyżej 1000 (`pickInterval`),
-- zakresu nie zapamiętywać.
-
-Własny zakres robić na końcu; jeśli reszta się przeciągnie, może przejść do następnej wersji.
+- zakres nie jest zapamiętywany po zamknięciu wykresu.
 
 ### Przeliczanie kursami EBC
 
-**Kursy:** seria `D.USD+{X}.EUR.SP00.A`, dla EUR sama `D.USD.EUR.SP00.A`. Format CSV i parser są te same co w części 1:
+**Kursy** z wszystkich dni od 1999 r. są w jednym pliku EBC, spakowanej tabeli `Date,USD,JPY,…` z najnowszym dniem na początku:
 
 ```
-https://data-api.ecb.europa.eu/service/data/EXR/D.USD+PLN.EUR.SP00.A?startPeriod=2025-01-01&endPeriod=2025-12-31&format=csvdata&detail=dataonly
+https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip
 ```
 
-- Pobierać **latami kalendarzowymi, równolegle**: wszystkie lata od początku okresu minus 7 dni do dziś. Pomiar z 18.12.2026: lata 2017–2026 jednym zapytaniem to 12–13 s, gdy serwer EBC nie miał ich w pamięci podręcznej; 10 zapytań rocznych równolegle zajęło 3–4,5 s. Stałe adresy lat częściej trafiają też w pamięć podręczną serwera.
-- Cache w pamięci procesu: lata zakończone do końca procesu, bieżący rok przez godzinę.
+- **Czytany jest tylko początek pliku**, do dnia potrzebnego na wykresie; dalej pobieranie się przerywa. Z 630 KB potrzeba 3 KB dla tygodnia, 24 KB dla roku, 116 KB dla 5 lat i 218 KB od 2017 r. Inna kolejność dni niż od najnowszego to błąd, bo czytanie skończyłoby się za wcześnie bez śladu.
+- Dlaczego nie API, z którym można poprosić o konkretne lata: 19.12.2026 jeden rok przychodził po 11–31 s, a raz nie przyszedł przez 40 s. Pierwszy test wykresu na prawdziwych serwerach nie przeszedł właśnie przez to. Cały plik przychodzi w 0,7 s.
+- Kursy od początku okresu minus 7 dni: w dni wolne ich nie ma, więc wykres może zaczynać się kursem sprzed weekendu lub świąt.
+- W pamięci procesu przez godzinę, osobno dla waluty; kursy dłuższego okresu służą też krótszym. Niepełnej odpowiedzi aplikacja nie zapamiętuje, żeby „Spróbuj ponownie” mogło pomóc.
 
 **Kurs w chwili punktu:**
 
 - dla każdego dnia, w którym są oba kursy: `USD→X = X_za_EUR ÷ USD_za_EUR` (dla EUR `1 ÷ USD_za_EUR`),
 - kurs z dnia D należy do chwili D, 14:10 czasu Frankfurtu (`Europe/Berlin`): EBC ustala kursy ok. 14:10, a publikuje ok. 16:00,
 - między dwoma kolejnymi kursami interpolacja liniowa, która przeskakuje weekendy i święta TARGET; po ostatnim znanym kursie i przed pierwszym kurs stały,
+- przerwa w kursach dłuższa niż 7 dni to błąd: lepszy brak wykresu niż wykres z cenami przeliczonymi złym kursem,
 - punkt w walucie X: `close × USD→X(t)`; high i low tym samym kursem.
 
 Dlaczego interpolacja, a nie kurs z danego dnia: przy kursie stałym przez dobę wykres 24 h ma skok o północy. Dzienna zmiana kursu (0,2–0,6%) to 10–30% wysokości osi, czyli pozorny ruch BTC.
@@ -209,18 +212,18 @@ Dlaczego interpolacja, a nie kurs z danego dnia: przy kursie stałym przez dobę
 
 - **Zakres osi:**
   1. od najniższego do najwyższego punktu linii,
-  2. jeśli ta rozpiętość jest mniejsza niż 2% średniej ceny okresu, poszerzyć ją symetrycznie do 2% (wartość do dostrojenia w testach) – spokojny dzień nie może wyglądać jak krach,
-  3. dodać 5% rozpiętości na górze i na dole.
-- **Siatka:** 3–5 linii na okrągłych kwotach (krok 1, 2, 2,5 lub 5 × 10ⁿ). Etykiety po prawej, skrócone według języka aplikacji (`android.icu.text.CompactDecimalFormat`, styl SHORT: „100 tys.”, „100K”, „10万”). Cyfr ma być tyle, żeby sąsiednie etykiety się różniły.
+  2. jeśli ta rozpiętość jest mniejsza niż 2% średniej ceny okresu, poszerzona symetrycznie do 2% (wartość do dostrojenia w testach) – spokojny dzień nie może wyglądać jak krach,
+  3. plus 5% rozpiętości na górze i na dole; nigdy poniżej zera.
+- **Siatka:** 3–5 linii na okrągłych kwotach (krok 1, 2, 2,5 lub 5 × 10ⁿ). Etykiety po prawej: skrócone według języka aplikacji (`CompactDecimalFormat`, styl SHORT: „82,5 mln”, „100K”, „19.6万”), ale tylko gdy są wyraźnie krótsze od pełnych. „45 000” czyta się łatwiej niż „45 tys.”, a zajmuje tyle samo miejsca. Cyfr jest tyle, żeby sąsiednie etykiety się różniły.
 - **Linie progów:**
-  - Max zielona, Min czerwona; ciągłe, 1,5 dp, ok. 50% przezroczystości, pod linią ceny,
-  - etykieta „Max 80 000” / „Min 50 000” nad linią przy lewej krawędzi, w kolorze linii; słowo, nie tylko kolor,
+  - max zielona, min czerwona; ciągłe, 1,5 dp, ok. 50% przezroczystości, pod linią ceny,
+  - etykieta „max 80 000” nad swoją linią, „min 50 000” pod swoją, przy lewej krawędzi, w kolorze linii – przy bliskich progach się nie zderzą; słowo, nie tylko kolor,
   - próg poza zakresem osi: oś się nie rozciąga, a etykieta stoi przy górnej lub dolnej krawędzi ze strzałką ↑ / ↓.
-- **Najniższa i najwyższa cena w okresie** (pod wykresem, z datą): z pól low i high świec po przeliczeniu, nie z cen zamknięcia, bo na dłuższych okresach prawdziwe skrajne ceny bywają kilka procent dalej. Dane z CoinGecko nie mają świec, więc wtedy skrajne ceny bierzemy z punktów.
+- **Najniższa i najwyższa cena w okresie** (pod wykresem, z datą): z pól low i high świec po przeliczeniu, nie z cen zamknięcia, bo na dłuższych okresach prawdziwe skrajne ceny bywają kilka procent dalej. O chwili wiadomo tylko tyle, ile mówi świeca: dla najkrótszych jest godzina, dla dłuższych dzień albo dni („14–16 lut”). Dane z CoinGecko nie mają świec, więc wtedy skrajne ceny bierzemy z punktów.
 
 ### Oś X i daty
 
-- Etykiety na pełnych godzinach, dniach, miesiącach lub latach, w strefie czasowej telefonu; 4–5 na szerokość wykresu, bez nachodzenia.
+- Etykiety na pełnych godzinach, dniach, miesiącach lub latach, w strefie czasowej telefonu; najwyżej 5. Gdy się nie mieszczą (duża czcionka), rysowana jest co druga lub co trzecia.
 - Format ze szkieletów przez `DateFormat.getBestDateTimePattern(locale, …)`, jak w `formatTime` w `Format.kt`. Kolejność, zegar 12/24 h i odmiana miesięcy idą wtedy za językiem aplikacji; stałe wzorce (`HH:mm`, `d MMM`) psują zegar 12-godzinny i daty po japońsku.
 
 | Długość okresu | Szkielet | PL | EN |
@@ -230,63 +233,105 @@ Dlaczego interpolacja, a nie kurs z danego dnia: przy kursie stałym przez dobę
 | do 2 lat | `MMM`, w styczniu `yMMM` | gru, sty 2026 | Dec, Jan 2026 |
 | dłużej | `y` | 2026 | 2026 |
 
-- Dymek: data i godzina punktu (szkielet `MMMdjm`, a dla okresów dłuższych niż rok `yMMMd`) i pełna cena (`formatPrice`).
+- **Dymek:** data i godzina punktu (szkielet `MMMdjm`, w innym roku z rokiem, a dla świec od 3 dni `yMMMd`) i pełna cena (`formatPrice`). Punkt to koniec świecy, a Binance liczy doby w UTC, więc przy okresie „1 rok” dymek pokazuje w Polsce godzinę 01:00 (latem 02:00).
+- Nazwy okresów i zakresy dat składa ICU Androida (`DateIntervalFormat`, `MeasureFormat`). Aplikacja używa tych klas tylko na wykresie, dlatego błąd którejkolwiek daje prostszy napis i wpis w logu zamiast zamknięcia aplikacji.
 
 ### Ekran
 
 Od góry:
 
 1. Górny pasek: ←, „BTC/{WALUTA}”, po prawej „Zakres…”.
-2. Nagłówek: cena z ostatniego punktu wykresu (nie z karty) i zmiana względem pierwszego punktu, kwotowo i w %, ze znakiem. Kolor: zielony przy wzroście, `colorScheme.error` przy spadku. Przy dotyku nagłówek pokazuje wskazany punkt.
+2. Nagłówek: cena z ostatniego punktu wykresu (nie z karty) i zmiana względem pierwszego punktu, kwotowo i w %, ze znakiem. Kolor: zielony przy wzroście, `colorScheme.error` przy spadku. Przy dotyku nagłówek pokazuje wskazany punkt i nie zmienia wysokości, żeby wykres nie skakał pod palcem.
 3. Rząd okresów.
-4. Wykres na pełną szerokość. Obszar danych ma proporcję 2:1 (`Modifier.aspectRatio(2f)`, etykiety osi poza nim), więc ten sam ruch ceny wygląda tak samo na telefonach o różnej szerokości. W rogu przycisk „Pełny ekran” z rysowaną ikoną (nie ma jej w `material-icons-core`).
+4. Wykres na pełną szerokość. Obszar danych ma proporcję 2:1 (etykiety osi poza nim), więc ten sam ruch ceny wygląda tak samo na telefonach o różnej szerokości; najwyżej 60% wysokości ekranu, gdy telefon leży poziomo. Przycisk „Pełny ekran” (rysowana ikona, nie ma jej w `material-icons-core`) stoi w rogu między osiami, gdzie nie zasłania ani linii, ani etykiet.
 5. Pod wykresem: najniższa i najwyższa cena w okresie, w razie potrzeby wiersz o progach w innej walucie i dopisek „Dane od…”, na końcu linia źródła.
 
-**Linia źródła:**
+**Linia źródła** kończy się godziną ostatniej ceny, bo wykres nie odświeża się w trakcie oglądania (zakres z przeszłości godziny nie ma):
 
-- USD: „Binance BTC/USDT · interwał 1 d”,
-- inne waluty: „Binance BTC/USDT, przeliczone kursem referencyjnym EBC · interwał 1 d”,
-- ARS: „Binance BTC/ARS · interwał 1 d”,
-- zapas: „CoinGecko (Binance niedostępny) · Powered by CoinGecko”.
+- USD: „Binance BTC/USDT · interwał 1 doba · 12:54:58”,
+- inne waluty: „Binance BTC/USDT, przeliczone kursem referencyjnym EBC · interwał 1 doba · 12:54:58”,
+- ARS: „Binance BTC/ARS · interwał 1 tydz. · 12:54:58”,
+- zapas: „CoinGecko (Binance niedostępny) · Powered by CoinGecko · 12:00:00”.
 
 **Rysowanie:** linia ceny jako `Path`, 2 dp, w `colorScheme.primary`, pod nią delikatny gradient do przezroczystości. Siatka i etykiety w kolorach z `MaterialTheme.colorScheme`, żeby działał tryb ciemny. Bez bibliotek wykresów i bez `material-icons-extended`.
 
-**Dotyk:** przytrzymanie i przesuwanie palcem (`detectDragGesturesAfterLongPress`) oraz zwykłe dotknięcie pokazują pionową linię przy najbliższym punkcie i dymek. Puszczenie palca chowa dymek.
+**Dotyk:** dotknięcie pokazuje pionową linię przy najbliższym punkcie i dymek na 3 sekundy; po przytrzymaniu linia idzie za palcem, a puszczenie ją chowa. Przesunięcie palca od razu w górę lub w dół przewija ekran jak zwykle. Przygaszony wykres (ładowanie, błąd) nie reaguje.
 
 **Pełny ekran:**
 
-- przycisk na wykresie ustawia `requestedOrientation = SCREEN_ORIENTATION_SENSOR_LANDSCAPE` i ukrywa paski systemowe (`WindowInsetsControllerCompat`, pokazywanie gestem); nagłówek i rząd okresów są nałożone u góry,
+- przycisk na wykresie ustawia `requestedOrientation = SCREEN_ORIENTATION_SENSOR_LANDSCAPE` i ukrywa paski systemowe (`WindowInsetsControllerCompat`, pokazywanie gestem); nagłówek i okresy stoją w jednym wierszu nad wykresem, który zajmuje resztę ekranu,
 - wyjście przyciskiem lub „wstecz” przywraca `SCREEN_ORIENTATION_UNSPECIFIED` i paski,
 - przy wejściu na ekran wykresu orientacja nie jest wymuszana,
 - tablety (najkrótszy bok ≥ 600 dp) po przejściu na `targetSdk 36` ignorują wymuszoną orientację; pełny ekran działa wtedy w bieżącej.
 
-**Dostępność:** `contentDescription` z podsumowaniem, np. „Cena BTC w PLN, ostatnie 7 dni: od 380 000 do 412 000, zmiana +3,2%”.
+**Dostępność:** `contentDescription` z podsumowaniem, np. „Cena BTC w PLN, 7 dni: od 380 000 do 412 000, zmiana +3,2%”.
 
 ### Sieć, błędy, cache
 
-- **Osobny klient** dla wykresu: `Http.client.newBuilder()` z dłuższymi limitami (np. 30 s na zapytanie) i osobna funkcja, która zwraca kod HTTP i nagłówki (dla `Retry-After`). `Http.get` i jego limity zostają bez zmian, bo korzystają z nich alerty.
-- **Zapas – CoinGecko:**
-  - zapytanie `/api/v3/coins/bitcoin/market_chart/range?vs_currency=usd&from=…&to=…` (dla ARS `vs_currency=ars`), bez klucza; klucz Demo API byłby publiczny w kodzie open source,
+- **Osobny klient** dla wykresu: własny `OkHttpClient` (połączenie 10 s, odczyt 20 s, całość 30 s), nie `Http.client.newBuilder()`, bo ten dzieliłby z alertami kolejkę zapytań. Własna funkcja zwraca kod HTTP i `Retry-After`. `Http.get` i jego limity zostają bez zmian, bo korzystają z nich alerty.
+- Połączenie zerwane w połowie odpowiedzi też kończy się błędem. OkHttp tylko zapisałby taki wyjątek w logu, a wykres ładowałby się bez końca.
+- **Zapas – CoinGecko**, tylko dla BTC/USDT:
+  - zapytanie `/api/v3/coins/bitcoin/market_chart/range?vs_currency=usd&from=…&to=…`, bez klucza; klucz Demo API byłby publiczny w kodzie open source,
+  - nie dla ARS: CoinGecko liczy peso innym kursem (19.12.2026 o 7% niżej niż BTC/ARS na Binance), więc linia progu leżałaby w złym miejscu,
   - tylko okresy do 365 dni, bo starsze dane wymagają płatnego klucza (HTTP 401),
   - dokładność dobiera CoinGecko: do 90 dni punkty co godzinę (także dla 24 h), dłużej co dzień,
   - najwyżej 1 zapytanie na 30 s, bez automatycznego ponawiania; limit kilku zapytań na minutę wykres dzieli z ceną dla alertów.
-- **HTTP 429 lub 418** (Binance, CoinGecko): nie ponawiać od razu. Pokazać komunikat i zablokować ponowienie na czas z `Retry-After`. Na sieci komórkowej wiele telefonów może dzielić jeden adres IP.
+- **HTTP 429 lub 418** (Binance, CoinGecko): bez ponawiania i bez pytania innego serwera. Komunikat podaje godzinę, a „Spróbuj ponownie” jest do niej nieaktywne; czas z `Retry-After`, bez niego minuta. Na sieci komórkowej wiele telefonów może dzielić jeden adres IP.
 - **Stany ekranu** (żaden nie blokuje powrotu):
 
   | Stan | Co widać |
   | --- | --- |
-  | ładowanie | pasek postępu; poprzedni wykres wyszarzony |
+  | ładowanie dłuższe niż 0,15 s | pasek postępu; poprzedni wykres przygaszony |
   | dane | wykres i nagłówek |
   | brak danych | „Brak danych dla tego okresu” |
-  | błąd | krótki komunikat i „Spróbuj ponownie” |
+  | błąd | krótki komunikat i „Spróbuj ponownie”; starszy wykres tego samego okresu zostaje przygaszony |
 
-  - brak internetu rozpoznawać jak w `PriceSources` (`NoInternetException`): „Brak internetu – nie udało się pobrać wykresu”,
-  - brak kursów EBC przy działającym Binance: „Nie udało się pobrać kursów EBC”, bez wykresu w złej walucie.
+  Komunikaty błędów:
+
+  | Przyczyna | Komunikat |
+  | --- | --- |
+  | brak internetu (`NoInternetException`, jak w `PriceSources`) | „Brak internetu – nie udało się pobrać wykresu” |
+  | Binance działa, a kursów EBC nie ma | „Brak kursu EBC – nie można przeliczyć ceny na PLN” |
+  | para bez bieżących cen | „Wykres niedostępny dla ARS” |
+  | za dużo zapytań | „Za dużo zapytań – spróbuj ponownie po 14:05:12” |
+  | inny błąd serwera | „Nie udało się pobrać wykresu (HTTP 500)” |
+
+  Szczegóły trafiają do logu (znacznik `Chart`, widoczny przez adb).
 - Zmiana okresu anuluje trwające pobieranie (anulowanie korutyny przerywa zapytanie), żeby stara odpowiedź nie nadpisała nowej.
-- **Cache w pamięci procesu:**
-  - klucz: symbol, interwał i zakres; ok. 20 wpisów, najstarsze usuwane pierwsze; nic na dysku,
+- **Pamięć procesu**, nic na dysku:
+  - ceny: klucz to symbol, interwał i zakres; 20 wpisów, najdawniej użyte usuwane pierwsze,
   - ważność: 1 minuta dla okresów kończących się „teraz”; zakresy w całości z przeszłości nie wygasają,
-  - przy powrocie do `ChartActivity` (`onResume`) ponowne pobranie, jeśli wpis wygasł; poza tym bez automatycznego odświeżania.
+  - przy powrocie do `ChartActivity` (`onStart`) ponowne pobranie, jeśli dane wygasły; poza tym bez automatycznego odświeżania.
+
+### Zmiany względem planu
+
+| Plan z 18.12.2026 | Jak jest i dlaczego |
+| --- | --- |
+| kursy z API EBC, latami, równolegle | jeden plik z historią, czytany od najnowszego dnia; API odpowiadało po 11–31 s albo wcale |
+| CoinGecko także dla ARS | bez zapasu dla ARS, bo cena różni się o 7% |
+| linie progów zawsze w zapisanej walucie | tylko gdy monitorowanie jest włączone |
+| klient z `Http.client.newBuilder()` | osobny, żeby nie dzielić kolejki zapytań z alertami |
+| okres i pełny ekran w `rememberSaveable` | okres i dane w `ViewModel`, który przeżywa obrót; w `rememberSaveable` został pełny ekran i otwarty kalendarz |
+| przycisk pełnego ekranu na wykresie, nagłówek nałożony na wykres | przycisk w rogu między osiami, nagłówek nad wykresem – nic nie zasłania linii |
+| etykiety osi zawsze skrócone | skrócone tylko wtedy, gdy oszczędzają miejsce |
+| obie etykiety progów nad linią | min pod swoją linią |
+| samo `FLAG_ACTIVITY_CLEAR_TOP` | razem z nowym numerem `RC_OPEN` |
+
+Przyjęte 19.12.2026: linie progów tylko przy włączonym monitorowaniu, brak zapasu dla ARS i większy APK.
+
+### Rozmiar APK
+
+Założenie „mniej niż 100 KB więcej” nie jest spełnione, ale przyrost o 267 KB jest przyjęty. Pomiar wersji release z 19.12.2026:
+
+| Wersja | Rozmiar | Przyrost |
+| --- | --- | --- |
+| bez wykresu | 1440 KB | – |
+| **z wykresem** | **1707 KB** | **+267 KB** |
+| z wykresem, bez kalendarza | 1594 KB | +154 KB |
+| z wykresem, napisy bibliotek tylko w językach aplikacji | 1520 KB | +80 KB |
+
+- Kalendarz z Material3 to 113 KB, głównie napisy w ponad 70 językach. Resztę zajmuje kod wykresu, części Compose, których aplikacja dotąd nie używała, i nowe teksty w 12 językach.
+- Ostatni wariant to jeden wiersz w `app/build.gradle.kts` (`resourceConfigurations`). Zmienia jednak całą aplikację. Gdy pierwszego języka telefonu aplikacja nie ma, mogłaby pokazać się w następnym z listy telefonu zamiast po angielsku. Dlatego zostaje bez zmian.
 
 ## Zmiany w istniejącym kodzie (lista zamknięta)
 
@@ -298,14 +343,14 @@ Od góry:
 | `Prefs.kt` | nowy klucz kursów (stare tylko do odczytu), `chart_period` |
 | `PriceState.kt`, `PriceProcessor.kt`, `PriceMonitorService.kt` | przepięcie na `FxRates`, bez zmian logiki |
 | `MainScreen.kt` | `SourceLines` (EBC, „Powered by CoinGecko”, napis o nieaktualnym kursie), wiersz z przyciskiem „Wykres” w `PriceCard` |
-| `Notifications.kt` | `FLAG_ACTIVITY_CLEAR_TOP` w `openAppIntent` |
+| `Notifications.kt` | `FLAG_ACTIVITY_CLEAR_TOP` w `openAppIntent` i nowy numer `RC_OPEN` |
 | `PriceSources.kt` | komentarz NBP → EBC (część 1); lista hostów Binance `internal` zamiast `private`, bez zmiany zawartości (część 2) |
 | `app/build.gradle.kts` | komentarz NBP → EBC (część 1) |
 | `AndroidManifest.xml` | nowa `ChartActivity`; `MainActivity` bez zmian |
 | `res/values*/strings.xml` | nowe i zmienione teksty w 12 językach |
 | `.gitattributes` | wzorce testów (`app/src/test/resources`) bez zamiany końców linii – zrobione 18.12 |
 
-Reszta to nowe pliki (`ChartActivity.kt`, `ChartScreen.kt`, `HistorySources.kt`, `ChartMath.kt`, testy). Każda inna zmiana w istniejących plikach wymaga uzasadnienia.
+Reszta to nowe pliki: `ChartActivity.kt` (aktywność i `ChartModel`), `ChartScreen.kt`, `ChartFormat.kt` (kwoty i daty na wykresie), `ChartMath.kt`, `HistorySources.kt`, trzy ikony (`ic_back`, `ic_fullscreen`, `ic_fullscreen_exit`) i testy. Każda inna zmiana w istniejących plikach wymaga uzasadnienia.
 
 ## Tłumaczenia
 
@@ -313,18 +358,21 @@ Każdy nowy tekst jako zasób w `values/strings.xml` (angielski) i w 11 pozosta�
 
 ## Wersje, testy, wydanie
 
-**Kolejność pracy:** najpierw część 1 z testami jednostkowymi, potem wykres; dwa osobne commity. Obie części idą do jednej serii kompilacji testowych: 1.2 (`versionCode` 17), potem 1.2.1, 1.2.2… Każda kompilacja testowa ma własny numer.
+**Kolejność pracy:** najpierw część 1 z testami jednostkowymi, potem wykres, w osobnych commitach. Obie części idą do jednej serii kompilacji testowych: 1.2 (`versionCode` 17), potem 1.2.1, 1.2.2… Każda kompilacja testowa ma własny numer.
 
-**Testy jednostkowe** (JUnit, tylko czyste funkcje):
+**Testy jednostkowe** (JUnit, przy każdej kompilacji; prawdziwe odpowiedzi serwerów zapisane bajt w bajt w `app/src/test/resources`):
 
-- `NbpBaselineTest`, `EcbRatesTest` i `EcbLiveTest` – opisane w części 1 („Zabezpieczenia przed kodem”),
-- `KlinesParseTest` – indeksy 2, 3, 4 i 6, pusta tablica, zły JSON,
+- `NbpBaselineTest` i `EcbRatesTest` – opisane w części 1 („Zabezpieczenia przed kodem”),
+- `KlinesParseTest` – indeksy świecy, ostatni punkt to teraz, zegar telefonu spóźniony lub spieszący o godzinę, brak świec, odpowiedź ucięta albo inna niż świece; punkty z CoinGecko,
+- `EcbHistoryTest` – plik z historią kursów: te same kursy co w pliku dziennym, czytany tylko potrzebny początek, dni bez kursu, inna kolejność dni, plik ucięty albo inny,
 - `ChartMathTest`:
-  - kurs w chwili punktu: dzień roboczy, weekend, przed pierwszym i po ostatnim kursie,
-  - czas punktu: koniec świecy, a ostatni punkt to teraz,
+  - kurs w chwili punktu: dzień roboczy, weekend i święta, przed pierwszym i po ostatnim kursie, brak skoku o północy, dziura w kursach; ceny w PLN zgodne z policzonymi ręcznie,
   - oś Y (margines 5%, minimum 2%) i okrągłe linie siatki,
-  - linie progów: ta sama i inna waluta, próg poza osią,
-  - `pickInterval` – zawsze najwyżej 1000 świec.
+  - linie progów: ta sama i inna waluta, wyłączone monitorowanie, próg poza osią,
+  - etykiety czasu, także w dniu zmiany czasu; `pickInterval` – zawsze najwyżej 1000 świec; luki; najbliższy punkt,
+- `HistorySourcesTest` – udawany internet: o co wykres pyta dla każdego okresu i waluty, drugi serwer Binance, HTTP 429 i `Retry-After`, CoinGecko, para zawieszona i wycofana, brak internetu, brak kursów EBC, co i jak długo jest w pamięci, zmiana okresu w trakcie pobierania, połączenie zerwane w połowie odpowiedzi.
+
+**Testy na prawdziwych serwerach** (`EcbLiveTest` i `ChartLiveTest`, na żądanie, przed każdą kompilacją testową): każda waluta, każdy okres i dni z przeszłości, a do tego CoinGecko w zastępstwie Binance.
 
 **Test nocny** (najważniejszy dla części 1, 4 urządzenia):
 
@@ -345,15 +393,15 @@ Każdy nowy tekst jako zasób w `values/strings.xml` (angielski) i w 11 pozosta�
   - po powrocie niezapisane zmiany na ekranie głównym zostały,
 - dotknięcie powiadomienia podczas oglądania wykresu otwiera ekran główny bez drugiej kopii („wstecz” z ekranu głównego zamyka aplikację),
 - tryb samolotowy: komunikat i działające „Spróbuj ponownie”,
-- APK release większy o mniej niż 100 KB,
-- Android 8–12 (język i motyw `ChartActivity`): żadne urządzenie testowe go nie ma, więc ewentualnie jedno sprawdzenie na emulatorze.
+- APK release większy najwyżej o ok. 270 KB niż bez wykresu (zob. „Rozmiar APK”),
+- Android 8–12 (język i motyw `ChartActivity`): żadne urządzenie testowe go nie ma. Ekran i wszystkie napisy na Androidzie 8 są sprawdzone tylko na komputerze, w bibliotece testowej Robolectric.
 
 **Wydanie:**
 
 - po testach jako „beta”: na GitHubie wydanie oznaczone „Pre-release”, a 1.1.14 zostaje „Latest”, dopóki beta się nie sprawdzi,
 - aplikacja pokazuje zwykły numer wersji,
 - do F-Droid (luty) idzie wersja stabilna,
-- wpisy w `CHANGELOG.md`, `docs/pl/CHANGELOG.md` i changelogach fastlane (`<versionCode>.txt`); wzmianka o wykresie w README i opisie fastlane.
+- wpisy w `CHANGELOG.md`, `docs/pl/CHANGELOG.md` i changelogach fastlane (`<versionCode>.txt`); wzmianka o wykresie i nowy rozmiar APK w README, wykres w opisie fastlane.
 
 ## Kryteria akceptacji
 
@@ -369,10 +417,10 @@ Część 1:
 Część 2:
 
 - [ ] Wykres otwiera się z karty ceny i wraca strzałką i gestem „wstecz”; niezapisane zmiany na ekranie głównym zostają.
-- [ ] Każdy okres to jedno zapytanie do Binance, plus kursy EBC dla walut innych niż USD i ARS.
+- [ ] Każdy okres to jedno zapytanie do Binance, a dla walut innych niż USD i ARS najwyżej raz na godzinę plik EBC.
 - [ ] Wykres w PLN z ostatniego roku używa kursów EBC z dni punktów (2–3 daty sprawdzone ręcznie).
 - [ ] Wykres 24 h nie ma skoku o północy.
-- [ ] Linie progów są tylko w zapisanej walucie alertów, a w innej walucie jest wiersz z wyjaśnieniem.
+- [ ] Linie progów są tylko w zapisanej walucie alertów i przy włączonym monitorowaniu, a w innej walucie jest wiersz z wyjaśnieniem.
 - [ ] Próg poza osią ma strzałkę przy krawędzi.
 - [ ] Dotyk pokazuje datę i cenę najbliższego punktu.
 - [ ] Obrót i pełny ekran nie gubią okresu i nie pobierają danych ponownie; pełny ekran działa przy wyłączonym autoobracaniu.
@@ -384,13 +432,13 @@ Część 2:
 Całość:
 
 - [ ] `PriceMonitorService`, alerty i powiadomienia działają bez zmian, a wszystkie testy przechodzą.
-- [ ] Nie ma nowych zależności, a APK release rośnie o mniej niż 100 KB.
+- [ ] Nie ma nowych zależności, a APK release rośnie najwyżej o ok. 270 KB (zob. „Rozmiar APK”).
 
 ## Makieta
 
 [makieta-wykresu.png](makieta-wykresu.png) pokazuje układ: okres 1 rok, USD, progi Max 80 000 i Min 50 000, przebieg ceny zmyślony. Różnice względem tego tekstu:
 
-- dochodzi przycisk „5 lat”, a „Zakres…” jest w górnym pasku,
+- dochodzi przycisk „5 lat”, „Zakres…” jest w górnym pasku, a „Pełny ekran” w rogu między osiami,
 - tytuł „BTC/USD” zamiast „Wykres BTC/USD”, żeby zostało miejsce na „Zakres…”,
 - oś X według tabeli z sekcji „Oś X i daty”: zamiast „gru '25” będzie „gru”, „sty 2026”,
 - linia ceny w kolorze aplikacji (`colorScheme.primary`), nie niebieska,

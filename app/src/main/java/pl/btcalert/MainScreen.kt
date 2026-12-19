@@ -234,6 +234,7 @@ fun MainScreen(
             loading = converting,
             showRefresh = !liveRunning,
             onRefresh = { MonitorController.refreshNow(context) },
+            onChart = { context.startActivity(ChartActivity.intent(context, currency)) },
         )
 
         // Buttons: USD, EUR, the phone country's currency, the last one picked from the list; others under "More".
@@ -454,6 +455,7 @@ private fun examplePlaceholder(value: Double?, locale: Locale): (@Composable () 
     return { Text(text) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PriceCard(
     snap: PriceState.Snapshot,
@@ -464,6 +466,7 @@ private fun PriceCard(
     loading: Boolean,
     showRefresh: Boolean,
     onRefresh: () -> Unit,
+    onChart: () -> Unit,
 ) {
     val context = LocalContext.current
     // Price in the currency selected on screen (also before saving).
@@ -521,8 +524,13 @@ private fun PriceCard(
             snap.error?.takeIf { !failed || it == noPriceMessage }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
-            if (showRefresh) {
-                TextButton(onClick = onRefresh) { Text(stringResource(R.string.main_refresh)) }
+            // Wraps to a second line when the texts do not fit (large font).
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = if (showRefresh) Arrangement.SpaceBetween else Arrangement.End,
+            ) {
+                if (showRefresh) TextButton(onClick = onRefresh) { Text(stringResource(R.string.main_refresh)) }
+                TextButton(onClick = onChart) { Text(stringResource(R.string.chart_open)) }
             }
         }
     }

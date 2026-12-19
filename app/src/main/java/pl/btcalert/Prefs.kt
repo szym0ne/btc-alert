@@ -237,6 +237,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_CHECK_ON_UNLOCK, false)
         set(v) = sp.edit().putBoolean(KEY_CHECK_ON_UNLOCK, v).apply()
 
+    /** The period button last used on the chart. */
+    var chartPeriod: ChartPeriod
+        get() = sp.getString(KEY_CHART_PERIOD, null)?.let { name -> ChartPeriod.entries.firstOrNull { it.name == name } } ?: ChartPeriod.WEEK
+        set(v) = sp.edit().putString(KEY_CHART_PERIOD, v.name).apply()
+
     /** Planned time of the next check in periodic mode (System.currentTimeMillis), 0 = none. */
     var nextCheckAt: Long
         get() = sp.getLong(KEY_NEXT_CHECK, 0L)
@@ -317,6 +322,7 @@ class Prefs(context: Context) {
         private const val KEY_STATUS_NOTIFICATION = "status_notification"
         private const val KEY_CHECK_ON_UNLOCK = "check_on_unlock"
         private const val KEY_HIDE_PRICE_IN_RANGE = "hide_price_in_range"
+        private const val KEY_CHART_PERIOD = "chart_period"
         private const val KEY_LAST_EUR = "last_price_eur"
         private const val KEY_LAST_EUR_AT = "last_eur_at"
         private const val KEY_LAST_EUR_SOURCE = "last_eur_source"

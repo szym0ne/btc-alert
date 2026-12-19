@@ -33,7 +33,8 @@ object Notifications {
     /** Silent "Couldn't check the price" – only without the ongoing notification. */
     const val ID_CHECK_FAILED = 102
 
-    private const val RC_OPEN = 0
+    /** 0 until 1.1.14. The number is new, because Android keeps the flags of an existing PendingIntent – see [openAppIntent]. */
+    private const val RC_OPEN = 3
     private const val RC_STOP = 1
     private const val RC_DISMISSED = 2
 
@@ -63,10 +64,11 @@ object Notifications {
         )
     }
 
+    /** Opens the main screen that is already there, closing the chart above it – never a second copy. */
     private fun openAppIntent(context: Context): PendingIntent =
         PendingIntent.getActivity(
             context, RC_OPEN,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 

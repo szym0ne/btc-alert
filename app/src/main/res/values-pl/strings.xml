@@ -181,4 +181,32 @@
     <string name="check_failed_title">Nie udało się sprawdzić ceny</string>
     <string name="check_failed_text">Nieudane od %1$s · następna próba %2$s</string>
     <string name="interval_gap_hint">Krótkie spadki i wzrosty między sprawdzeniami mogą umknąć.</string>
+    <!-- Wykres. Nazwy okresów to napisy na przyciskach – mają być krótkie. -->
+    <string name="chart_open">Wykres</string>
+    <string name="chart_range">Zakres…</string>
+    <string name="chart_24h">24 h</string>
+    <string name="chart_7d">7 dni</string>
+    <string name="chart_30d">30 dni</string>
+    <string name="chart_90d">90 dni</string>
+    <string name="chart_1y">1 rok</string>
+    <string name="chart_5y">5 lat</string>
+    <string name="chart_all">Wszystko</string>
+    <string name="chart_change">%1$s (%2$s) w okresie</string>
+    <string name="chart_lowest">Najniższa w okresie: %1$s (%2$s)</string>
+    <string name="chart_highest">Najwyższa w okresie: %1$s (%2$s)</string>
+    <string name="chart_data_since">Dane od %1$s</string>
+    <string name="chart_alerts_currency">Alerty są ustawione w %1$s – ich progi widać na wykresie w %1$s</string>
+    <string name="chart_interval">%1$s · interwał %2$s</string>
+    <string name="chart_converted">%1$s, przeliczone kursem referencyjnym EBC</string>
+    <string name="chart_coingecko">CoinGecko (Binance niedostępny)</string>
+    <string name="chart_no_data">Brak danych dla tego okresu</string>
+    <string name="chart_retry">Spróbuj ponownie</string>
+    <string name="chart_error">Nie udało się pobrać wykresu</string>
+    <string name="chart_error_offline">Brak internetu – nie udało się pobrać wykresu</string>
+    <string name="chart_error_unavailable">Wykres niedostępny dla %1$s</string>
+    <string name="chart_error_wait">Za dużo zapytań – spróbuj ponownie po %1$s</string>
+    <string name="chart_fullscreen">Pełny ekran</string>
+    <string name="chart_fullscreen_exit">Zamknij pełny ekran</string>
+    <string name="chart_back">Wstecz</string>
+    <string name="chart_description">Cena BTC w %1$s, %2$s: od %3$s do %4$s, zmiana %5$s</string>
 </resources>

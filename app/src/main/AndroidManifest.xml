@@ -52,6 +52,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Price chart, opened from the price card -->
+        <activity
+            android:name=".ChartActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:parentActivityName=".MainActivity" />
+
         <!-- Real-time mode: permanent WebSocket connection -->
         <service
             android:name=".PriceMonitorService"

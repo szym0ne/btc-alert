@@ -51,7 +51,7 @@ object PriceSources {
     /** Price in USD and prices straight from exchange pairs (key: currency code, e.g. "eur"). */
     data class Quote(val usd: Double?, val direct: Map<String, Double>, val source: PriceSource)
 
-    private val binanceHosts = listOf("https://api.binance.com", "https://data-api.binance.vision")
+    internal val binanceHosts = listOf("https://api.binance.com", "https://data-api.binance.vision")
 
     /** @param currencies currencies that need a price straight from the exchange (USD is always included). */
     suspend fun fetchRest(currencies: Collection<String>): Quote {
