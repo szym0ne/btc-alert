@@ -167,9 +167,10 @@ class HistorySources(
 
     /**
      * Not for ARS: CoinGecko converts pesos at a different rate (on 19.12.2026 its price was 7% below BTC/ARS on
-     * Binance), so a threshold line would lie in a wrong place. Older prices than a year need a paid key.
+     * Binance), so a threshold line would lie in a wrong place. Older prices than a year need a paid key. An hour
+     * of margin, because the clock has moved on since the year was counted; [coinGecko] never asks for more than a year.
      */
-    private fun coinGeckoHas(wanted: Wanted): Boolean = wanted.symbol == "BTCUSDT" && wanted.start >= clock() - YEAR_MS
+    private fun coinGeckoHas(wanted: Wanted): Boolean = wanted.symbol == "BTCUSDT" && wanted.start >= clock() - YEAR_MS - HOUR_MS
 
     private suspend fun coinGecko(wanted: Wanted): PriceHistory {
         val asked = clock()
@@ -196,7 +197,8 @@ class HistorySources(
     }
 
     private fun history(points: List<PricePoint>, source: ChartSource, interval: ChartInterval, wanted: Wanted, validUntil: Long): PriceHistory {
-        val late = points.firstOrNull()?.takeIf { it.since > wanted.start + interval.millis }
+        // Two candles, not one: the newest may have begun during the download, or the phone's clock is a bit slow.
+        val late = points.firstOrNull()?.takeIf { it.since > wanted.start + 2 * interval.millis }
         return PriceHistory(points, source, interval, late?.since, validUntil)
     }
 

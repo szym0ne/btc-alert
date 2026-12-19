@@ -22,6 +22,8 @@ Zrzuty pokazują aplikację w wersji angielskiej.
 ## Funkcje
 
 - **Alerty** przy spadku ceny do minimum i wzroście do maksimum.
+- **Wykres ceny** od ostatnich 24 godzin po całą historię od sierpnia 2017 albo z dni wybranych
+  w kalendarzu – z liniami minimum i maksimum, ceną pod palcem i pełnym ekranem.
 - **14 walut:** USD, EUR, JPY, GBP, CHF, CNY, CAD, AUD, MXN, BRL, PLN, CZK, TRY, ARS.
   Domyślna według kraju telefonu.
 - **12 języków:** polski, angielski, czeski, niemiecki, hiszpański, francuski, włoski,
@@ -52,9 +54,10 @@ Plik APK jest na stronie [Releases](../../releases). Wymaga Androida 8.0 lub now
 
 Bez konta, reklam i analityki. Aplikacja łączy się tylko z:
 
-- **Binance** – cena BTC,
+- **Binance** – cena BTC i jej historia do wykresu,
 - **CoinGecko** – zapasowe źródło ceny,
-- **EBC** (Europejski Bank Centralny) – kursy walut, które nie mają pary na Binance.
+- **EBC** (Europejski Bank Centralny) – kursy walut, które nie mają pary na Binance, i kursy
+  do wykresu.
 
 Ustawienia zostają na telefonie; kopia zapasowa Androida jest dla tej aplikacji wyłączona.
 
@@ -78,7 +81,7 @@ Potrzebne są JDK 17 i Android SDK (platforma 35).
 
 ```sh
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease      # niepodpisany APK release, zmniejszony przez R8 (ok. 1,4 MB)
+./gradlew assembleRelease      # niepodpisany APK release, zmniejszony przez R8 (ok. 1,7 MB)
 ./gradlew testDebugUnitTest lintDebug
 ```
 

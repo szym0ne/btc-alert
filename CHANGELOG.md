@@ -2,6 +2,25 @@
 
 Detailed notes for every test build (in Polish): [docs/pl/CHANGELOG.md](docs/pl/CHANGELOG.md).
 
+## 1.2 – in testing
+
+Changes since 1.1.14:
+
+- Price chart: “Chart” on the price card shows the price of BTC in the currency of the card – from
+  the last 24 hours to 5 years, everything since August 2017, or days picked from a calendar.
+  With lines at your minimum and maximum while monitoring is on, the price and date under your
+  finger, and full screen. In currencies other than USD and ARS every point is converted at the
+  exchange rate of its own time.
+- Exchange rates come from the European Central Bank instead of the National Bank of Poland.
+  After the update your alerts keep working with the rates already on the phone until the first
+  new ones arrive. If the app cannot get a rate newer than a week, the price card says so in red.
+- Fix: when the connection broke in the middle of an answer, the whole price check was lost, and
+  in the real-time mode the exchange rates could stop refreshing. Now the app asks the next server.
+- Fix: with Binance unavailable, the price in ARS came from CoinGecko, which converts pesos at
+  a different rate (7% lower on 2026-12-19), so it could cause a false alert. Now the price in
+  ARS comes only from Binance.
+- A price from CoinGecko is marked “Powered by CoinGecko”, as its terms require.
+
 ## 1.1.14 – 2026-12-07
 
 Changes since 1.1.12, made in test builds 1.1.13–1.1.14:

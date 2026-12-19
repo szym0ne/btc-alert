@@ -149,7 +149,7 @@ Stan: kod napisany 19.12.2026, sprawdzony testami i na prawdziwych serwerach, je
 - Skutek: dla EUR, JPY, MXN, BRL i TRY ostatni punkt wykresu może się różnić od ceny na karcie o ułamek procenta. O tyle samo przecięcie linii progu może się minąć z chwilą alertu. Karta i alerty dalej używają par, a linia źródła pod wykresem mówi, skąd są liczby.
 - Hosty Binance jak w `PriceSources` (`api.binance.com`, potem `data-api.binance.vision`). Następny host przy każdym błędzie oprócz 429 i 418.
 - **Para bez bieżących cen:** okres kończy się teraz, a ostatnia świeca zamknęła się ponad dobę temu (para zawieszona), albo Binance odpowiada HTTP 400 „Invalid symbol” (para wycofana). To błąd źródła. Dla ARS nie ma zapasu: „Wykres niedostępny dla ARS”.
-- Pierwsza świeca późniejsza niż początek okresu (ARS): wykres od pierwszego punktu i dopisek „Dane od {data}”, z dniem, w którym zaczęła się ta świeca. Przyciski okresów nie są wyszarzane.
+- Pierwsza świeca późniejsza niż początek okresu (ARS): wykres od pierwszego punktu i dopisek „Dane od {data}”, z dniem, w którym zaczęła się ta świeca. Przyciski okresów nie są wyszarzane. Późniejsza o ponad dwie świece, bo nowa może się zacząć w trakcie pobierania, a zegar telefonu trochę się spóźniać.
 - Luk (przerwa dłuższa niż 3 interwały) nie łączyć linią.
 
 ### Zapytanie i punkty
@@ -273,7 +273,7 @@ Od góry:
 - **Zapas – CoinGecko**, tylko dla BTC/USDT:
   - zapytanie `/api/v3/coins/bitcoin/market_chart/range?vs_currency=usd&from=…&to=…`, bez klucza; klucz Demo API byłby publiczny w kodzie open source,
   - nie dla ARS: CoinGecko liczy peso innym kursem (19.12.2026 o 7% niżej niż BTC/ARS na Binance), więc linia progu leżałaby w złym miejscu,
-  - tylko okresy do 365 dni, bo starsze dane wymagają płatnego klucza (HTTP 401),
+  - tylko okresy do 365 dni, bo starsze dane wymagają płatnego klucza (HTTP 401). „5 lat”, „Wszystko” i dni sprzed ponad roku kończą się wtedy komunikatem „Nie udało się pobrać wykresu”, bo roczny wykres pod przyciskiem „5 lat” wprowadzałby w błąd,
   - dokładność dobiera CoinGecko: do 90 dni punkty co godzinę (także dla 24 h), dłużej co dzień,
   - najwyżej 1 zapytanie na 30 s, bez automatycznego ponawiania; limit kilku zapytań na minutę wykres dzieli z ceną dla alertów.
 - **HTTP 429 lub 418** (Binance, CoinGecko): bez ponawiania i bez pytania innego serwera. Komunikat podaje godzinę, a „Spróbuj ponownie” jest do niej nieaktywne; czas z `Retry-After`, bez niego minuta. Na sieci komórkowej wiele telefonów może dzielić jeden adres IP.

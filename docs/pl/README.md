@@ -15,12 +15,14 @@ wydana osobno – jej zmiany są w 1.1.14. Wcześniej: **1.1.12** (6.12.2026, ta
 wersje testowe 1.1.10 i 1.1.11), **1.1.9** (30.11.2026, tag `v1.1.9`) i **1.0** (26.11.2026, tag
 `v1.0`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
+W testach od 19.12.2026: **1.2** – wykres ceny, kursy EBC zamiast NBP i dwie poprawki w pobieraniu ceny.
+
 - Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`, `v1.1.12`, `v1.1.14`.
   Podgląd wersji: `git checkout v1.1.14`. Poprawki do niej na osobnej gałęzi:
   `git switch -c poprawki-1.1.14 v1.1.14`.
 - Pliki APK wydanych wersji (od 1.1.9) są na stronie Releases na GitHubie.
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (1.1.14 ma 16 i 1.1.14), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  (1.2 ma 17 i 1.2), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
 - Wersja dostaje tag i wydanie na GitHubie dopiero po potwierdzeniu, że działa stabilnie.
@@ -356,6 +358,7 @@ Przycisk „Wykres” na karcie ceny otwiera wykres ceny BTC w walucie z tej kar
 - **Kursy:** plik EBC z całą historią, `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip`. Zaczyna się
   od najnowszego dnia, więc aplikacja czyta tylko jego początek (24 KB dla roku) i przerywa pobieranie.
 - **Zapas:** CoinGecko, gdy Binance nie odpowiada – do roku wstecz i nie dla ARS, gdzie jego cena różni się o 7%.
+  Dłuższe okresy pokazują wtedy błąd, a nie skrócony wykres, bo starsze dane CoinGecko są płatne.
 - **Progi alertów** to linie min i max na wykresie w zapisanej walucie, gdy monitorowanie jest włączone.
   Próg poza wykresem ma etykietę przy krawędzi ze strzałką.
 - **Dotyk:** dotknięcie pokazuje cenę i datę na 3 sekundy, przytrzymanie i przesuwanie – pod palcem.
@@ -597,7 +600,8 @@ $env:BTC_ALERT_LIVE = "1"; .\gradlew.bat testDebugUnitTest --tests pl.btcalert.E
 
 - R8 usuwa nieużywany kod bibliotek i skraca nazwy, a potem znikają nieużywane zasoby
   (`isMinifyEnabled`, `isShrinkResources`). Wersja 1.1.9: **1,38 MB** zamiast 9,89 MB wersji
-  debug. W 1.1.3 kod zmniejszył się z 13 820 do 2 635 klas (z 24,0 do 2,0 MB).
+  debug, wersja 1.2 z wykresem: **1,67 MB** zamiast 10,05 MB. W 1.1.3 kod zmniejszył się z 13 820
+  do 2 635 klas (z 24,0 do 2,0 MB).
 - `-PtestRelease` podpisuje APK kluczem testowym (debug), żeby dało się go zainstalować
   do testów, także jako aktualizację wersji debug. Bez tej opcji APK nie jest podpisany (tak
   buduje go F-Droid, który podpisuje go sam). Do publikacji potrzebny jest własny klucz wydań.

@@ -1,5 +1,39 @@
 # Historia wersji
 
+## 1.2 – wersja testowa, 19.12.2026
+
+`versionName` 1.2, `versionCode` 17. Instaluje się na 1.1.14 bez czyszczenia danych. Decyzje, powody
+i pomiary: [spec-wykres.md](spec-wykres.md).
+
+- **Kursy EBC zamiast NBP.** Ceny w walutach bez pary na Binance (i w zapasie dla EUR, JPY, MXN, BRL
+  i TRY) są przeliczane z ceny w USD po kursach referencyjnych Europejskiego Banku Centralnego, przez
+  euro (`FxRates`). Jedno zapytanie o mały plik z kursami wszystkich walut, najwyżej raz na godzinę.
+  Gdy EBC nie odpowie, zostają ostatnie kursy.
+  - Po aktualizacji bez internetu ceny i alerty działają dalej na kursach NBP zapamiętanych przez
+    starszą wersję, z takim samym wynikiem. Pierwsze sprawdzenie z internetem pobiera kursy EBC.
+  - Gdy kurs ma ponad tydzień mimo próby odświeżenia, pod nim jest czerwony napis „Kurs nieaktualny –
+    nie udało się pobrać nowszego”. Zwykłe przerwy EBC (weekendy, Wielkanoc, Boże Narodzenie) są krótsze.
+  - Cena z CoinGecko ma dopisek „Powered by CoinGecko”, którego wymaga regulamin jego API.
+- **Wykres ceny.** Przycisk „Wykres” na karcie ceny otwiera wykres BTC w walucie z tej karty: 24 h,
+  7 dni, 30 dni, 90 dni, 1 rok, 5 lat, wszystko od 17.08.2017 albo dni z kalendarza („Zakres…”).
+  - Linie min i max w zapisanej walucie, gdy monitorowanie jest włączone; cena i data pod palcem;
+    najniższa i najwyższa cena okresu; pełny ekran.
+  - Świece z Binance, a w walutach innych niż USD i ARS każdy punkt przeliczony kursem EBC ze swojej
+    chwili. Gdy Binance nie działa, okresy do roku pochodzą z CoinGecko (nie dla ARS), a dłuższe
+    pokazują błąd i „Spróbuj ponownie”.
+  - Osobny ekran z własnym kodem sieciowym (`ChartActivity`, `HistorySources`): nie wpływa na
+    sprawdzanie ceny ani alerty.
+- **Poprawka: zerwane połączenie nie gubi już sprawdzenia.** Gdy połączenie zerwało się albo zamilkło
+  w połowie odpowiedzi, zapytanie nigdy się nie kończyło (`Http.get`). Sprawdzenie okresowe przepadało
+  wtedy po 25 s, a w trybie na żywo mogło stanąć odświeżanie kursów walut. Teraz to zwykły błąd: cenę
+  podaje następny serwer, a kursy pobiera następna próba.
+- **Poprawka: cena w ARS tylko z Binance.** Przy awarii Binance cena w ARS pochodziła z CoinGecko, który
+  liczy peso innym kursem (19.12.2026 o 7% niżej), więc mogła wywołać fałszywy alert min. Teraz
+  aplikacja przez 15 minut używa ostatniej ceny z Binance, a potem pokazuje „Brak aktualnej ceny
+  w ARS” i ponawia sprawdzenie (`PriceSources.fetchRest`).
+- Wszystkie nowe teksty w 12 językach, bez nowych ustawień i bez nowych bibliotek. APK release ma
+  1707 KB, o 269 KB więcej niż 1.1.14.
+
 ## 1.1.14 – 7.12.2026
 
 `versionName` 1.1.14, `versionCode` 16 (wersja testowa z 6.12.2026). Poza tą zmianą jak 1.1.13.

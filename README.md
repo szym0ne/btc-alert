@@ -20,6 +20,9 @@ I wrote the prompts, tested the app on real phones, and so on ;-)
 ## Features
 
 - **Alerts** when the price drops to your minimum or rises to your maximum.
+- **Price chart** from the last 24 hours to all the prices since August 2017, or any days picked
+  from a calendar – with lines at your minimum and maximum, the price under your finger and
+  full screen.
 - **14 currencies:** USD, EUR, JPY, GBP, CHF, CNY, CAD, AUD, MXN, BRL, PLN, CZK, TRY, ARS.
   The default one follows your phone's country.
 - **12 languages:** English, Polish, Czech, German, Spanish, French, Italian, Japanese,
@@ -51,9 +54,10 @@ Get the APK from the [Releases](../../releases) page. Requires Android 8.0 or ne
 
 No account, no ads, no analytics. The app connects only to:
 
-- **Binance** – the BTC price,
+- **Binance** – the BTC price and its history for the chart,
 - **CoinGecko** – a backup price source,
-- **ECB** (European Central Bank) – exchange rates for currencies without a Binance pair.
+- **ECB** (European Central Bank) – exchange rates for currencies without a Binance pair and
+  for the chart.
 
 Your settings stay on your phone; Android backup is turned off for this app.
 
@@ -77,7 +81,7 @@ Requires JDK 17 and the Android SDK (platform 35).
 
 ```sh
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease      # unsigned release APK, shrunk with R8 (about 1.4 MB)
+./gradlew assembleRelease      # unsigned release APK, shrunk with R8 (about 1.7 MB)
 ./gradlew testDebugUnitTest lintDebug
 ```
 

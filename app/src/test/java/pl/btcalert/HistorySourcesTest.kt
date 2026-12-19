@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -33,6 +34,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class HistorySourcesTest {
 
     private var now = NOW
+
+    /** How much later every next look at the clock is. On a phone it never stands still like here. */
+    private var tick = 0L
 
     /** Requests for prices, in order. */
     private val asked: MutableList<String> = Collections.synchronizedList(mutableListOf())
@@ -61,7 +65,7 @@ class HistorySourcesTest {
             ecbAsked.incrementAndGet()
             read(ecb())
         },
-        clock = { now },
+        clock = { now.also { now += tick } },
     )
 
     private val sources = sources { url ->
@@ -112,10 +116,10 @@ class HistorySourcesTest {
         return zip("Date,USD,$code,\n" + days.joinToString("") { "$it,$usd,$other,\n" }).inputStream()
     }
 
-    /** Candles of 50,000 USD up to now, the last one still open. */
-    private fun candles(count: Int, hours: Int = 1): String {
-        val step = hours * 3_600_000L
-        val last = now / step * step
+    /** Candles of 50,000 USD up to the moment [at], the last one still open. */
+    private fun candles(count: Int, interval: ChartInterval = ChartInterval.H1, at: Long = now): String {
+        val step = interval.millis
+        val last = at / step * step
         return (count - 1 downTo 0).joinToString(",", "[", "]") { i ->
             val open = last - i * step
             "[$open,\"50000.0\",\"50100.0\",\"49900.0\",\"50000.0\",\"1.0\",${open + step - 1},\"1\",1,\"1\",\"1\",\"0\"]"
@@ -176,7 +180,7 @@ class HistorySourcesTest {
 
     @Test
     fun wholeHistoryUsesRatesSince2017() {
-        binance = { ok(candles(488, hours = 7 * 24)) }
+        binance = { ok(candles(488, ChartInterval.W1)) }
         ecb = { ecbFile("2017-08-01", "2026-12-18", "CHF", usd = 1.25, other = 1.0) }
         val points = load("chf", ChartPeriod.ALL).points
         assertEquals(LocalDate.of(2017, 8, 24), Instant.ofEpochMilli(points.first().time).atZone(WARSAW).toLocalDate())
@@ -193,6 +197,25 @@ class HistorySourcesTest {
         assertEquals(82_737_521.0, history.points.last().price, 0.0)
         // The pair is younger than the period: "Data since…", the first day of the first candle.
         assertEquals(at("2023-06-19T00:00:00Z"), history.dataSince)
+    }
+
+    @Test
+    fun dataSinceIsOnlyForAPairYoungerThanThePeriod() {
+        for (period in ChartPeriod.entries.filter { it <= ChartPeriod.YEAR }) {
+            val candle = period.interval.millis
+            fun dataSince(count: Int, server: Long): Long? {
+                now += 120_000
+                now = now / candle * candle + candle - 1 // the last moment of a candle
+                binance = { ok(candles(count, period.interval, at = now + server)) }
+                return load("usd", period).dataSince
+            }
+            assertNull("$period", dataSince(period.limit, server = 0))
+            // A new candle began during the download, or the phone's clock is a few minutes slow:
+            // all the candles came, only counted from a later one.
+            assertNull("$period", dataSince(period.limit, server = 1))
+            assertNull("$period", dataSince(period.limit, server = 240_000))
+            assertNotNull("$period", dataSince(period.limit - 3, server = 0))
+        }
     }
 
     @Test
@@ -286,6 +309,20 @@ class HistorySourcesTest {
             assertEquals("HTTP 451", assertThrows(IOException::class.java) { load("usd", period) }.message)
         }
         assertEquals(emptyList<String>(), toCoinGecko)
+    }
+
+    @Test
+    fun coinGeckoHasTheWholeYearAlsoWhenTheClockGoesOn() {
+        // The year is counted back from one look at the clock and compared with another one, a moment later.
+        binance = { HttpAnswer(451, "", null) }
+        for (step in listOf(1L, 1_000L)) {
+            tick = step
+            for (period in ChartPeriod.entries) {
+                now += 120_000
+                val source = runCatching { load("usd", period).source }.getOrNull()
+                assertEquals("$period", ChartSource.COINGECKO.takeIf { period <= ChartPeriod.YEAR }, source)
+            }
+        }
     }
 
     @Test

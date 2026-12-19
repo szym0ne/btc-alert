@@ -1,0 +1,4 @@
+• Price chart: from the last 24 hours to the whole history since 2017, or days you pick, with lines at your minimum and maximum
+• Exchange rates from the European Central Bank instead of the National Bank of Poland
+• Fix: a connection broken halfway could cost a whole price check
+• Fix: no false alerts in ARS when Binance is unavailable
