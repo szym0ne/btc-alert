@@ -2,24 +2,18 @@ package pl.btcalert
 
 /**
  * Reference data for the exchange-rate tests: real answers of the ECB and NBP servers from 18.12.2026,
- * saved byte for byte in `src/test/resources/fx`. `.gitattributes` marks them `-text`, so Git never
- * changes their line endings – the ECB ends lines with CR LF, and the tests check that the app copes with it.
+ * saved byte for byte in `src/test/resources/fx` (`.gitattributes` marks them `-text`, so Git never changes them).
  *
- * - [ECB_CSV] – the ECB answer to [ECB_LATEST_URL] with `Accept: text/csv`,
- * - [ECB_JSON] – the same request with `Accept: application/json`, the header `Http.get` sent up to 1.1.14:
- *   the ECB then answers SDMX-JSON, even though the URL asks for CSV,
+ * - [ECB_XML] – the file at [ECB_DAILY_URL],
  * - [NBP_TABLE] – NBP table 246/A/NBP/2026, the kind of data version 1.1.14 converts with.
  */
 object RatesFixtures {
     const val DATE = "2026-12-18"
-    const val ECB_CSV = "ecb-latest-2026-12-18.csv"
-    const val ECB_JSON = "ecb-latest-2026-12-18-accept-json.json"
+    const val ECB_XML = "ecb-daily-2026-12-18.xml"
     const val NBP_TABLE = "nbp-table-a-2026-12-18.json"
 
-    /** The app's request for the latest ECB rates: every app currency except EUR (the base) and ARS (no ECB rate). */
-    const val ECB_LATEST_URL = "https://data-api.ecb.europa.eu/service/data/EXR/" +
-        "D.USD+JPY+GBP+CHF+CNY+CAD+AUD+MXN+BRL+PLN+CZK+TRY.EUR.SP00.A" +
-        "?lastNObservations=1&format=csvdata&detail=dataonly"
+    /** The newest reference rates of the ECB, one small file. */
+    const val ECB_DAILY_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 
     /** BTC/USDT price on Binance on 18.12.2026 – the price the tests convert. */
     const val BTC_USD = 45_589.64
@@ -31,7 +25,7 @@ object RatesFixtures {
         "MXN" to 0.2080, "BRL" to 0.7317, "CZK" to 0.1815, "TRY" to 0.0806,
     )
 
-    /** ECB reference rates of 18.12.2026: units of a currency per 1 EUR (checked against [ECB_CSV]). */
+    /** ECB reference rates of 18.12.2026: units of a currency per 1 EUR (checked against [ECB_XML]). */
     val ECB_PER_EUR: Map<String, Double> = mapOf(
         "AUD" to 1.6548, "BRL" to 6.0752, "CAD" to 1.5453, "CHF" to 0.9293,
         "CNY" to 7.1757, "CZK" to 24.5, "GBP" to 0.83648, "JPY" to 172.87,

@@ -27,18 +27,28 @@ Dwie części, wydane razem jako jedna seria wersji testowych (beta):
 
 ### Zapytanie
 
-Jedno zapytanie o wszystkie waluty aplikacji oprócz EUR (waluta bazowa) i ARS (EBC nie publikuje ARS od 30.10.2020). Listę walut budować z `Currencies`, nie wpisywać na sztywno:
+Jedno zapytanie o plik EBC z najnowszymi kursami wszystkich walut (ok. 1,5 KB, bez klucza):
 
 ```
-https://data-api.ecb.europa.eu/service/data/EXR/D.USD+JPY+GBP+CHF+CNY+CAD+AUD+MXN+BRL+PLN+CZK+TRY.EUR.SP00.A?lastNObservations=1&format=csvdata&detail=dataonly
+https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml
 ```
 
-- **Nagłówek `Accept: text/csv`.** `Http.get` zawsze wysyła `Accept: application/json`, a wtedy EBC zwraca SDMX-JSON mimo `format=csvdata` (sprawdzone 18.12.2026). `Http.get` dostaje parametr `accept` z wartością domyślną `application/json`, więc obecne wywołania się nie zmieniają.
-- **Odpowiedź:** CSV z końcami wierszy CRLF, nagłówek `KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE`. Kolumny szukać po nazwach (`CURRENCY`, `TIME_PERIOD`, `OBS_VALUE`). Wiersze dzielić funkcją `lines()`. `split("\n")` zostawia `\r` na końcu każdej linii, więc ostatnia kolumna nagłówka nazywa się „OBS_VALUE\r” i nie zostaje znaleziona – każda odpowiedź byłaby odrzucona (sprawdzone celowym błędem 18.12; liczba z `\r` na końcu akurat się odczytuje). Kod ma dwie ochrony: `lines()` i obcinanie pól (`trim`). Odpowiedź bez nagłówka CSV to błąd.
-- **Odświeżanie jak dziś:** najwyżej raz na godzinę; przy błędzie zostaje poprzedni kurs, żeby awaria EBC nie blokowała alertów. Kolejność w `PriceProcessor.checkOnce` bez zmian: kurs przed ceną, w tym samym limicie 25 s (EBC odpowiada w 0,2–0,5 s, podobnie jak NBP). Błąd odświeżenia trafia do logu (`Log.w`), żeby odczyt przez adb go pokazał – dziś `NbpRates` połyka go bez śladu.
+- **Plik, nie API** (zmiana z 19.12.2026). Pierwsza wersja (commit 917c752) pytała API danych EBC, `data-api.ecb.europa.eu`. Test na żywo pokazał, że API często odpowiada za wolno:
+
+  | Pytanie o najnowsze kursy, 19.12.2026, 13:25–13:41 | Czas odpowiedzi |
+  | --- | --- |
+  | API danych EBC | 0,2 / 3,2 / 3,6 / 8,2 / 27,3 s; dwa razy brak odpowiedzi przez ponad 40 i 50 s |
+  | plik | 0,20–0,28 s, 6 razy na 6 |
+
+  `Http.get` czeka najwyżej 10 s, a sprawdzenie ceny zaczyna się od kursu. Przy wolnym API każde sprawdzenie w przeliczanej walucie trwałoby więc do 10 s dłużej i liczyło starym kursem, a nowa instalacja nie pokazałaby ceny np. w PLN. Kursy są te same: zgadza się wszystkie 503 dni z lat 2025–2026.
+- **Odpowiedź:** XML z jednym dniem, `<Cube time='2026-12-18'>`, a w nim `<Cube currency='PLN' rate='4.4383'/>` dla każdej waluty. Kod szuka tylko tych trzech atrybutów; apostrofy i cudzysłowy działają tak samo, bo EBC używa w swoich plikach obu.
+- Z pliku brane są waluty aplikacji, lista z `Currencies`, nie wpisana na sztywno. EUR to waluta bazowa, a ARS nie ma (EBC nie publikuje go od 30.10.2020).
+- Odpowiedź bez poprawnego kursu USD, np. strona błędu, to błąd, a nie nowe kursy.
+- `Http.get` dostaje parametr `accept` z wartością domyślną `application/json`, więc obecne wywołania się nie zmieniają; o kursy pyta z `text/xml`.
+- **Odświeżanie jak dziś:** najwyżej raz na godzinę; przy błędzie zostaje poprzedni kurs, żeby awaria EBC nie blokowała alertów. Kolejność w `PriceProcessor.checkOnce` bez zmian: kurs przed ceną, w tym samym limicie 25 s. Błąd odświeżenia trafia do logu (`Log.w`), żeby odczyt przez adb go pokazał – `NbpRates` połykał go bez śladu.
 - **Waluta, której brakuje w odpowiedzi,** zachowuje poprzedni kurs: nowe kursy scalać z zapisanymi, nie zastępować całości.
-- **Data kursu** = `TIME_PERIOD`. EBC publikuje kursy ok. 16:00 czasu środkowoeuropejskiego w dni robocze TARGET (bez 1.01, Wielkiego Piątku, Poniedziałku Wielkanocnego, 1.05, 25 i 26.12). Rano najświeższy jest więc kurs z poprzedniego dnia roboczego, tak jak dziś z NBP przed południem.
-- **Nieaktualny kurs** (dodane 19.12.2026): gdy kurs jest starszy niż 7 dni mimo próby odświeżenia, pod linią z kursem na karcie ceny stoi czerwony napis „Kurs nieaktualny – nie udało się pobrać nowszego” (`main_fx_stale`, 12 języków). Przeliczanie, alerty i powiadomienia się nie zmieniają. Najdłuższa zwykła przerwa EBC to 5 dni (Wielkanoc, Boże Narodzenie), więc napis oznacza trwały problem, np. zmianę adresu API. Kurs zapamiętany dawno temu (aplikacja długo nieużywana) pokazuje go dopiero po nieudanej próbie odświeżenia, żeby napis nie mignął zaraz po otwarciu aplikacji (`Rates.triedAt`, `FxRates.isStale`).
+- **Data kursu** to `time` z pliku. EBC publikuje kursy ok. 16:00 czasu środkowoeuropejskiego w dni robocze TARGET (bez 1.01, Wielkiego Piątku, Poniedziałku Wielkanocnego, 1.05, 25 i 26.12). Rano najświeższy jest więc kurs z poprzedniego dnia roboczego, tak jak z NBP przed południem.
+- **Nieaktualny kurs** (dodane 19.12.2026): gdy kurs jest starszy niż 7 dni mimo próby odświeżenia, pod linią z kursem na karcie ceny stoi czerwony napis „Kurs nieaktualny – nie udało się pobrać nowszego” (`main_fx_stale`, 12 języków). Przeliczanie, alerty i powiadomienia się nie zmieniają. Najdłuższa zwykła przerwa EBC to 5 dni (Wielkanoc, Boże Narodzenie), więc napis oznacza trwały problem, np. zmianę adresu pliku. Kurs zapamiętany dawno temu (aplikacja długo nieużywana) pokazuje go dopiero po nieudanej próbie odświeżenia, żeby napis nie mignął zaraz po otwarciu aplikacji (`Rates.triedAt`, `FxRates.isStale`).
 
 ### Wzór
 
@@ -62,65 +72,44 @@ Reguła wyboru ceny bez zmian (`PriceState.priceIn`): para bezpośrednia, jeśli
 - `NbpRates.kt` → `FxRates.kt`; `AppCurrency.nbpFallback` → `fxFallback`, `needsNbp` → `needsFx`.
 - Teksty w 12 językach: `main_fx_converted` i `error_no_fx` (NBP → EBC), `currency_source_nbp` → `currency_source_ecb`. PL: „przeliczone po kursie EBC (%1$s): 1 USD = %2$s %3$s”, „kurs EBC”, „Brak kursu EBC – nie można przeliczyć ceny na %1$s”.
 - **CoinGecko:** gdy cena na karcie pochodzi z CoinGecko, linia źródła dostaje dopisek „Powered by CoinGecko”. Wymaga tego regulamin API CoinGecko; dotyczy już wersji 1.1.14.
-- Wzmianki o NBP i host `api.nbp.pl` → `data-api.ecb.europa.eu` w `README.md`, `README.pl.md`, `docs/pl/README.md`, opisie fastlane `pl-PL` i komentarzach w kodzie (`MainScreen.kt`, `app/build.gradle.kts`).
+- Wzmianki o NBP i host `api.nbp.pl` → `www.ecb.europa.eu` w `README.md`, `README.pl.md`, `docs/pl/README.md`, opisie fastlane `pl-PL` i komentarzach w kodzie (`MainScreen.kt`, `app/build.gradle.kts`).
 - Changelog: ceny w walutach innych niż USD są przeliczane kursem EBC i mogą się różnić od kursu NBP o ułamek procenta (18.12.2026: +0,01% dla USD/PLN).
 
-### Zabezpieczenia przed kodem (zrobione 18.12.2026)
+### Zabezpieczenia przed kodem
 
-Najpierw wzorce i testy, dopiero potem kod aplikacji. Testy nie trafiają do APK – mogą tylko zatrzymać złą kompilację.
+Najpierw wzorce i testy, dopiero potem kod aplikacji: 18.12.2026, a przy zmianie API na plik jeszcze raz 19.12.2026. Testy nie trafiają do APK – mogą tylko zatrzymać złą kompilację.
 
-- **Wzorce** w `app/src/test/resources/fx/`, zapisane 18.12.2026 bajt w bajt:
-  - odpowiedź EBC na zapytanie aplikacji z `Accept: text/csv` (linie kończą się CRLF),
-  - ta sama odpowiedź przy `Accept: application/json` (SDMX-JSON – to dostałby dzisiejszy `Http.get`),
-  - tabela NBP 246/A/NBP/2026.
-
-  `.gitattributes` oznacza je `-text`. Git w tym repozytorium zamienia końce linii (`* text=auto`, `core.autocrlf=true`), więc bez tego test CRLF przestałby cokolwiek sprawdzać.
+- **Wzorce** w `app/src/test/resources/fx/`, zapisane bajt w bajt: plik EBC z kursami z 18.12.2026 i tabela NBP 246/A/NBP/2026 z tego samego dnia. `.gitattributes` oznacza je `-text`, bo Git w tym repozytorium zamienia końce linii (`* text=auto`, `core.autocrlf=true`).
 - **`RatesFixtures`:** liczby z tych plików i ceny, które 1.1.14 pokazuje dla BTC = 45 589,64 USD (`PRICES_1_1_14`).
-- **`NbpBaselineTest`** (przechodzi na 1.1.14) sprawdza trzy rzeczy:
-  - kod 1.1.14 liczy dokładnie `PRICES_1_1_14`,
-  - liczby w `RatesFixtures` zgadzają się z plikami,
-  - plik EBC ma CRLF.
-
-  Testy używające `NbpRates` znikną razem z nim; `PRICES_1_1_14` zostaje jako wzorzec.
-- **`EcbRatesTest`** nie kompiluje się, dopóki nie ma `FxRates` – to jego stan „czerwony”. Ma grupę testów na każdy błąd:
-  1. nagłówek: udawany EBC oddaje JSON przy `application/json`, jak prawdziwy; adres zapytania musi być taki jak we wzorcu,
-  2. końce linii: prawdziwa odpowiedź z CRLF, ta sama z LF, kolumny w innej kolejności; JSON, HTML, sam nagłówek i odpowiedź bez USD to błąd,
+- **`NbpBaselineTest`:** liczby w `RatesFixtures` zgadzają się z plikami, a `PRICES_1_1_14` z wynikiem niezmienionej kopii wzoru 1.1.14. Przed zmianą kodu te ceny policzył kod samej wersji 1.1.14.
+- **`EcbRatesTest`** ma grupę testów na każdy błąd:
+  1. zapytanie: adres pliku taki jak we wzorcu, a kurs dostaje każda waluta aplikacji oprócz EUR i ARS,
+  2. odczyt pliku: apostrofy i cudzysłowy, różne końce linii, kilka dni w jednym pliku (liczy się najnowszy). Strona HTML, JSON, kursy bez daty, brak USD albo kurs „N/A”, 0 lub „1,0704” to błąd,
   3. wzór: ceny w 12 walutach różnią się od `PRICES_1_1_14` najwyżej o 1% (18.12 różnica wynosiła najwyżej 0,29%). Do tego ceny w PLN, EUR i JPY muszą się dokładnie zgadzać z policzonymi ręcznie ze wzoru EBC,
-  4. migracja: ceny po przeniesieniu kursów NBP są identyczne z 1.1.14 (do 10⁻⁹), także z formatu 1.0; bez USD lub EUR migracji nie ma.
-- **`EcbLiveTest`:** prawdziwy EBC przez prawdziwy `Http.get`. To jedyne miejsce, którego udawany serwer nie sprawdzi. Uruchamiany tylko na żądanie (`BTC_ALERT_LIVE=1`), przed każdą kompilacją testową. Polecenie dostaje `--rerun`, bo inaczej Gradle może uznać testy za aktualne i nic nie uruchomić. W wyniku sprawdzam, że ten test się wykonał, a nie został pominięty.
-- **Błąd 5** (starsza wersja czyta kursy EBC jako NBP):
+  4. migracja: ceny po przeniesieniu kursów NBP są identyczne z 1.1.14 (do 10⁻⁹), także z formatu 1.0; bez USD lub EUR migracji nie ma,
+  5. nieaktualny kurs: najdłuższe zwykłe przerwy EBC (po 5 dni), granica 7 i 8 dni, cofnięty zegar telefonu, nieczytelna data; kurs sprzed miesiąca przed próbą odświeżenia, po nieudanej próbie, po odpowiedzi ze starym kursem i po nowym kursie.
+- **`EcbLiveTest`:** prawdziwy EBC przez prawdziwy `Http.get`; odpowiedź musi przyjść w ciągu 3 s, bo czeka na nią każde sprawdzenie ceny. To jedyne miejsce, którego udawany serwer nie sprawdzi. Uruchamiany tylko na żądanie (`BTC_ALERT_LIVE=1`), przed każdą kompilacją testową. Polecenie dostaje `--rerun`, bo inaczej Gradle może uznać testy za aktualne i nic nie uruchomić. W wyniku sprawdzam, że ten test się wykonał, a nie został pominięty.
+- **Starsza wersja nie może odczytać kursów EBC jako NBP:**
   - nowy klucz w `Prefs`, a stary zapis bez funkcji zapisu – kompilator nie pozwoli go nadpisać,
   - pole `perEur` zamiast `mids`: każde stare miejsce liczące wzorem NBP przestaje się kompilować, zamiast liczyć źle.
 
-**Interfejs ustalony przez testy:** `FxRates.Rates(perEur, date, fetchedAt)`, `latestUrl()`, `parseLatest(text, fetchedAt)` (zła odpowiedź → `IllegalArgumentException`), `fetchLatest(get, now)`, `merge(old, fresh)`, `fromNbp(mids, date)`, `convert(usd, currency, rates)` i `usdRate(currency, rates)`. `priceIn` przyjmuje `FxRates.Rates`.
+**Interfejs ustalony przez testy:** `FxRates.Rates(perEur, date, fetchedAt, triedAt)`, `parseLatest(text, fetchedAt)` (zła odpowiedź → `IllegalArgumentException`), `fetchLatest(get, now)`, `merge(old, fresh)`, `fromNbp(mids, date)`, `convert(usd, currency, rates)`, `usdRate(currency, rates)` i `isStale(rates)`. `priceIn` przyjmuje `FxRates.Rates`.
 
-**Kod części 1 (18.12.2026):**
+Każdy znany błąd wprowadziłem raz celowo i osobno, na kopii projektu. Testy złapały wszystkie:
 
-- `FxRates.kt` zastąpił `NbpRates.kt`.
-- `PriceDisplayTest` i `AmountInputTest` przeszły na kursy EBC, a `NbpBaselineTest` liczy `PRICES_1_1_14` niezmienioną kopią wzoru 1.1.14.
-- Przechodzą wszystkie 93 testy, także 13 testów `EcbRatesTest` (za pierwszym razem) i `EcbLiveTest` z prawdziwym EBC.
-
-Każdy znany błąd wprowadziłem raz celowo i osobno, a potem cofnąłem:
-
-| Celowy błąd | Wynik |
+| Celowy błąd | Co go złapało |
 | --- | --- |
-| `Accept: application/json` zamiast `text/csv` | nie przechodzi `asksTheEcbForCsv` („Not an ECB CSV answer”) |
-| `Http.get` pomija parametr `accept` | nie przechodzi `EcbLiveTest` z prawdziwym EBC (ten sam komunikat) |
-| `split("\n")` zamiast `lines()` | wszystkie przechodzą – `trim` i tak usuwa CR (druga ochrona) |
-| `split("\n")` i bez `trim` | nie przechodzą 4 testy: nagłówek kończy się „OBS_VALUE\r” |
-| odwrócony wzór | nie przechodzą 4 testy (EUR 48 799 zamiast 42 502) |
-| wzór bez dzielenia przez kurs USD | nie przechodzą 4 testy (EUR 45 590, o 7% za dużo) |
-| odwrócona migracja | nie przechodzą oba testy migracji |
-| nowe kursy zastępują stare zamiast scalać | nie przechodzi `currencyMissingFromTheAnswerKeepsItsOldRate` |
-
-Test na żywo: zmienna `BTC_ALERT_LIVE` dociera do testów, a `--rerun` wymusza wykonanie; bez zmiennej test jest pominięty.
-
-**Ostrzeżenie o nieaktualnym kursie (19.12.2026):** dwa testy w `EcbRatesTest`:
-
-- `rateOlderThanAWeekIsOutdated`: najdłuższe zwykłe przerwy EBC (po 5 dni), granica 7 i 8 dni, cofnięty zegar telefonu, nieczytelna data,
-- `oldRateIsOutdatedOnlyAfterAnAttemptToRefreshIt`: kurs sprzed miesiąca przed próbą odświeżenia, po nieudanej próbie, po odpowiedzi EBC ze starym kursem i po nowym kursie.
-
-Siedem celowych błędów testy złapały wszystkie: próg 4, 6 i 8 dni, bieżąca godzina albo czas udanego pobrania zamiast czasu próby, odwrócona różnica dni, nieczytelna data uznana za starą.
+| `Http.get` pomija parametr `accept` (wersja z API) | `EcbLiveTest` z prawdziwym EBC |
+| adres API zamiast adresu pliku | `asksForTheDailyFile` |
+| odczyt tylko apostrofów | `quotesAndLineBreaksDoNotMatter` |
+| z kilku dni najstarszy kurs albo najstarsza data | `ofSeveralDaysTheNewestCounts` (data dopiero po zaostrzeniu testu) |
+| brak kursu USD, kurs 0 albo kursy bez daty uznane za dobre | `wrongAnswersAreErrorsNotNewRates` |
+| waluty spoza aplikacji w kursach | 4 testy, m.in. `everyAppCurrencyExceptEurAndArsHasARate` |
+| odwrócony wzór | 8 testów (EUR 48 799 zamiast 42 502) |
+| wzór bez dzielenia przez kurs USD | 4 testy (EUR 45 590, o 7% za dużo) |
+| odwrócona migracja | oba testy migracji |
+| nowe kursy zastępują stare zamiast scalać | `currencyMissingFromTheAnswerKeepsItsOldRate` |
+| nieaktualny kurs: próg 4, 6 lub 8 dni, bieżąca godzina albo czas udanego pobrania zamiast czasu próby, odwrócona różnica dni, nieczytelna data uznana za starą | `rateOlderThanAWeekIsOutdated` i `oldRateIsOutdatedOnlyAfterAnAttemptToRefreshIt` |
 
 Dalej obowiązuje: bez zaliczonych testów nie ma APK, a testy jednostkowe idą w tym samym poleceniu co kompilacja.
 
@@ -344,7 +333,7 @@ Każdy nowy tekst jako zasób w `values/strings.xml` (angielski) i w 11 pozosta�
 - rano przez adb:
   - wszystkie sprawdzenia,
   - ceny w PLN zgodne z BTC/USDT × kurs EBC,
-  - data kursu w podpisie zmienia się po 16:00 na bieżący dzień roboczy – to wykrywa błąd nagłówka `Accept`. W dni bez kursów EBC (25–26.12, 1.01) data słusznie stoi.
+  - data kursu w podpisie zmienia się po 16:00 na bieżący dzień roboczy, czyli kursy się odświeżają. W dni bez kursów EBC (25–26.12, 1.01) data słusznie stoi.
 
 **Testy wykresu** (w dzień):
 

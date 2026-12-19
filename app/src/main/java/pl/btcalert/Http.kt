@@ -33,7 +33,7 @@ object Http {
 
     /**
      * GET returning the response body. Cancelling the coroutine aborts the request.
-     * [accept] – the format to ask for; some servers (the ECB) answer in it whatever the URL says.
+     * [accept] – the format to ask for: the ECB rates are XML, everything else is JSON.
      */
     suspend fun get(url: String, accept: String = "application/json"): String = suspendCancellableCoroutine { cont ->
         val call = client.newCall(

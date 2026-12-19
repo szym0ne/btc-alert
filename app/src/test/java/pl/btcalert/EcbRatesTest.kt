@@ -16,10 +16,11 @@ import java.time.ZoneId
 
 /**
  * ECB rates instead of NBP (version 1.2, docs/pl/spec-wykres.md, part 1), written before the new code
- * against real ECB answers. Each group guards against one mistake:
- *  1. Accept header – with `Accept: application/json` the ECB answers JSON, and the rate would silently stay old
+ * against the real ECB file. Each group guards against one mistake:
+ *  1. what the ECB is asked for – its daily file, which comes at once. The ECB data API gives the same rates, but
+ *     on 19.12.2026 it needed from 3 to over 50 s, and a check waits for them 10 s at most
  *     (the real `Http.get` call is checked by EcbLiveTest),
- *  2. line endings – the ECB ends lines with CR LF,
+ *  2. reading the file – a wrong answer must not pass for new rates,
  *  3. direction of the formula – ECB rates are units per 1 EUR, NBP rates were PLN per 1 unit,
  *  4. moving the rates saved by 1.1.14 (and 1.0) to the new form.
  * The 5th mistake – an older version reading ECB rates as NBP ones – is prevented in Prefs:
@@ -29,75 +30,77 @@ class EcbRatesTest {
 
     private val now = 1_800_000_000_000L
     private val snapshot = PriceState.Snapshot(priceUsd = BTC_USD, updatedAt = now, source = PriceSource.BINANCE_REST)
-    private val csv = RatesFixtures.text(RatesFixtures.ECB_CSV)
+    private val xml = RatesFixtures.text(RatesFixtures.ECB_XML)
 
-    private fun ecb() = FxRates.parseLatest(csv, fetchedAt = now)
+    private fun ecb() = FxRates.parseLatest(xml, fetchedAt = now)
 
     private fun assertClose(message: String, expected: Double, actual: Double, relative: Double) =
         assertEquals(message, expected, actual, expected * relative)
 
-    // --- 1. Accept header ---
+    // --- 1. What the ECB is asked for ---
 
     @Test
-    fun asksTheEcbForCsv() {
-        var asked: String? = null
-        // Behaves like the real ECB (checked 18.12.2026): JSON when asked for JSON, otherwise the CSV from the URL.
-        val fakeEcb: suspend (String, String) -> String = { url, accept ->
-            asked = url
-            RatesFixtures.text(if ("application/json" in accept) RatesFixtures.ECB_JSON else RatesFixtures.ECB_CSV)
-        }
-        val rates = runBlocking { FxRates.fetchLatest(get = fakeEcb, now = now) }
-        assertEquals(RatesFixtures.ECB_LATEST_URL, asked)
+    fun asksForTheDailyFile() {
+        val asked = mutableListOf<String>()
+        val rates = runBlocking { FxRates.fetchLatest(get = { url, _ -> asked += url; xml }, now = now) }
+        assertEquals(listOf(RatesFixtures.ECB_DAILY_URL), asked)
         assertEquals(ECB_PER_EUR, rates.perEur)
         assertEquals(DATE, rates.date)
         assertEquals(now, rates.fetchedAt)
     }
 
     @Test
-    fun asksForEveryAppCurrencyExceptEurAndArs() {
-        assertEquals(RatesFixtures.ECB_LATEST_URL, FxRates.latestUrl())
+    fun everyAppCurrencyExceptEurAndArsHasARate() {
+        // EUR is the base and ARS has no ECB rate. The other currencies of the file are not needed.
+        val converted = Currencies.all.filter { it.needsFx && it.code != "eur" }.map { it.upper }
+        assertEquals((converted + "USD").toSet(), ecb().perEur.keys)
     }
 
+    // --- 2. Reading the file ---
+
     @Test
-    fun jsonAnswerIsAnErrorNotOldRates() {
-        assertThrows(IllegalArgumentException::class.java) {
-            FxRates.parseLatest(RatesFixtures.text(RatesFixtures.ECB_JSON), fetchedAt = now)
+    fun quotesAndLineBreaksDoNotMatter() {
+        // The ECB itself writes its 90-day file with double quotes and in one line.
+        val same = listOf(
+            xml.replace('\'', '"'), xml.replace(Regex("[\n\t]"), ""), xml.replace("\n", "\r\n"), "\uFEFF$xml",
+            xml.replace('\'', '"').replace(Regex("[\n\t]"), ""),
+        )
+        for (text in same) {
+            assertTrue(text != xml)
+            val rates = FxRates.parseLatest(text, fetchedAt = now)
+            assertEquals(ECB_PER_EUR, rates.perEur)
+            assertEquals(DATE, rates.date)
         }
     }
 
     @Test
-    fun otherWrongAnswersAreErrors() {
-        val headerOnly = "KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE\r\n"
-        val withoutUsd = csv.lines().filterNot { ",USD," in it }.joinToString("\r\n")
-        for (answer in listOf("", "<html><body>Service unavailable</body></html>", headerOnly, withoutUsd)) {
+    fun ofSeveralDaysTheNewestCounts() {
+        // The koruna has no rate on the last day, so the one from the day before stays.
+        val day = "<Cube time='$DATE'>" + xml.substringAfter("<Cube time='$DATE'>").substringBefore("</Cube>").replace("'CZK'", "'XXX'") + "</Cube>"
+        val dayBefore = "<Cube time='2026-12-17'><Cube currency='USD' rate='1.0711'/><Cube currency='CZK' rate='24.495'/></Cube>"
+        for (days in listOf(day + dayBefore, dayBefore + day)) {
+            val rates = FxRates.parseLatest("<Envelope><Cube>$days</Cube></Envelope>", fetchedAt = now)
+            assertEquals(ECB_PER_EUR + ("CZK" to 24.495), rates.perEur)
+            assertEquals(DATE, rates.date)
+        }
+    }
+
+    @Test
+    fun wrongAnswersAreErrorsNotNewRates() {
+        val wrong = listOf(
+            "",
+            "<html><body>Service unavailable</body></html>",
+            "{\"header\":{\"id\":\"1835f403\"},\"dataSets\":[]}",
+            xml.replace("time='$DATE'", ""), // rates of an unknown day
+            xml.lines().filterNot { "'USD'" in it }.joinToString("\n"),
+            xml.replace("rate='1.0704'", "rate='N/A'"),
+            xml.replace("rate='1.0704'", "rate='0'"),
+            xml.replace("rate='1.0704'", "rate='1,0704'"),
+        )
+        for (answer in wrong) {
+            assertTrue(answer != xml)
             assertThrows(answer, IllegalArgumentException::class.java) { FxRates.parseLatest(answer, fetchedAt = now) }
         }
-    }
-
-    // --- 2. Line endings ---
-
-    @Test
-    fun readsTheRealAnswerWithCrLf() {
-        assertTrue("the saved answer must keep CR LF (.gitattributes -text)", "\r\n" in csv)
-        val rates = ecb()
-        assertEquals(ECB_PER_EUR, rates.perEur)
-        assertEquals(DATE, rates.date)
-        assertEquals(now, rates.fetchedAt)
-    }
-
-    @Test
-    fun readsTheSameAnswerWithLf() {
-        assertEquals(ECB_PER_EUR, FxRates.parseLatest(csv.replace("\r\n", "\n"), fetchedAt = now).perEur)
-    }
-
-    @Test
-    fun findsColumnsByName() {
-        // The same answer with the columns in another order.
-        val reordered = csv.lines().filter { it.isNotEmpty() }.joinToString("\r\n") { line ->
-            val f = line.split(",")
-            listOf(f[7], f[6], f[2], f[0]).joinToString(",")
-        }
-        assertEquals(ECB_PER_EUR, FxRates.parseLatest(reordered, fetchedAt = now).perEur)
     }
 
     @Test

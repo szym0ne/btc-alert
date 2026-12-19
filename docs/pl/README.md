@@ -307,22 +307,23 @@ cena_X = cena_USD ÷ kurs_USD/EUR × kurs_X/EUR     (np. X = PLN, GBP, CZK; dla 
 
 Przykład z 18.12.2026: 45 589,64 USD ÷ 1,0704 × 4,4383 ≈ 189 033 PLN.
 
-- Źródło: darmowe API EBC, bez klucza, jedno zapytanie o wszystkie waluty (`FxRates.kt`):
-  `https://data-api.ecb.europa.eu/service/data/EXR/D.USD+JPY+GBP+CHF+CNY+CAD+AUD+MXN+BRL+PLN+CZK+TRY.EUR.SP00.A?lastNObservations=1&format=csvdata&detail=dataonly`
-- Zapytanie ma nagłówek `Accept: text/csv`. Przy `application/json` EBC odpowiada w formacie
-  SDMX-JSON mimo `format=csvdata`, a takiej odpowiedzi aplikacja nie przyjmuje. Odpowiedź to CSV
-  z liniami zakończonymi CRLF: `OBS_VALUE` – ile jednostek waluty jest wart 1 EUR, `TIME_PERIOD` – data kursu.
+- Źródło: plik EBC z najnowszymi kursami wszystkich walut (ok. 1,5 KB, bez klucza), jedno zapytanie (`FxRates.kt`):
+  `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`. Aplikacja czyta z niego datę (`time`) i kurs
+  każdej swojej waluty (`rate`) – ile jej jednostek jest wart 1 EUR.
+- To te same kursy co w API EBC (`data-api.ecb.europa.eu`), ale plik przychodzi od razu. 19.12.2026 API
+  odpowiadało na takie pytanie przeważnie po 3–50 s, a plik po 0,2 s. Sprawdzenie ceny czeka na kurs
+  najwyżej 10 s.
 - EBC publikuje kursy **w dni robocze TARGET, ok. 16:00** czasu środkowoeuropejskiego (bez 1.01,
   Wielkiego Piątku, Poniedziałku Wielkanocnego, 1.05, 25 i 26.12). Przed 16:00, w weekendy i święta
   najnowszy jest kurs z poprzedniego dnia roboczego.
 - Aplikacja pobiera kursy **najwyżej raz na godzinę** i zapamiętuje je. Gdy EBC jest chwilowo
-  niedostępny albo odpowie czymś innym niż CSV, aplikacja używa ostatnich zapamiętanych kursów,
+  niedostępny albo odpowie czymś innym niż plik z kursami, aplikacja używa ostatnich zapamiętanych kursów,
   a błąd trafia do logu (znacznik `FxRates`, widoczny przez adb). Waluta, której zabraknie
   w odpowiedzi, zachowuje poprzedni kurs.
 - Gdy najnowszy znany kurs jest **starszy niż tydzień** mimo próby odświeżenia, pod linią z kursem
   pojawia się czerwony napis „Kurs nieaktualny – nie udało się pobrać nowszego”. Ceny i alerty działają
   dalej na tym kursie, a powiadomienia się nie zmieniają. Najdłuższa zwykła przerwa EBC (Wielkanoc,
-  Boże Narodzenie) to 5 dni, więc napis oznacza trwały problem, np. zmianę adresu API.
+  Boże Narodzenie) to 5 dni, więc napis oznacza trwały problem, np. zmianę adresu pliku.
 - Jeśli kursu nie ma wcale (pierwsze uruchomienie bez dostępu do EBC), przeliczona cena nie jest
   wyświetlana, a alerty w tej walucie są wstrzymane do czasu pobrania kursu. Aplikacja nie
   porównuje progów np. w PLN z ceną w USD.
@@ -551,7 +552,7 @@ APK trafi do `app\build\outputs\apk\debug\app-debug.apk`. Kontrola jakości: `.\
 testy (pola z kwotą, wybór ceny, waluty i przeliczanie kursami EBC, alerty): `.\gradlew.bat testDebugUnitTest`.
 
 Testy kursów korzystają z prawdziwych odpowiedzi serwerów, zapisanych bajt w bajt
-w `app\src\test\resources\fx` (`.gitattributes`: `-text`, bo odpowiedź EBC ma końce linii CRLF).
+w `app\src\test\resources\fx` (`.gitattributes`: `-text`, żeby Git nie zmieniał w nich końców linii).
 Test z prawdziwym EBC wymaga internetu, więc uruchamia się go osobno, przed każdą kompilacją testową
 (`--rerun`, bo inaczej Gradle może uznać testy za aktualne i nic nie uruchomić):
 
@@ -609,5 +610,5 @@ $env:BTC_ALERT_LIVE = "1"; .\gradlew.bat testDebugUnitTest --tests pl.btcalert.E
 ## Dokumentacja zewnętrzna
 
 - [Binance – WebSocket Streams](https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams)
-- [EBC – API kursów walut (ECB Data Portal)](https://data.ecb.europa.eu/help/api/overview)
+- [EBC – kursy referencyjne i pliki z nimi](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html)
 - [CoinGecko – API](https://www.coingecko.com/en/api)

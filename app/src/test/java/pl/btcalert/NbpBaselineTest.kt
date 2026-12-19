@@ -36,20 +36,13 @@ class NbpBaselineTest {
     }
 
     @Test
-    fun ecbFileEndsLinesWithCrLfAndHoldsTheseRates() {
-        val file = RatesFixtures.text(RatesFixtures.ECB_CSV)
-        val lines = file.split("\n").dropLast(1) // the answer ends with a line break
-        assertEquals(13, lines.size) // header + 12 currencies
-        assertTrue("every line ends with CR LF", lines.all { it.endsWith("\r") })
-        val rows = lines.drop(1).map { it.removeSuffix("\r").split(",") }
-        assertTrue(rows.all { it[6] == DATE })
-        assertEquals(RatesFixtures.ECB_PER_EUR, rows.associate { it[2] to it[7].toDouble() })
-    }
-
-    @Test
-    fun theOldAcceptHeaderGetsJsonFromTheEcb() {
-        val file = RatesFixtures.text(RatesFixtures.ECB_JSON)
-        assertTrue(file.startsWith("{") && file.contains("\"dataSets\""))
+    fun ecbNumbersComeFromTheEcbFile() {
+        // Read without the app's code: every rate has a line of its own.
+        val lines = RatesFixtures.text(RatesFixtures.ECB_XML).lines().map { it.trim() }
+        assertEquals(listOf("<Cube time='$DATE'>"), lines.filter { "time=" in it })
+        val rates = lines.filter { it.startsWith("<Cube currency='") }.map { it.split('\'') }.associate { it[1] to it[3].toDouble() }
+        assertEquals(29, rates.size)
+        for ((code, rate) in RatesFixtures.ECB_PER_EUR) assertEquals(code, rate, rates.getValue(code), 0.0)
     }
 
     @Test

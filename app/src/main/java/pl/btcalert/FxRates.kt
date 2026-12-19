@@ -36,20 +36,23 @@ object FxRates {
     private val codes: List<String> =
         listOf("USD") + Currencies.all.filter { it.needsFx && it.code != "eur" }.map { it.upper }
 
-    /** The ECB answers CSV only to this header – to `application/json` it sends SDMX-JSON despite `format=csvdata`. */
-    private const val CSV = "text/csv"
+    /**
+     * The newest rates in one small file meant for programs. Not the ECB data API (data-api.ecb.europa.eu) with the
+     * same rates: on 19.12.2026 it mostly needed 3 to over 50 s, and every check waits for the rates first.
+     */
+    private const val LATEST_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
     private const val MAX_AGE_MS = 60 * 60 * 1000L
     private const val TAG = "FxRates"
-    private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
+
+    /** A day or a rate in an ECB file, see [parse]. */
+    private val CUBE = Regex("""time=['"](\d{4}-\d{2}-\d{2})['"]|currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]""")
 
     @Volatile
     private var cached: Rates? = null
     private val mutex = Mutex()
 
-    /** One request for the newest rate of every currency. */
-    fun latestUrl(): String =
-        "https://data-api.ecb.europa.eu/service/data/EXR/D.${codes.joinToString("+")}.EUR.SP00.A" +
-            "?lastNObservations=1&format=csvdata&detail=dataonly"
+    /** One rate from an ECB file: on [day] 1 EUR was worth [perEur] units of [code]. */
+    data class DayRate(val code: String, val day: String, val perEur: Double)
 
     fun current(context: Context): Rates? =
         cached ?: Prefs(context).fxRates?.also { cached = it }
@@ -78,36 +81,34 @@ object FxRates {
     suspend fun fetchLatest(
         get: suspend (url: String, accept: String) -> String = { url, accept -> Http.get(url, accept) },
         now: Long = System.currentTimeMillis(),
-    ): Rates = parseLatest(get(latestUrl(), CSV), now)
+    ): Rates = parseLatest(get(LATEST_URL, "text/xml"), now)
 
     /**
-     * Reads the ECB answer: CSV with a header, columns found by name. The ECB ends lines with CR LF.
-     * @throws IllegalArgumentException when it is not such an answer (e.g. JSON or an error page)
-     * or has no valid USD rate – a wrong answer must not pass for new rates.
+     * The newest rate of every currency in an ECB file.
+     * @throws IllegalArgumentException when there is no valid USD rate – a wrong answer must not pass for new rates.
      */
     fun parseLatest(text: String, fetchedAt: Long): Rates {
-        val lines = text.removePrefix("\uFEFF").lines().filter { it.isNotBlank() }
-        require(lines.isNotEmpty()) { "Empty ECB answer" }
-        val header = fields(lines.first())
-        val currencyAt = header.indexOf("CURRENCY")
-        val dayAt = header.indexOf("TIME_PERIOD")
-        val valueAt = header.indexOf("OBS_VALUE")
-        require(currencyAt >= 0 && dayAt >= 0 && valueAt >= 0) { "Not an ECB CSV answer: ${lines.first().take(60)}" }
-        val wanted = codes.toSet()
-        val newest = HashMap<String, Pair<String, Double>>() // currency → (day, rate)
-        for (line in lines.drop(1)) {
-            val f = fields(line)
-            val code = f.getOrNull(currencyAt)?.takeIf { it in wanted } ?: continue
-            val day = f.getOrNull(dayAt)?.takeIf { DAY.matches(it) } ?: continue
-            val rate = f.getOrNull(valueAt)?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: continue
-            val known = newest[code]
-            if (known == null || day >= known.first) newest[code] = day to rate
+        val newest = HashMap<String, DayRate>()
+        for (rate in parse(text)) {
+            val known = newest[rate.code]
+            if (known == null || rate.day >= known.day) newest[rate.code] = rate
         }
         require("USD" in newest) { "No USD rate in the ECB answer" }
-        return Rates(newest.mapValues { it.value.second }, newest.values.maxOf { it.first }, fetchedAt)
+        return Rates(newest.mapValues { it.value.perEur }, newest.values.maxOf { it.day }, fetchedAt)
     }
 
-    private fun fields(line: String): List<String> = line.split(',').map { it.trim().removeSurrounding("\"") }
+    /** Rates from an ECB file: `<Cube time='2026-12-18'><Cube currency='USD' rate='1.0704'/>…</Cube>`. */
+    private fun parse(xml: String): List<DayRate> {
+        val rates = mutableListOf<DayRate>()
+        var day: String? = null
+        for (cube in CUBE.findAll(xml)) {
+            val (time, code, rate) = cube.destructured
+            if (time.isNotEmpty()) day = time
+            val perEur = rate.toDoubleOrNull() ?: continue
+            if (day != null && code in codes && perEur > 0) rates += DayRate(code, day, perEur)
+        }
+        return rates
+    }
 
     /** New rates over the remembered ones: a currency missing from the answer keeps its previous rate. */
     fun merge(old: Rates?, fresh: Rates): Rates =
