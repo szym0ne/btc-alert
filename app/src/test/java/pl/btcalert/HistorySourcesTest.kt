@@ -19,14 +19,12 @@ import pl.btcalert.ChartFixtures.text
 import pl.btcalert.ChartFixtures.zip
 import java.io.IOException
 import java.io.InputStream
-import java.net.ServerSocket
 import java.net.UnknownHostException
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.concurrent.thread
 
 /**
  * Which servers the chart asks, what it does when they fail, and what it remembers – with a fake internet
@@ -459,29 +457,6 @@ class HistorySourcesTest {
     }
 
     // --- Real HTTP code ---
-
-    /** A server on this computer: reads the request, answers with [answer] and closes the connection, or keeps it [open]. */
-    private fun withServer(answer: String, open: Boolean = false, block: suspend (url: String, request: () -> String) -> Unit) {
-        val server = ServerSocket(0)
-        val request = StringBuffer()
-        thread(isDaemon = true) {
-            runCatching {
-                while (true) {
-                    server.accept().use { s ->
-                        val reader = s.getInputStream().bufferedReader()
-                        while (true) {
-                            val line = reader.readLine()
-                            if (line.isNullOrEmpty()) break
-                            request.append(line).append('\n')
-                        }
-                        s.getOutputStream().apply { write(answer.toByteArray()); flush() }
-                        if (open) reader.read() // until the client hangs up
-                    }
-                }
-            }
-        }
-        server.use { runBlocking { withTimeout(10_000) { block("http://127.0.0.1:${it.localPort}/", request::toString) } } }
-    }
 
     @Test
     fun answerComesWithTheCodeAndRetryAfter() {

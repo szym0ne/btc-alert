@@ -333,11 +333,17 @@ Założenie „mniej niż 100 KB więcej” nie jest spełnione, ale przyrost o 
 - Kalendarz z Material3 to 113 KB, głównie napisy w ponad 70 językach. Resztę zajmuje kod wykresu, części Compose, których aplikacja dotąd nie używała, i nowe teksty w 12 językach.
 - Ostatni wariant to jeden wiersz w `app/build.gradle.kts` (`resourceConfigurations`). Zmienia jednak całą aplikację. Gdy pierwszego języka telefonu aplikacja nie ma, mogłaby pokazać się w następnym z listy telefonu zamiast po angielsku. Dlatego zostaje bez zmian.
 
+## Stare błędy w pobieraniu ceny
+
+Były już w 1.1.14, a wyszły na jaw 19.12.2026 przy pracy nad wykresem. Poprawki są w osobnych commitach:
+
+- **Zerwane połączenie** (`Http.get`): gdy połączenie zerwało się albo zamilkło w połowie odpowiedzi, zapytanie nigdy się nie kończyło. Sprawdzanie okresowe traciło wtedy po 25 s całe sprawdzenie, a w trybie „Na żywo” kursy walut mogły przestać się odświeżać aż do restartu aplikacji albo zapisania ustawień. Teraz takie zapytanie kończy się błędem: cenę podaje następny serwer, a kursy pobiera następna próba.
+
 ## Zmiany w istniejącym kodzie (lista zamknięta)
 
 | Plik | Zmiana |
 | --- | --- |
-| `Http.kt` | parametr `accept` z wartością domyślną jak dziś |
+| `Http.kt` | parametr `accept` z wartością domyślną jak dziś; zerwane połączenie to błąd („Stare błędy w pobieraniu ceny”) |
 | `NbpRates.kt` → `FxRates.kt` | EBC, nowy zapis, migracja, błąd w logu |
 | `Currencies.kt` | nowe nazwy `fxFallback`, `needsFx` |
 | `Prefs.kt` | nowy klucz kursów (stare tylko do odczytu), `chart_period` |
@@ -363,6 +369,7 @@ Każdy nowy tekst jako zasób w `values/strings.xml` (angielski) i w 11 pozosta�
 **Testy jednostkowe** (JUnit, przy każdej kompilacji; prawdziwe odpowiedzi serwerów zapisane bajt w bajt w `app/src/test/resources`):
 
 - `NbpBaselineTest` i `EcbRatesTest` – opisane w części 1 („Zabezpieczenia przed kodem”),
+- `HttpTest` – kod sieciowy alertów i kursów, z serwerem na tym samym komputerze: treść i kod odpowiedzi, połączenie zerwane w połowie, anulowanie, limity czasu,
 - `KlinesParseTest` – indeksy świecy, ostatni punkt to teraz, zegar telefonu spóźniony lub spieszący o godzinę, brak świec, odpowiedź ucięta albo inna niż świece; punkty z CoinGecko,
 - `EcbHistoryTest` – plik z historią kursów: te same kursy co w pliku dziennym, czytany tylko potrzebny początek, dni bez kursu, inna kolejność dni, plik ucięty albo inny,
 - `ChartMathTest`:
@@ -431,7 +438,7 @@ Część 2:
 
 Całość:
 
-- [ ] `PriceMonitorService`, alerty i powiadomienia działają bez zmian, a wszystkie testy przechodzą.
+- [ ] `PriceMonitorService`, alerty i powiadomienia działają bez zmian (poza sekcją „Stare błędy w pobieraniu ceny”), a wszystkie testy przechodzą.
 - [ ] Nie ma nowych zależności, a APK release rośnie najwyżej o ok. 270 KB (zob. „Rozmiar APK”).
 
 ## Makieta

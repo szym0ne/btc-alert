@@ -8,7 +8,6 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** Shared HTTP/WebSocket clients (OkHttp). */
@@ -46,13 +45,17 @@ object Http {
             }
 
             override fun onResponse(call: Call, response: Response) {
-                response.use {
-                    if (!it.isSuccessful) {
-                        cont.resumeWithException(IOException("HTTP ${it.code}"))
-                    } else {
-                        cont.resume(it.body?.string().orEmpty())
-                    }
-                }
+                // The connection can also break or go silent while the body is being read. OkHttp only logs an
+                // exception thrown from here, so until 1.1.14 such a request never ended: a check was lost after
+                // its 25 s, and in real time the exchange rates could stop refreshing until the app's restart.
+                cont.resumeWith(
+                    runCatching {
+                        response.use {
+                            if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
+                            it.body?.string().orEmpty()
+                        }
+                    },
+                )
             }
         })
     }

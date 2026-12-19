@@ -237,6 +237,10 @@ Od 1.1.14 brak internetu (np. tryb samolotowy: nie da się rozwiązać żadnego 
 „Brak internetu – nie udało się pobrać ceny” zamiast angielskiego komunikatu Androida o CoinGecko
 (`NoInternetException`).
 
+Jedno zapytanie trwa najwyżej 10 s, a całe sprawdzenie 25 s. Gdy połączenie zerwie się albo zamilknie
+w połowie odpowiedzi, to też błąd i aplikacja pyta następny serwer. Do 1.1.14 takie zapytanie nigdy się
+nie kończyło, więc przepadało całe sprawdzenie, a w trybie na żywo mogło stanąć odświeżanie kursów walut.
+
 Binance podaje cenę w dolarach w parze **BTC/USDT**. USDT to stablecoin powiązany z dolarem
 (≈ 1 USD), dlatego aplikacja traktuje tę cenę jako cenę w USD.
 
@@ -573,7 +577,7 @@ $env:JAVA_HOME = "<folder z JDK 17>"
 ```
 
 APK trafi do `app\build\outputs\apk\debug\app-debug.apk`. Kontrola jakości: `.\gradlew.bat lintDebug`,
-testy (pola z kwotą, wybór ceny, waluty i przeliczanie kursami EBC, alerty, wykres): `.\gradlew.bat testDebugUnitTest`.
+testy (pola z kwotą, pobieranie i wybór ceny, waluty i przeliczanie kursami EBC, alerty, wykres): `.\gradlew.bat testDebugUnitTest`.
 
 Testy kursów i wykresu korzystają z prawdziwych odpowiedzi serwerów, zapisanych bajt w bajt
 w `app\src\test\resources` (`.gitattributes`: `-text`, żeby Git nie zmieniał w nich końców linii).
