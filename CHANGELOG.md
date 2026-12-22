@@ -2,18 +2,37 @@
 
 Detailed notes for every test build (in Polish): [docs/pl/CHANGELOG.md](docs/pl/CHANGELOG.md).
 
-## 1.2 – in testing
+## 1.2.9 – in testing
 
-Changes since 1.1.14:
+Changes since 1.1.14, made in test builds 1.2–1.2.9:
 
 - Price chart: “Chart” on the price card shows the price of BTC in the currency of the card – from
   the last 24 hours to 5 years, everything since August 2017, or days picked from a calendar.
   With lines at your minimum and maximum while monitoring is on, the price and date under your
-  finger, and full screen. In currencies other than USD and ARS every point is converted at the
-  exchange rate of its own time.
+  finger, and full screen. One point of the line can stand for a whole week, so where the price
+  got to your minimum or maximum and the line does not show it, a short mark does, with the
+  lowest or highest price under your finger. A label of those lines that would hide the price
+  moves along its line. In currencies other than USD and ARS every point is converted at the
+  exchange rate of its own time. When a new chart cannot be downloaded, for example without
+  internet, the last one stays for up to 24 hours, dimmed, with a message and the time of its price;
+  a finger still shows any of its prices.
 - Exchange rates come from the European Central Bank instead of the National Bank of Poland.
-  After the update your alerts keep working with the rates already on the phone until the first
-  new ones arrive. If the app cannot get a rate newer than a week, the price card says so in red.
+  New rates come out on working days at about 16:00 CET, and the app asks for them once, at the
+  first price check after that; if they are late, again every 5 minutes until 17:00, then every
+  hour until midnight; the chart keeps its file of past rates by the same rule. After the update
+  your alerts keep working with the rates already on the phone (marked “NBP”) until the first new
+  ones arrive.
+  If the app cannot get a rate newer than a week, the price card says so in red. Android 14 and
+  older do not know the issuer of the ECB website’s certificate, so the app carries that issuer’s
+  root certificates and trusts them only for that website.
+- “Save” first takes the old alerts off the list, then saves your minimum and maximum and checks
+  the price. Until now an alert stayed there unchanged until a new one replaced it, even when its
+  threshold was no longer set.
+- Fix (Xiaomi HyperOS): in the night test of 19/20 December the sound of two alerts came 27 and 65
+  seconds late, because HyperOS let the phone fall asleep right after the check. The app now keeps
+  the phone awake by itself until the sound is played (new permission: prevent phone from sleeping).
+- Fix: with a currency picked on the price card but not saved, “Refresh now” did not refresh the
+  price in EUR, JPY, MXN, BRL, TRY and ARS, which comes from their own pairs on Binance.
 - Fix: when the connection broke in the middle of an answer, the whole price check was lost, and
   in the real-time mode the exchange rates could stop refreshing. Now the app asks the next server.
 - Fix: with Binance unavailable, the price in ARS came from CoinGecko, which converts pesos at

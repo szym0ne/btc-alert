@@ -8,10 +8,12 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
 import java.util.zip.ZipInputStream
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.pow
 
 /** Candle lengths of Binance used by the chart, from the shortest; [code] – as in the request. */
@@ -84,6 +86,26 @@ data class PriceAxis(val bottom: Double, val top: Double, val lines: List<Double
 enum class LinePlace { ON_CHART, ABOVE, BELOW }
 
 data class ThresholdLine(val side: AlertSide, val price: Double, val place: LinePlace)
+
+/**
+ * A mark from the line at point [index] to [price]: within that candle the price got past the [side] threshold, which the
+ * line does not show. [price] is the candle's lowest price (minimum) or its highest (maximum) – the finger shows it too.
+ */
+data class Touch(val index: Int, val price: Double, val side: AlertSide)
+
+/** Where a threshold label goes: the left edge and top of its box (the text with its background), in pixels of the plot. */
+data class LabelBox(val left: Float, val top: Float)
+
+/** What the chart draws in each pixel column: from [top] to [bottom] (y grows down); top > bottom where nothing is. */
+class Drawn(val top: FloatArray, val bottom: FloatArray) {
+    /** How much of column [c] lies between [y0] and [y1]. */
+    fun inBand(c: Int, y0: Float, y1: Float): Float {
+        if (c < 0 || c >= top.size) return 0f
+        val from = max(top[c], y0)
+        val to = min(bottom[c], y1)
+        return if (to > from) to - from else 0f
+    }
+}
 
 /** Alerts as saved on the main screen – never the amounts typed in there without "Save". */
 data class AlertSettings(val monitoring: Boolean, val currency: String, val min: Double?, val max: Double?)
@@ -238,6 +260,20 @@ object ChartMath {
         return PriceAxis(bottom, top, roundLines(bottom, top))
     }
 
+    /**
+     * Prices the axis has to cover: those of the line and the ends of the [touches] – but these at most a quarter of
+     * the line's span beyond it, so that a single wrong trade (BTC/ARS at 299 299 299 on 7.07.2025, twice the price)
+     * does not flatten the line. A mark that goes further ends at the edge of the chart.
+     */
+    fun axisPrices(points: List<PricePoint>, touches: List<Touch>): List<Double> {
+        val prices = points.map { it.price }
+        if (touches.isEmpty()) return prices
+        val lowest = prices.min()
+        val highest = prices.max()
+        val more = (highest - lowest) / 4
+        return prices + touches.map { it.price.coerceIn(lowest - more, highest + more) }
+    }
+
     /** 3–5 lines at multiples of 1, 2, 2.5 or 5 × 10ⁿ: the smallest step with no more than 5 of them. */
     private fun roundLines(bottom: Double, top: Double): List<Double> {
         var unit = 10.0.pow(floor(log10(top - bottom)) - 1)
@@ -259,14 +295,166 @@ object ChartMath {
      * a level line in EUR, because the exchange rate changes. None while monitoring is off: a line must not
      * show an alert that does not work (the price card follows the same rule, [AlertLogic.cardZone]).
      */
-    fun thresholdLines(alerts: AlertSettings, chartCurrency: String, axis: PriceAxis): List<ThresholdLine> {
+    fun thresholdLines(alerts: AlertSettings, chartCurrency: String, axis: PriceAxis): List<ThresholdLine> =
+        thresholds(alerts, chartCurrency).map { (side, price) ->
+            val place = if (price > axis.top) LinePlace.ABOVE else if (price < axis.bottom) LinePlace.BELOW else LinePlace.ON_CHART
+            ThresholdLine(side, price, place)
+        }
+
+    /** The thresholds that have lines on a chart in [chartCurrency] – see [thresholdLines]. */
+    private fun thresholds(alerts: AlertSettings, chartCurrency: String): List<Pair<AlertSide, Double>> {
         if (!alerts.monitoring || chartCurrency != alerts.currency) return emptyList()
-        return listOf(AlertSide.LOW to alerts.min, AlertSide.HIGH to alerts.max).mapNotNull { (side, price) ->
-            price?.let {
-                val place = if (it > axis.top) LinePlace.ABOVE else if (it < axis.bottom) LinePlace.BELOW else LinePlace.ON_CHART
-                ThresholdLine(side, it, place)
+        return listOf(AlertSide.LOW to alerts.min, AlertSide.HIGH to alerts.max).mapNotNull { (side, price) -> price?.let { side to it } }
+    }
+
+    /** At most one mark within this share of the chart's width, and none that close to where the line crosses the threshold. */
+    private const val TOUCH_SPACING = 0.02
+
+    /**
+     * Where the price got to a threshold line although the line does not show it: the candle's lowest price reached
+     * the minimum (or its highest the maximum), but the line across that candle stays on the other side at both ends.
+     * On a long period a drop of a few days hides inside a week. The deepest first, and at most one mark within 2%
+     * of the chart's width – also from where the line itself crosses the threshold, so that a price going back and
+     * forth around it does not smudge the line. Only candles crossed by the line: not the first point, nor the first
+     * after a gap in [parts]. CoinGecko has no candles, so it never gets a mark. Left to right.
+     */
+    fun touches(points: List<PricePoint>, parts: List<IntRange>, alerts: AlertSettings, chartCurrency: String): List<Touch> {
+        if (points.size < 2) return emptyList()
+        val near = (points.last().time - points.first().time) * TOUCH_SPACING
+        val crossed = parts.flatMap { it.drop(1) } // points with the line coming from the one before
+        return thresholds(alerts, chartCurrency).flatMap { (side, threshold) ->
+            val low = side == AlertSide.LOW
+            // As for an alert: exactly at the threshold counts.
+            fun reached(price: Double) = if (low) price <= threshold else price >= threshold
+            fun extreme(i: Int) = if (low) points[i].low else points[i].high
+            val taken = crossed.filter { reached(points[it - 1].price) != reached(points[it].price) }.map { points[it].time }.toMutableList()
+            crossed.filter { !reached(points[it - 1].price) && !reached(points[it].price) && reached(extreme(it)) }
+                .sortedBy { if (low) extreme(it) else -extreme(it) }
+                .filter { i -> taken.none { abs(it - points[i].time) < near }.also { free -> if (free) taken += points[i].time } }
+                .map { Touch(it, extreme(it), side) }
+        }.sortedBy { it.index }
+    }
+
+    /**
+     * Positions in [touches] of the marks of the point [index] – what the finger shows besides the closing price
+     * (since 1.2.5). The maximum's first: in the box under the finger it is above the minimum's, as on the chart.
+     */
+    fun touchesAt(touches: List<Touch>, index: Int): List<Int> =
+        touches.indices.filter { touches[it].index == index }.sortedBy { touches[it].side != AlertSide.HIGH }
+
+    // --- Threshold labels ---
+
+    /**
+     * What the chart draws, column by column of a plot [width] pixels wide: the parts of the line – [lines], each
+     * x0, y0, x1, y1, … with x growing – with their stroke, [half] above and below; lone points ([dots]: x, y, …)
+     * of [radius]; the marks ([rects]: left, top, right, bottom each).
+     */
+    fun drawn(width: Int, lines: List<FloatArray>, dots: FloatArray, radius: Float, rects: List<FloatArray>, half: Float): Drawn {
+        val n = max(width, 0)
+        val top = FloatArray(n) { Float.POSITIVE_INFINITY }
+        val bottom = FloatArray(n) { Float.NEGATIVE_INFINITY }
+        fun add(c: Int, from: Float, to: Float) {
+            if (c < 0 || c >= n) return
+            top[c] = min(top[c], from)
+            bottom[c] = max(bottom[c], to)
+        }
+        for (xy in lines) for (k in 0 until xy.size / 2 - 1) {
+            val x1 = xy[2 * k]
+            val y1 = xy[2 * k + 1]
+            val x2 = xy[2 * k + 2]
+            val y2 = xy[2 * k + 3]
+            if (x2 <= x1) {
+                add(floor(x1).toInt(), min(y1, y2) - half, max(y1, y2) + half)
+                continue
+            }
+            // The part of the segment within each column it crosses.
+            for (c in max(floor(x1).toInt(), 0)..min(floor(x2).toInt(), n - 1)) {
+                val ya = y1 + (y2 - y1) * (max(c.toFloat(), x1) - x1) / (x2 - x1)
+                val yb = y1 + (y2 - y1) * (min(c + 1f, x2) - x1) / (x2 - x1)
+                add(c, min(ya, yb) - half, max(ya, yb) + half)
             }
         }
+        for (k in 0 until dots.size / 2) {
+            val x = dots[2 * k]
+            val y = dots[2 * k + 1]
+            for (c in floor(x - radius).toInt()..floor(x + radius).toInt()) add(c, y - radius, y + radius)
+        }
+        for (r in rects) for (c in floor(r[0]).toInt() until ceil(r[2]).toInt()) add(c, r[1], r[3])
+        return Drawn(top, bottom)
+    }
+
+    /**
+     * Where the labels of [lines] go on a plot [width] × [height] pixels; [ys] – y of each line, [widths] and [heights] –
+     * of each label's box. As always: at the left edge, "max" above its line and "min" below its own (on the other side
+     * when there is no room), at the edge for a threshold beyond the axis, the second one next to the first where they
+     * would meet. But a label that hides something [drawn] there – counting also [clear] around it, so that it does not
+     * touch the line – goes along its line to where it hides the least (ties: the leftmost), or to the other side of its
+     * line ([pad] from it) when that hides less and does not reach the other threshold. Never over the other label: at
+     * least [gap] apart. Without any room (a plot narrower than the label) – as always.
+     */
+    fun labelBoxes(
+        lines: List<ThresholdLine>, ys: List<Float>, widths: List<Float>, heights: List<Float>,
+        width: Float, height: Float, drawn: Drawn, pad: Float, gap: Float, clear: Float,
+    ): List<LabelBox> {
+        val taken = mutableListOf<FloatArray>() // left, top, right, bottom of the boxes placed
+        return lines.indices.map { i ->
+            val line = lines[i]
+            val w = widths[i]
+            val h = heights[i]
+            val above = ys[i] - pad - h
+            val below = ys[i] + pad
+            val usual = when (line.place) {
+                LinePlace.ABOVE -> 0f
+                LinePlace.BELOW -> height - h
+                LinePlace.ON_CHART ->
+                    if (line.side == AlertSide.HIGH) (if (above >= 0) above else below)
+                    else (if (below + h <= height) below else above)
+            }
+            val other = lines.indices.firstOrNull { lines[it].side != line.side && lines[it].place == LinePlace.ON_CHART }?.let { ys[it] }
+            val otherSide = when {
+                line.place != LinePlace.ON_CHART -> null
+                line.side == AlertSide.HIGH && usual == above -> below.takeIf { it + h <= height && (other == null || it + h <= other - pad) }
+                line.side == AlertSide.LOW && usual == below -> above.takeIf { it >= 0 && (other == null || it >= other + pad) }
+                else -> null
+            }
+            var box: LabelBox? = null
+            var least = Float.MAX_VALUE
+            for (top in listOfNotNull(usual, otherSide)) {
+                val (left, hidden) = leastHidden(drawn, w, top, h, width - w, taken, gap, clear) ?: continue
+                if (hidden < least - 1e-3f) {
+                    least = hidden
+                    box = LabelBox(left, top)
+                }
+            }
+            val placed = box ?: LabelBox(taken.lastOrNull()?.takeIf { it[1] < usual + h && usual < it[3] }?.let { it[2] + gap } ?: 0f, usual)
+            taken += floatArrayOf(placed.left, placed.top, placed.left + w, placed.top + h)
+            placed
+        }
+    }
+
+    /**
+     * The left edge, in whole pixels from 0 to [maxLeft], of a box [w] wide from [top] to [top] + [h] that hides the least
+     * of [drawn], with [clear] around it; ties – the leftmost. Not within [gap] of the boxes [taken]. With what it hides;
+     * null when there is no such place.
+     */
+    private fun leastHidden(drawn: Drawn, w: Float, top: Float, h: Float, maxLeft: Float, taken: List<FloatArray>, gap: Float, clear: Float): Pair<Float, Float>? {
+        val n = drawn.top.size
+        val sum = DoubleArray(n + 1) // what the box would hide, summed column by column
+        for (c in 0 until n) sum[c + 1] = sum[c] + drawn.inBand(c, top - clear, top + h + clear)
+        var best = -1
+        var least = Double.MAX_VALUE
+        for (left in 0..floor(maxLeft).toInt()) {
+            val right = left + w
+            if (taken.any { it[1] < top + h && top < it[3] && left < it[2] + gap && it[0] < right + gap }) continue
+            val from = min(max(floor(left - clear).toInt(), 0), n)
+            val to = min(ceil(right + clear).toInt(), n)
+            val hidden = if (to > from) sum[to] - sum[from] else 0.0
+            if (hidden < least - 1e-3) {
+                least = hidden
+                best = left
+            }
+        }
+        return if (best < 0) null else best.toFloat() to least.toFloat()
     }
 
     /** Whether to explain under the chart why there are no threshold lines: the alerts are in another currency. */

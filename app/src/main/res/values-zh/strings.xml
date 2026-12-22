@@ -8,7 +8,8 @@
     <string name="main_source">来源：%1$s · %2$s</string>
     <string name="main_next_check">下次检查约在 %1$s</string>
     <string name="main_source_converted">基于 %2$s 的 %1$s · %3$s</string>
-    <string name="main_fx_converted">按欧洲央行汇率（%1$s）换算：1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">按欧洲央行汇率（%1$s）计算：%2$s</string>
+    <string name="main_fx_converted_nbp">按 NBP 汇率（%1$s）换算：%2$s</string>
     <string name="main_fx_stale">汇率已过时 – 无法获取更新的汇率</string>
     <string name="main_fx_loading">正在获取价格…</string>
     <string name="main_refresh">立即刷新</string>
@@ -176,6 +177,9 @@
     <string name="interval_gap_hint">两次检查之间的短暂涨跌可能不会被发现。</string>
     <string name="chart_open">走势图</string>
     <string name="chart_range">日期范围…</string>
+    <string name="chart_from">开始</string>
+    <string name="chart_to">结束</string>
+    <string name="chart_possible_dates">可选日期：%1$s</string>
     <string name="chart_24h">24 小时</string>
     <string name="chart_7d">7 天</string>
     <string name="chart_30d">30 天</string>
@@ -186,6 +190,8 @@
     <string name="chart_change">期间 %1$s（%2$s）</string>
     <string name="chart_lowest">期间最低价：%1$s（%2$s）</string>
     <string name="chart_highest">期间最高价：%1$s（%2$s）</string>
+    <string name="chart_candle_high">K线最高：%1$s</string>
+    <string name="chart_candle_low">K线最低：%1$s</string>
     <string name="chart_data_since">数据始于 %1$s</string>
     <string name="chart_alerts_currency">提醒以 %1$s 设置 – 其阈值显示在 %1$s 走势图上</string>
     <string name="chart_interval">%1$s · 间隔 %2$s</string>
@@ -196,6 +202,7 @@
     <string name="chart_error">无法加载走势图</string>
     <string name="chart_error_offline">无互联网连接 – 无法加载走势图</string>
     <string name="chart_error_unavailable">%1$s 走势图不可用</string>
+    <string name="chart_error_last_year">Binance 不可用 – CoinGecko 只有最近一年的价格</string>
     <string name="chart_error_wait">请求过多 – 请在 %1$s 后重试</string>
     <string name="chart_fullscreen">全屏</string>
     <string name="chart_fullscreen_exit">退出全屏</string>

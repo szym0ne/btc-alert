@@ -12,6 +12,7 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 import java.io.InputStream
+import java.net.UnknownHostException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -27,6 +28,25 @@ class HttpAnswer(val code: Int, val body: String, val retryAfter: Long?)
 /** Who the prices on the chart come from. */
 enum class ChartSource { BINANCE, COINGECKO }
 
+/**
+ * How long a chart up to now comes from memory, unless a newer price has been seen ([HistorySources.isUpToDate]): one
+ * candle of "24 h" takes as long, so none is missing. Up to 1.2.8 – a minute. It is downloaded again only when it is
+ * opened or returned to or a period is chosen, never while it is being looked at.
+ */
+private const val MAX_AGE_MS = 5 * 60_000L
+
+/** The same for CoinGecko, whose chart is not compared with newer prices ([PriceHistory.olderThan]). */
+private const val COINGECKO_MAX_AGE_MS = 60_000L
+
+/** How much older than another period a chart may be: the prices above them are nearly the same then. */
+private const val PERIODS_APART_MS = 60_000L
+
+/**
+ * How long a chart up to now can still be shown when a new one cannot be downloaded ([HistorySources.last]).
+ * CoinGecko does not allow keeping its prices longer, and "24 h" has nothing of the last day in it by then.
+ */
+private const val KEEP_MS = 24 * 3_600_000L
+
 /** Prices for the chart in one currency, oldest first. No [points] – there was no trading in that period. */
 data class PriceHistory(
     val points: List<PricePoint>,
@@ -34,9 +54,25 @@ data class PriceHistory(
     val interval: ChartInterval,
     /** When the first candle began, if that is later than the period (BTC/ARS is traded since June 2023). */
     val dataSince: Long?,
-    /** Until then the same prices come from memory; those of past days do not change any more. */
-    val validUntil: Long,
-)
+    /** Null – past days from Binance: they do not change any more, so they never get old. */
+    val downloadedAt: Long?,
+) {
+    /** No longer to come from memory; also when the phone's clock has been set back since the download. */
+    fun expired(now: Long): Boolean {
+        val maxAge = if (source == ChartSource.BINANCE) MAX_AGE_MS else COINGECKO_MAX_AGE_MS
+        return downloadedAt != null && now - downloadedAt !in 0 until maxAge
+    }
+
+    /**
+     * Whether a price downloaded at [seenAt], already seen on the card or on another period, is newer: after "Refresh
+     * now" such a chart looks like a mistake, so it is downloaded again before its time is over. Not from CoinGecko,
+     * though – it allows a few requests a minute, and the alerts may need them.
+     */
+    fun olderThan(seenAt: Long): Boolean = source == ChartSource.BINANCE && downloadedAt != null && downloadedAt < seenAt
+
+    /** Downloaded a day ago or earlier: not to be shown even without a newer one. */
+    fun tooOld(now: Long): Boolean = downloadedAt != null && downloadedAt <= now - KEEP_MS
+}
 
 /** Reasons for no chart that the screen explains. Any other [IOException] – a server failed. */
 sealed class ChartException(message: String, cause: Throwable? = null) : IOException(message, cause) {
@@ -49,6 +85,9 @@ sealed class ChartException(message: String, cause: Throwable? = null) : IOExcep
 
     /** The pair is suspended or withdrawn: Binance has no current prices for it. */
     class Unavailable(symbol: String) : ChartException("No current prices of $symbol")
+
+    /** Binance failed, and CoinGecko cannot stand in for it: it has only the prices of the last year. */
+    class OnlyLastYear(cause: Throwable) : ChartException("No prices older than a year (${cause.message})", cause)
 }
 
 /**
@@ -70,10 +109,16 @@ class HistorySources(
     private class Wanted(val symbol: String, val interval: ChartInterval, val query: String, val start: Long, val end: Long?)
 
     /** Rates of one currency and the dollar from the day [since] on. */
-    private class EcbRates(val since: LocalDate, val rates: List<FxRates.DayRate>, val fetchedAt: Long)
+    private class EcbRates(val since: LocalDate, val rates: List<FxRates.DayRate>, val fetchedAt: Long) {
+        /** The newest day in the file: the rates the ECB published last. */
+        val newest: String = rates.maxOfOrNull { it.day } ?: ""
+    }
 
     private val prices = Recent<PriceHistory>(20)
     private val ecbRates = Recent<EcbRates>(5)
+
+    /** What [load] gave, for [last]. */
+    private val charts = Recent<PriceHistory>(20)
 
     @Volatile
     private var binanceBlockedUntil = 0L
@@ -82,18 +127,50 @@ class HistorySources(
     private var coinGeckoBlockedUntil = 0L
 
     /**
-     * BTC price in [currency] over [range]; the days of [ChartRange.Days] are days in [zone]. Cancelling the
-     * coroutine stops the requests.
+     * BTC price in [currency] over [range]; the days of [ChartRange.Days] are days in [zone]. [cardAt] – when the price
+     * on the card was downloaded, 0 without one. Cancelling the coroutine stops the requests.
      * @throws IOException [NoInternetException], [ChartException] or the error of the last server asked.
      */
-    suspend fun load(currency: String, range: ChartRange, zone: ZoneId): PriceHistory = withContext(Dispatchers.Default) {
+    suspend fun load(currency: String, range: ChartRange, zone: ZoneId, cardAt: Long): PriceHistory =
+        chart(currency, range, zone, seenAt(currency, cardAt)).also { kept()[key(currency, range, zone)] = it }
+
+    /** Whether [chart] from [load] can stay on the screen that is opened again or returned to; [cardAt] as there. */
+    fun isUpToDate(chart: PriceHistory, currency: String, cardAt: Long): Boolean =
+        !chart.expired(clock()) && !chart.olderThan(seenAt(currency, cardAt))
+
+    /**
+     * When the newest price seen in [currency] was downloaded: on the card at [cardAt], or on the chart of any period.
+     * Without the second one, going from "7 days" back to a "24 h" four minutes older would move the price above the
+     * chart back in time. Up to a minute does not matter, so that going through the periods asks for nothing twice.
+     * CoinGecko stands in only while Binance is down – then an older chart is better than another question.
+     */
+    private fun seenAt(currency: String, cardAt: Long): Long {
+        val now = clock()
+        val onCharts = kept().all("$currency ").filter { it.source == ChartSource.BINANCE }.mapNotNull { it.downloadedAt }
+        val newest = onCharts.filter { it <= now }.maxOrNull() ?: return cardAt // later than now: the clock was set back
+        return max(cardAt, newest - PERIODS_APART_MS)
+    }
+
+    /**
+     * The chart that [load] gave the last time, unless it is over a day old – for when a new one cannot be downloaded,
+     * e.g. without internet (since 1.2.7). It is whole, in its currency, so it does not need exchange rates, which may
+     * be due again.
+     */
+    fun last(currency: String, range: ChartRange, zone: ZoneId): PriceHistory? = kept()[key(currency, range, zone)]
+
+    private fun kept(): Recent<PriceHistory> = charts.apply { removeIf { it.tooOld(clock()) } }
+
+    private fun key(currency: String, range: ChartRange, zone: ZoneId) = "$currency ${range.encode()} $zone"
+
+    private suspend fun chart(currency: String, range: ChartRange, zone: ZoneId, seenAt: Long): PriceHistory = withContext(Dispatchers.Default) {
         val converted = Currencies.needsFx(currency)
         val symbol = if (converted) "BTCUSDT" else Currencies.of(currency)?.binanceSymbol ?: throw ChartException.Unavailable(currency)
         val wanted = wanted(symbol, range, zone)
         // At the same time as the prices. Its failure waits for the result from Binance, so that without internet
         // the screen says just that.
         val rates = if (converted) async { attempt { ecbRates(currency, wanted) } } else null
-        val history = prices(wanted)
+        val remembered = remembered(wanted, seenAt)
+        val history = remembered ?: download(wanted)
         if (rates == null) return@withContext history
         if (history.points.isEmpty()) {
             rates.cancel()
@@ -104,7 +181,8 @@ class HistorySources(
         }.getOrElse {
             // An incomplete answer must not stay in memory – "Try again" would never help.
             if (it is IllegalArgumentException) ecbRates.clear()
-            throw ChartException.NoEcbRates(it)
+            // With the prices from memory only the ECB was asked, so it is the one to tell that there is no internet.
+            throw if (remembered != null && it is UnknownHostException) NoInternetException(it) else ChartException.NoEcbRates(it)
         }
         history.copy(points = ChartMath.convert(history.points, series))
     }
@@ -126,9 +204,13 @@ class HistorySources(
 
     // --- Prices ---
 
-    private suspend fun prices(wanted: Wanted): PriceHistory {
-        prices.removeIf { it.validUntil <= clock() }
-        prices[wanted.query]?.let { return it }
+    /** The prices downloaded before, if they are still good. */
+    private fun remembered(wanted: Wanted, seenAt: Long): PriceHistory? {
+        prices.removeIf { it.expired(clock()) }
+        return prices[wanted.query]?.takeUnless { it.olderThan(seenAt) }
+    }
+
+    private suspend fun download(wanted: Wanted): PriceHistory {
         if (clock() < binanceBlockedUntil) throw ChartException.TooManyRequests(binanceBlockedUntil)
         val errors = mutableListOf<Exception>()
         val sources = PriceSources.binanceHosts.map { host -> suspend { binance(host, wanted) } } +
@@ -144,7 +226,9 @@ class HistorySources(
                 errors += e
             }
         }
-        throw PriceSources.failure(errors)
+        val failure = PriceSources.failure(errors)
+        val tooOld = wanted.symbol == "BTCUSDT" && !coinGeckoHas(wanted)
+        throw if (tooOld && failure !is NoInternetException) ChartException.OnlyLastYear(failure) else failure
     }
 
     private suspend fun binance(host: String, wanted: Wanted): PriceHistory {
@@ -162,7 +246,7 @@ class HistorySources(
         if (upToNow && candles.isNotEmpty() && now - candles.last().time > DAY_MS) throw ChartException.Unavailable(wanted.symbol)
         // The last candle may reach beyond the chosen days (up to 2 days with "3d").
         val points = if (wanted.end == null) candles else candles.filter { it.time <= wanted.end }
-        return history(points, ChartSource.BINANCE, wanted.interval, wanted, if (upToNow) now + MAX_AGE_MS else Long.MAX_VALUE)
+        return history(points, ChartSource.BINANCE, wanted.interval, wanted, if (upToNow) now else null)
     }
 
     /**
@@ -193,28 +277,31 @@ class HistorySources(
         if (answer.code != 200) throw IOException("HTTP ${answer.code}")
         val points = ChartMath.parseCoinGecko(answer.body)
         // Also past days only for a minute: Binance has better data, and CoinGecko does not allow keeping its own.
-        return history(points, ChartSource.COINGECKO, ChartMath.stepOf(points), wanted, now + MAX_AGE_MS)
+        return history(points, ChartSource.COINGECKO, ChartMath.stepOf(points), wanted, now)
     }
 
-    private fun history(points: List<PricePoint>, source: ChartSource, interval: ChartInterval, wanted: Wanted, validUntil: Long): PriceHistory {
+    private fun history(points: List<PricePoint>, source: ChartSource, interval: ChartInterval, wanted: Wanted, downloadedAt: Long?): PriceHistory {
         // Two candles, not one: the newest may have begun during the download, or the phone's clock is a bit slow.
         val late = points.firstOrNull()?.takeIf { it.since > wanted.start + 2 * interval.millis }
-        return PriceHistory(points, source, interval, late?.since, validUntil)
+        return PriceHistory(points, source, interval, late?.since, downloadedAt)
     }
 
     // --- ECB rates ---
 
     /**
      * Rates for [wanted] from a week earlier: on days off there are none, so the chart may begin with one from
-     * before. New ones come once a day, so they are good for an hour – also for any shorter period.
+     * before. The ECB publishes new ones once a working day, at about 16:00 Frankfurt time, so they are good by the
+     * same rule as the rates of the alerts ([FxRates.isDue]; up to 1.2.5 for an hour) – also for any shorter period.
+     * With the phone's clock set back they are asked for again.
      */
     private suspend fun ecbRates(currency: String, wanted: Wanted): List<FxRates.DayRate> {
         val since = Instant.ofEpochMilli(wanted.start - WEEK_MS).atZone(ChartMath.FRANKFURT).toLocalDate()
+        val now = clock()
         ecbRates[currency]?.let {
-            if (it.since <= since && clock() - it.fetchedAt in 0 until HOUR_MS) return it.rates
+            if (it.since <= since && now >= it.fetchedAt && !FxRates.isDue(it.newest, it.fetchedAt, now)) return it.rates
         }
         val rates = ecbHistory { ChartMath.readEcbHistory(it, currency, since) }
-        ecbRates[currency] = EcbRates(since, rates, clock())
+        ecbRates[currency] = EcbRates(since, rates, now)
         return rates
     }
 
@@ -236,6 +323,10 @@ class HistorySources(
         @Synchronized
         operator fun get(key: String): T? = map[key]
 
+        /** All those with keys beginning with [prefix]. */
+        @Synchronized
+        fun all(prefix: String): List<T> = map.filterKeys { it.startsWith(prefix) }.values.toList()
+
         @Synchronized
         operator fun set(key: String, value: T) {
             map[key] = value
@@ -256,8 +347,6 @@ class HistorySources(
         private const val WEEK_MS = 7 * DAY_MS
         private const val YEAR_MS = 365 * DAY_MS
 
-        /** A chart up to now is downloaded again after a minute – only when it is opened or returned to. */
-        private const val MAX_AGE_MS = 60_000L
         private const val COINGECKO_PAUSE_MS = 30_000L
 
         /** How long to wait when the server does not say. */
@@ -268,8 +357,15 @@ class HistorySources(
         private val FIRST_DAY: Long = FIRST_DATE.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         private val FIRST_DATE_ARS: LocalDate = LocalDate.of(2023, 6, 21)
 
-        /** The earliest day that can be chosen for a chart in [currency]. */
-        fun firstDate(currency: String): LocalDate = if (currency == "ars") FIRST_DATE_ARS else FIRST_DATE
+        /**
+         * The earliest day that can be chosen for a chart in [currency]. [onlyLastYear] – Binance is unavailable, so
+         * the prices come from CoinGecko, and so far back that the whole first day has them at any hour of [today].
+         */
+        fun firstDate(currency: String, onlyLastYear: Boolean, today: LocalDate): LocalDate = when {
+            currency == "ars" -> FIRST_DATE_ARS // never from CoinGecko
+            onlyLastYear -> today.minusDays(364)
+            else -> FIRST_DATE
+        }
 
         /**
          * Not made from [Http.client]: that would share its queue of requests with the alerts. Longer limits than

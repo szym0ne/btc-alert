@@ -36,7 +36,7 @@ import java.time.ZoneId
 
 /**
  * Price chart in the currency of the price card. A separate screen on top of [MainActivity], so the main
- * screen keeps its unsaved changes; it only reads the alert settings and never touches price checks.
+ * screen keeps its unsaved changes; it only reads the alert settings and the card's price and never touches price checks.
  */
 class ChartActivity : ComponentActivity() {
 
@@ -86,7 +86,7 @@ class ChartActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        model.onShown()
+        model.onShown(PriceState.state.value)
     }
 
     override fun onStop() {
@@ -127,7 +127,10 @@ data class ChartState(
     val historyRange: ChartRange? = null,
     val loading: Boolean = false,
     val error: Exception? = null,
-)
+) {
+    /** Binance was unavailable at the last look, so only prices of the last year can be chosen (from CoinGecko). */
+    val onlyLastYear: Boolean get() = error is ChartException.OnlyLastYear || history?.source == ChartSource.COINGECKO
+}
 
 /** Downloads prices for the chart; lives through rotation and full screen, so they do not interrupt it. */
 class ChartModel(
@@ -142,10 +145,18 @@ class ChartModel(
     private var job: Job? = null
     private var shown = false
 
-    /** The screen appeared – opened or returned to, not rotated. Prices older than a minute are downloaded again. */
-    fun onShown() {
+    /** When the price on the card was downloaded, as of the last opening or return; 0 – there is none. */
+    private var cardAt = 0L
+
+    /**
+     * The screen appeared – opened or returned to, not rotated. Old prices, e.g. older than the one on the [card], are
+     * downloaded again ([HistorySources.isUpToDate]). What the card gets later does not count: in real time it has a
+     * new price every second, so every change of the period would mean another download.
+     */
+    fun onShown(card: PriceState.Snapshot) {
         if (shown) return
         shown = true
+        cardAt = card.priceIn(currency, card.fx)?.at ?: 0
         if (job?.isActive != true && !upToDate()) load()
     }
 
@@ -167,7 +178,7 @@ class ChartModel(
 
     private fun upToDate(): Boolean {
         val history = state.history ?: return false
-        return state.error == null && state.historyRange == state.range && System.currentTimeMillis() < history.validUntil
+        return state.error == null && state.historyRange == state.range && sources.isUpToDate(history, currency, cardAt)
     }
 
     /** Downloads the chosen period; a download of another one stops, so its answer cannot replace this one. */
@@ -182,14 +193,18 @@ class ChartModel(
             }
             val least = launch { delay(atLeastMs) }
             try {
-                val history = sources.load(currency, range, ZoneId.systemDefault())
+                val history = sources.load(currency, range, ZoneId.systemDefault(), cardAt)
                 state = ChartState(range, history, range)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "No chart: $currency ${range.encode()}", e) // for adb; the screen shows a plain message
                 least.join()
-                state = state.copy(loading = false, error = e)
+                // The last chart of this period stays under the message for a day. Without one only the message is
+                // left; a chart of another period waits until that one is chosen again.
+                val last = sources.last(currency, range, ZoneId.systemDefault())
+                val before = if (last == null && state.historyRange != range) state else ChartState(range, last, range)
+                state = before.copy(loading = false, error = e)
             } finally {
                 progress.cancel()
                 least.cancel()

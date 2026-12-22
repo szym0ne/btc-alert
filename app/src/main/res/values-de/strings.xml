@@ -8,7 +8,8 @@
     <string name="main_source">Quelle: %1$s · %2$s</string>
     <string name="main_next_check">Nächste Prüfung gegen %1$s</string>
     <string name="main_source_converted">Basierend auf %1$s von %2$s · %3$s</string>
-    <string name="main_fx_converted">umgerechnet zum EZB-Kurs (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">berechnet aus EZB-Kursen (%1$s): %2$s</string>
+    <string name="main_fx_converted_nbp">umgerechnet zum NBP-Kurs (%1$s): %2$s</string>
     <string name="main_fx_stale">Veralteter Kurs – ein neuerer konnte nicht abgerufen werden</string>
     <string name="main_fx_loading">Preis wird abgerufen…</string>
     <string name="main_refresh">Jetzt aktualisieren</string>
@@ -176,6 +177,9 @@
     <string name="interval_gap_hint">Kurze Ausschläge zwischen den Prüfungen können unbemerkt bleiben.</string>
     <string name="chart_open">Chart</string>
     <string name="chart_range">Zeitraum…</string>
+    <string name="chart_from">Von</string>
+    <string name="chart_to">Bis</string>
+    <string name="chart_possible_dates">Möglicher Zeitraum: %1$s</string>
     <string name="chart_24h">24 Std.</string>
     <string name="chart_7d">7 Tage</string>
     <string name="chart_30d">30 Tage</string>
@@ -186,6 +190,8 @@
     <string name="chart_change">%1$s (%2$s) im Zeitraum</string>
     <string name="chart_lowest">Tiefster Preis im Zeitraum: %1$s (%2$s)</string>
     <string name="chart_highest">Höchster Preis im Zeitraum: %1$s (%2$s)</string>
+    <string name="chart_candle_high">Kerzenhoch: %1$s</string>
+    <string name="chart_candle_low">Kerzentief: %1$s</string>
     <string name="chart_data_since">Daten ab %1$s</string>
     <string name="chart_alerts_currency">Die Alarme sind in %1$s eingestellt – ihre Schwellenwerte zeigt der Chart in %1$s</string>
     <string name="chart_interval">%1$s · Intervall %2$s</string>
@@ -196,6 +202,7 @@
     <string name="chart_error">Chart konnte nicht geladen werden</string>
     <string name="chart_error_offline">Kein Internet – Chart konnte nicht geladen werden</string>
     <string name="chart_error_unavailable">Für %1$s ist kein Chart verfügbar</string>
+    <string name="chart_error_last_year">Binance nicht verfügbar – CoinGecko hat nur Preise der letzten 12 Monate</string>
     <string name="chart_error_wait">Zu viele Anfragen – versuche es nach %1$s erneut</string>
     <string name="chart_fullscreen">Vollbild</string>
     <string name="chart_fullscreen_exit">Vollbild beenden</string>

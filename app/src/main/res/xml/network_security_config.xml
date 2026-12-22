@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The ECB's certificate comes from Sectigo's root E46, which Android knows only since version 15 – without this
+    file there are no exchange rates on Android 8–14. The app trusts both roots Sectigo uses for servers, only for
+    the ECB and besides the system ones (CertificatesTest compares their fingerprints). Nothing else changes.
+-->
+<network-security-config>
+    <domain-config>
+        <domain includeSubdomains="true">ecb.europa.eu</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/ecb_root_e46" />
+            <certificates src="@raw/ecb_root_r46" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

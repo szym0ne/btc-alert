@@ -8,7 +8,8 @@
     <string name="main_source">Zdroj: %1$s · %2$s</string>
     <string name="main_next_check">Další kontrola kolem %1$s</string>
     <string name="main_source_converted">Podle %1$s z %2$s · %3$s</string>
-    <string name="main_fx_converted">přepočteno kurzem ECB (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">vypočteno z kurzů ECB (%1$s): %2$s</string>
+    <string name="main_fx_converted_nbp">přepočteno kurzem NBP (%1$s): %2$s</string>
     <string name="main_fx_stale">Zastaralý kurz – novější se nepodařilo načíst</string>
     <string name="main_fx_loading">Načítání ceny…</string>
     <string name="main_refresh">Obnovit nyní</string>
@@ -176,6 +177,9 @@
     <string name="interval_gap_hint">Krátké poklesy a růsty mezi kontrolami mohou uniknout.</string>
     <string name="chart_open">Graf</string>
     <string name="chart_range">Období…</string>
+    <string name="chart_from">Od</string>
+    <string name="chart_to">Do</string>
+    <string name="chart_possible_dates">Možné datum: %1$s</string>
     <string name="chart_24h">24 h</string>
     <string name="chart_7d">7 dní</string>
     <string name="chart_30d">30 dní</string>
@@ -186,6 +190,8 @@
     <string name="chart_change">%1$s (%2$s) za období</string>
     <string name="chart_lowest">Nejnižší za období: %1$s (%2$s)</string>
     <string name="chart_highest">Nejvyšší za období: %1$s (%2$s)</string>
+    <string name="chart_candle_high">max. svíčky: %1$s</string>
+    <string name="chart_candle_low">min. svíčky: %1$s</string>
     <string name="chart_data_since">Data od %1$s</string>
     <string name="chart_alerts_currency">Upozornění jsou nastavena v %1$s – jejich limity uvidíte v grafu v %1$s</string>
     <string name="chart_interval">%1$s · interval %2$s</string>
@@ -196,6 +202,7 @@
     <string name="chart_error">Graf se nepodařilo načíst</string>
     <string name="chart_error_offline">Bez internetu – graf se nepodařilo načíst</string>
     <string name="chart_error_unavailable">Graf pro %1$s není dostupný</string>
+    <string name="chart_error_last_year">Binance není dostupná – CoinGecko má ceny jen za poslední rok</string>
     <string name="chart_error_wait">Příliš mnoho požadavků – zkuste to znovu po %1$s</string>
     <string name="chart_fullscreen">Celá obrazovka</string>
     <string name="chart_fullscreen_exit">Ukončit celou obrazovku</string>

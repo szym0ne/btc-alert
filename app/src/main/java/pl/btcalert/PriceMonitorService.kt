@@ -180,7 +180,7 @@ class PriceMonitorService : Service(), BinanceLiveFeed.Listener {
         return listOfNotNull("BTCUSDT", pair?.takeIf { it != "BTCUSDT" })
     }
 
-    /** Refreshing the ECB rates (if the currency needs them): every 15 min checks if it is over an hour old. */
+    /** Refreshing the ECB rates (if the currency needs them): every 15 min checks whether a question is due ([FxRates.isDue]). */
     private fun restartFxJob() {
         fxJob?.cancel()
         fxJob = scope.launch {

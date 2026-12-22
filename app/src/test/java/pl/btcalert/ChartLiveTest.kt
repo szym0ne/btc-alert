@@ -27,7 +27,7 @@ class ChartLiveTest {
     fun onlyOnRequest() = assumeTrue("Set BTC_ALERT_LIVE=1 to ask the real servers", System.getenv("BTC_ALERT_LIVE") == "1")
 
     private fun load(currency: String, range: ChartRange, sources: HistorySources = HistorySources.shared) =
-        runBlocking { sources.load(currency, range, zone) }
+        runBlocking { sources.load(currency, range, zone, 0) }
 
     @Test
     fun everyPeriodAndCurrency() {

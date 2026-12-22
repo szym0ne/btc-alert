@@ -8,7 +8,8 @@
     <string name="main_source">Kaynak: %1$s · %2$s</string>
     <string name="main_next_check">Sonraki kontrol yaklaşık %1$s</string>
     <string name="main_source_converted">%2$s kaynağından %1$s baz alınarak · %3$s</string>
-    <string name="main_fx_converted">ECB kuruyla çevrildi (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">ECB kurlarından hesaplandı (%1$s): %2$s</string>
+    <string name="main_fx_converted_nbp">NBP kuruyla çevrildi (%1$s): %2$s</string>
     <string name="main_fx_stale">Kur güncel değil – daha yenisi alınamadı</string>
     <string name="main_fx_loading">Fiyat alınıyor…</string>
     <string name="main_refresh">Şimdi yenile</string>
@@ -176,6 +177,9 @@
     <string name="interval_gap_hint">Kontroller arasındaki kısa düşüş ve yükselişler fark edilmeyebilir.</string>
     <string name="chart_open">Grafik</string>
     <string name="chart_range">Tarihler…</string>
+    <string name="chart_from">İlk gün</string>
+    <string name="chart_to">Son gün</string>
+    <string name="chart_possible_dates">Seçilebilir tarihler: %1$s</string>
     <string name="chart_24h">24 saat</string>
     <string name="chart_7d">7 gün</string>
     <string name="chart_30d">30 gün</string>
@@ -186,6 +190,8 @@
     <string name="chart_change">Bu dönemde %1$s (%2$s)</string>
     <string name="chart_lowest">Dönemin en düşüğü: %1$s (%2$s)</string>
     <string name="chart_highest">Dönemin en yükseği: %1$s (%2$s)</string>
+    <string name="chart_candle_high">mumun en yükseği: %1$s</string>
+    <string name="chart_candle_low">mumun en düşüğü: %1$s</string>
     <string name="chart_data_since">Veriler %1$s tarihinden itibaren</string>
     <string name="chart_alerts_currency">Uyarılar %1$s cinsinden ayarlı – eşikleri %1$s grafiğinde görünür</string>
     <string name="chart_interval">%1$s · aralık %2$s</string>
@@ -196,6 +202,7 @@
     <string name="chart_error">Grafik yüklenemedi</string>
     <string name="chart_error_offline">İnternet yok – grafik yüklenemedi</string>
     <string name="chart_error_unavailable">%1$s için grafik kullanılamıyor</string>
+    <string name="chart_error_last_year">Binance kullanılamıyor – CoinGecko yalnızca son bir yılın fiyatlarını sunuyor</string>
     <string name="chart_error_wait">Çok fazla istek – %1$s sonrasında tekrar deneyin</string>
     <string name="chart_fullscreen">Tam ekran</string>
     <string name="chart_fullscreen_exit">Tam ekrandan çık</string>

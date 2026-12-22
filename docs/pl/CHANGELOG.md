@@ -1,9 +1,222 @@
 # Historia wersji
 
+## 1.2.9 – wersja testowa, 22.12.2026
+
+`versionName` 1.2.9, `versionCode` 26. Zmienia się to, kiedy wykres pobiera się od nowa, za zgodą użytkownika z 22.12.
+Sprawdzanie ceny w tle, przeliczanie, kursy EBC i alerty mają ten sam kod co w 1.2.6, która przeszła noc 21/22.12
+bez błędów.
+
+- **Wykres pobiera się od nowa po 5 minutach zamiast po minucie.** Minuta pochodziła z czasu, gdy tylko ona pilnowała,
+  żeby wykres nie był stary. Od 1.2.7 pilnuje tego cena na karcie: gdy jest nowsza, wykres i tak pobiera się od nowa.
+  Po minucie aplikacja pobierała więc cały wykres (24 h to ok. 16 KB, „5 lat” 42 KB), choć na karcie nic się nie
+  zmieniło (pytanie użytkownika z 22.12). Jedna świeca na wykresie 24 h trwa 5 minut, więc żadnej nie brakuje.
+  - Po „Odśwież teraz”, po zwykłym sprawdzeniu ceny i w trybie „Na żywo” wykres przy otwarciu nadal pobiera się od nowa.
+  - Powrót do okresu oglądanego wcześniej, np. 24 h → 7 dni → 24 h, niczego nie pobiera, chyba że inny okres pokazał
+    już cenę nowszą o ponad minutę. Inaczej cena nad wykresem cofałaby się nawet o kilka minut.
+  - Bez internetu każdy okres ma nadal swój ostatni wykres do 24 godzin, przygaszony.
+  - Wykres z CoinGecko (gdy Binance nie działa) nadal pobiera się od nowa po minucie.
+- **„Brak internetu” także wtedy, gdy brakuje tylko kursów EBC.** Gdy ceny były jeszcze w pamięci, a kursy trzeba było
+  pobrać (np. zaraz po 16:00), wykres bez internetu pisał „Brak kursu EBC…”.
+- **Cofnięty zegar telefonu.** Wykres pobrany przed cofnięciem zegara był uznawany za aktualny, dopóki zegar nie
+  doszedł do tej samej godziny. Teraz pobiera się od nowa.
+- **README:** za udostępnianie danych z CoinGecko w aplikacji odpowiada jej autor, nie CoinGecko. Takiego zdania
+  wymagają warunki CoinGecko (decyzja użytkownika z 22.12). Nowe zrzuty ekranu w jasnym wyglądzie, także z wykresem.
+
+## 1.2.8 – wersja testowa, 22.12.2026
+
+`versionName` 1.2.8, `versionCode` 25. Dwie zmiany na ekranie wykresu, za zgodą użytkownika z 22.12. Poza nimi to samo
+co 1.2.7, która była tylko na Pixelu; na pozostałych urządzeniach 1.2.8 zastępuje 1.2.6.
+
+- **Palec działa też na starym wykresie bez internetu.** Do 1.2.7 przygaszony wykres nie reagował na dotyk, bo zwykle
+  widać go tylko przez chwilę, podczas ładowania. Od 1.2.7 bez internetu może zostać do 24 godzin, a nie dało się na nim
+  sprawdzić żadnej ceny (zgłoszenie użytkownika z 22.12). Teraz dotknięcie i przytrzymanie działają jak zwykle. Dymek
+  i cena w nagłówku są wtedy w pełnym kolorze, a wykres zostaje przygaszony, żeby było widać, że jest stary.
+  - Tak samo przy każdym innym błędzie, po którym zostaje ostatni wykres (np. nie odpowiada Binance albo jest limit
+    zapytań), także na pełnym ekranie.
+  - Podczas ładowania, także po „Spróbuj ponownie”, wykres nadal nie reaguje, bo za chwilę się zmieni.
+- **Czytelna godzina pod starym wykresem.** Ostatni wiersz, ze źródłem i godziną ostatniej ceny, był przygaszony razem
+  z wykresem, a to on mówi, jak stary jest wykres. Teraz jest w pełnym kolorze. Najniższa i najwyższa cena zostają
+  przygaszone jak wykres. Na pełnym ekranie godzina była czytelna już w 1.2.7.
+
+## 1.2.7 – wersja testowa, 22.12.2026
+
+`versionName` 1.2.7, `versionCode` 24. Trzy zmiany na ekranach, za zgodą użytkownika z 22.12: dwie w wykresie i jedna
+przy „Odśwież teraz”. Sprawdzanie ceny w tle, przeliczanie, kursy EBC i alerty mają ten sam kod co w 1.2.6, która
+przeszła noc 21/22.12 bez błędów.
+
+- **Wykres nie jest starszy niż cena na karcie.** Wykres trzyma pobrane ceny w pamięci przez minutę, żeby przełączanie
+  okresów i powroty nie pobierały za każdym razem tego samego. Dlatego po „Odśwież teraz”, wykresie, powrocie
+  i drugim „Odśwież teraz” w ciągu minuty wykres pokazywał poprzednią cenę, choć na karcie była już nowa (zgłoszenie
+  użytkownika z 22.12). Teraz przy otwarciu wykresu i po powrocie na jego ekran wykres pobiera ceny od nowa także
+  wtedy, gdy cena na karcie jest nowsza niż on. To ok. 16 KB dla 24 h; w tle wykres nadal niczego nie pobiera.
+  - Liczy się cena na karcie z chwili otwarcia. W trybie „Na żywo”, gdzie karta ma nową cenę co sekundę, okres
+    pobrany po otwarciu wykresu nadal jest w pamięci przez minutę, więc przełączanie okresów nie pobiera go drugi raz.
+  - Gdy nowszych cen nie da się pobrać (np. brak internetu), zostaje ostatni wykres z komunikatem (następny punkt).
+  - Bez zmian zostają dni w całości z przeszłości (pobierane raz) i wykres z CoinGecko, gdy Binance nie odpowiada:
+    pełna minuta w pamięci, bo CoinGecko pozwala na kilka zapytań na minutę, a mogą ich potrzebować alerty.
+  - Cena na wykresie może być odrobinę nowsza niż na karcie, bo pobiera się chwilę później. W EUR, JPY, MXN, BRL
+    i TRY różni się też o ułamek procenta, bo karta bierze cenę prosto z pary na Binance.
+- **Bez internetu ostatni wykres zostaje do 24 godzin** (pytanie użytkownika z 22.12, czy minuta wystarcza). Do 1.2.6
+  wykres otwarty ponownie po ponad minucie bez internetu był pusty: sam napis „Brak internetu – nie udało się pobrać
+  wykresu”, choć karta ceny pokazuje wtedy dalej ostatnią cenę. Teraz, gdy nowego wykresu nie da się pobrać, wraca
+  ostatni w tej walucie i z tego okresu: przygaszony, z komunikatem i „Spróbuj ponownie” nad nim.
+  - Tak samo, gdy nie odpowiada Binance albo EBC i przy limicie zapytań. Przy działającym internecie nic się nie zmienia.
+  - Pod wykresem stoi jak dotąd godzina ostatniej ceny, a gdy jest z innego dnia, także data. Na pełnym ekranie, gdzie
+    opisu pod wykresem nie ma, źródło i godzina są pod komunikatem. Przy powiększonej czcionce, gdy nie mieszczą się
+    obok przycisku, miejsce zostaje dla wykresu.
+  - Najwyżej doba od pobrania, bo dłużej nie wolno trzymać cen z CoinGecko, a na wykresie 24 h nie byłoby już nic
+    z ostatniej doby. Dni w całości z przeszłości się nie starzeją.
+  - Wykresy są tylko w pamięci aplikacji (20 ostatnich). Gdy system ją zamknie albo dany okres nie był jeszcze otwarty,
+    zostaje sam komunikat.
+- **„Odśwież teraz” odświeża też cenę w walucie wybranej na karcie, ale niezapisanej.** Przycisk pytał tylko o zapisaną
+  walutę i BTC/USDT, więc cena w EUR, JPY, MXN, BRL, TRY i ARS, które mają własne pary na Binance, zostawała ze starą
+  godziną (tak było od 1.0; po 15 minutach wszystkie poza ARS przeliczały się z USD). Teraz jedno zapytanie obejmuje
+  obie waluty. Alerty jak dotąd liczą się w zapisanej walucie, a następne sprawdzenie od tej chwili. Gdy to się nie uda,
+  idzie zwykłe sprawdzenie, które pokazuje błąd i planuje następną próbę.
+
+## 1.2.6 – wersja testowa, 21.12.2026
+
+`versionName` 1.2.6, `versionCode` 23. Zmiana w pobieraniu kursów, za zgodą użytkownika z 21.12, testowana
+od razu w nocy 21/22.12 zamiast 1.2.5 (razem z jej zmianami). Wzór przeliczania, sprawdzanie ceny, alerty i wygląd
+wykresu są takie same jak w 1.2.5.
+
+- **Kurs EBC raz na dzień roboczy, kilka minut po publikacji.** 21.12 EBC zmienił plik z kursami o 15:56,
+  a aplikacja o 16:15 nadal pokazywała kurs z piątku 18.12 (zgłoszenie użytkownika). Pytała EBC raz na godzinę,
+  więc nowy kurs przychodził dopiero przy pierwszym sprawdzeniu godzinę po poprzednim pytaniu, czyli do ok. 17:00,
+  a pozostałe pytania (ok. 24 dziennie) nic nowego nie przynosiły. Teraz, według zasady uzgodnionej
+  z użytkownikiem 21.12:
+  1. pierwsze sprawdzenie ceny po 16:00 czasu we Frankfurcie w dzień roboczy pyta EBC (także przy otwarciu
+     aplikacji); gdy telefon był wtedy wyłączony albo bez internetu – pierwsze sprawdzenie później, także
+     następnego ranka,
+  2. gdy EBC odpowie, ale bez kursu z tego dnia (spóźnienie albo święto TARGET, np. 25.12): do 17:00 co 5 minut,
+     potem co godzinę, do północy – a nie przez cały weekend po święcie w piątek,
+  3. gdy EBC nie odpowiada wcale: co 5 minut, także po północy, aż odpowie,
+  4. poza tym nic do 16:00 następnego dnia roboczego – zwykle jedno pytanie dziennie zamiast ok. 24.
+
+  Start o 16:00 bez zapasu, bo spóźniona publikacja to tylko kilka pytań więcej. W trybie „Na żywo” aplikacja
+  sprawdza to co 15 minut, jak dotąd. Liczy się czas we Frankfurcie (latem CEST), także na telefonie w innej
+  strefie czasowej.
+- **Wykres: ta sama zasada dla pliku z historią kursów** (zgoda użytkownika z 21.12 wieczorem). Wykres w walutach
+  innych niż USD i ARS pobiera przy otwarciu plik EBC z kursami z poprzednich dni i trzymał go w pamięci godzinę.
+  Wykres otwarty przed 16:00 i znowu po 16:00 liczył więc jeszcze do godziny po starym kursie, choć karta ceny
+  miała już nowy. Teraz plik jest ważny według tych samych punktów co kursy alertów: po 16:00 wykres pobiera go
+  od nowa, a potem nie pobiera do następnej publikacji (mniej danych przy częstym otwieraniu długich okresów).
+  Po cofnięciu zegara telefonu pobiera go od nowa, jak dotąd. W tle wykres nadal niczego nie pobiera.
+
+## 1.2.5 – wersja testowa, 21.12.2026
+
+`versionName` 1.2.5, `versionCode` 22. Dwie zmiany po nocnym teście 1.2.4 (20/21.12) i próbach na urządzeniach,
+obie za zgodą użytkownika z 21.12. Sprawdzanie ceny, przeliczanie i zasady alertów są takie same jak w 1.2.4.
+
+- **„Zapisz” usuwa stare alerty z listy.** Do tej pory alert sprzed zapisu zostawał na liście bez zmian, dopóki
+  nie zastąpił go nowy, nawet gdy jego progu już nie było: na Redmi w nocy 20/21.12 alert o minimum z wieczornego
+  ustawiania progów wisiał do 04:02. Teraz „Zapisz zmiany” i „Zapisz i uruchom monitoring” najpierw usuwają
+  z listy oba alerty, potem zapisują progi i zaczynają alerty od nowa, więc cena za nowym progiem daje od razu
+  nowy alert z dźwiękiem. Usunięcie i zapis są pod tą samą blokadą co sprawdzenie ceny: sprawdzenie w tej samej
+  chwili nie wstawi alertu dla starych progów ani nie straci nowego. „Zatrzymaj monitoring” w alercie działa jak
+  dotąd.
+- **Dymek przy kresce pokazuje, dokąd doszła cena.** Na świecy z kreską przy progu dymek pod palcem ma pod ceną
+  także „max świecy: …” albo „min świecy: …”, czyli koniec kreski; przy obu kreskach najpierw max. Cena
+  w nagłówku i pierwsza w dymku to nadal cena na końcu świecy, jak na linii. W 12 językach.
+
+## 1.2.4 – wersja testowa, 20.12.2026
+
+`versionName` 1.2.4, `versionCode` 21. Zmienił się tylko wygląd wykresu. Sprawdzanie ceny, alerty, powiadomienia
+i przeliczanie są takie same jak w 1.2.2. 1.2.3 nie była testowana osobno: jej kreski przy progach są w 1.2.4.
+
+- **Etykiety progów nie zasłaniają linii ceny.** Na telefonie w pionie, zwłaszcza przy BTC/ARS, „max …” i „min …”
+  przy lewej krawędzi często stały na linii ceny (zgłoszenie użytkownika z 20.12). Teraz etykieta, która by tam
+  coś zasłoniła – linię ceny, pojedynczy punkt albo kreskę przy progu, z odstępem 2 dp – przesuwa się wzdłuż
+  swojej linii tam, gdzie zasłania najmniej (przy remisie: najbardziej w lewo). Na drugą stronę swojej linii
+  przechodzi tylko wtedy, gdy tam zasłania mniej i nie sięga drugiego progu. Etykieta, która nic nie zasłania,
+  stoi tam gdzie dotąd, a obie nigdy na sobie. Tak samo etykiety ze strzałką przy krawędzi. Na cenach z 20.12
+  (24 okresy i zakresy dni w USD i ARS, 59 par progów) na telefonie w pionie etykiety zasłaniały coś na 49%
+  wykresów, teraz na 10%, a co najmniej 10 dp linii na 37%, teraz na 3%. Na Padzie w pełnym ekranie 12% → 0%.
+  Nigdzie nie jest gorzej.
+
+## 1.2.3 – wersja testowa, 20.12.2026
+
+`versionName` 1.2.3, `versionCode` 20. Zmienił się tylko wygląd wykresu. Sprawdzanie ceny, alerty, powiadomienia
+i przeliczanie są takie same jak w 1.2.2.
+
+- **Kreski przy progach.** Na Padzie przy okresie „Wszystko” linia nie schodziła poniżej min 45 000, choć przy
+  „5 lat” schodziła, a BTC był w grudniu dwa razy poniżej 45 000 (5.12 nawet 40 833 USD). To nie był błąd ceny:
+  punkt linii to cena na końcu świecy, a przy „Wszystko” świeca obejmuje tydzień, więc spadek z kilku dni
+  znika w jej środku. Teraz w takim miejscu od linii do najniższej ceny świecy biegnie jaśniejsza kreska
+  (przy maksimum do najwyższej). Kreska jest tylko tam, gdzie linia sama tego nie pokazuje. W jednym miejscu
+  stoi najwyżej jedna, najgłębsza: następna dopiero o 2% szerokości wykresu dalej, a tak blisko miejsca, gdzie
+  linia przecina próg, żadna. Dlatego przy cenie krążącej wokół progu, np. na „7 dni”, wykres wygląda jak
+  w 1.2.2. Na prawdziwych cenach z 20.12 przy 48 progach wokół ceny i 17 długościach okresu wychodzi średnio
+  mniej niż jedna kreska na próg, najwyżej 4. Kreski są tylko razem z liniami progów, czyli w zapisanej walucie
+  i przy włączonym monitorowaniu.
+- **Oś robi miejsce na kreskę, ale z umiarem.** Rozszerza się najwyżej o ćwierć rozpiętości linii, a dłuższa
+  kreska kończy się na krawędzi. Inaczej jedna pomyłkowa transakcja (BTC/ARS po 299 299 299 z 7.07.2025, dwa
+  razy drożej niż wtedy) spłaszczyłaby całą linię.
+
+## 1.2.2 – wersja testowa, 20.12.2026
+
+`versionName` 1.2.2, `versionCode` 19. Poprawki wyglądu po pierwszych próbach 1.2.1 na telefonach. Sprawdzanie
+ceny, alerty, powiadomienia i przeliczanie są takie same jak w 1.2.1.
+
+- **„Zakres…” także w pełnym ekranie wykresu.** Do tej pory, żeby wybrać dni, trzeba było z niego wyjść. Teraz
+  ten sam przycisk stoi w górnym wierszu przed „24 h”, kalendarz otwiera się nad wykresem, a po wyborze
+  w miejscu „Zakres…” są daty, które można od razu zmienić. Żeby się zmieścił, zmiana ceny w pełnym ekranie
+  nie ma słów „w okresie”. Przy zwykłej czcionce na Poco, Pixelu i Padzie wszystkie okresy mieszczą się obok
+  dat z jednego roku. Na Redmi, a przy datach z dwóch różnych lat także na Poco i Pixelu, ostatnie okresy
+  odsłania strzałka, jak w 1.2.1.
+- **Poprawka: kalendarz na telefonie trzymanym poziomo (Android 15 i nowszy).** Okno kalendarza było wyższe niż
+  miejsce między paskami systemowymi, więc „Anuluj” i „OK” wypadały poza jego dolną krawędź i wybranych dni nie
+  dało się potwierdzić. Tak było od 1.2, także bez pełnego ekranu; wykryła to dopiero symulacja z kodem
+  Androida 15. Teraz okno mieści się między paskami (`heightBetweenBars`).
+- **Więcej tygodni w niskim kalendarzu.** Na telefonie trzymanym poziomo nie ma napisu „Wybierz daty”, więc mieści
+  się o tydzień więcej: według symulacji 3 tygodnie na Poco i 2 na Redmi.
+- **Kurs na karcie ceny w całości w jednym wierszu.** Napis za długi na jeden wiersz łamał się w środku kursu:
+  na Poco w drugim wierszu stało samo „PLN”. Teraz do drugiego wiersza przechodzi całe „1 USD = 4,1464 PLN”,
+  w 12 językach.
+
+## 1.2.1 – wersja testowa, 20.12.2026
+
+`versionName` 1.2.1, `versionCode` 18. Poprawki do wersji testowej 1.2 po nocnym teście 19/20.12.2026 na
+4 urządzeniach. Nowych ustawień nie ma, a progi i wzór przeliczania się nie zmieniły.
+
+- **Kursy EBC także na Androidzie 8–14.** Certyfikat strony EBC wystawia „Sectigo Public Server
+  Authentication Root E46”, którego Android zna dopiero od wersji 15. Starszy telefon nie łączył się w 1.2
+  z EBC (Redmi 7, Android 14): po aktualizacji zostawał mu ostatni kurs NBP, a wykres w PLN pokazywał „Brak
+  kursu EBC”. Aplikacja ma teraz certyfikaty tego wystawcy (E46 i R46) w `res/raw` i ufa im tylko dla
+  `ecb.europa.eu` (`network_security_config.xml`). Połączenia z Binance i CoinGecko są bez zmian.
+- **HyperOS: alert gra od razu.** W nocy na Poco dźwięk dwóch z trzech alertów spóźnił się o 65 s i 27 s.
+  Android ma jedną wspólną blokadę uśpienia dla budzików wszystkich aplikacji, a HyperOS wyłącza ją, gdy
+  czeka wśród nich budzik zamrożonej aplikacji. Telefon zasypiał wtedy zaraz po sprawdzeniu, mimo poprawki
+  z 1.1.11. Teraz aplikacja bierze własną blokadę na czas sprawdzenia i 5 s po alercie z dźwiękiem,
+  najwyżej na minutę (`AlarmReceiver.keepAwake`). Nowe uprawnienie `WAKE_LOCK` Android nadaje bez pytania.
+- **Napis o kursie zgodny z prawdą.** „wyliczone z kursów EBC (…)”, bo EBC podaje tylko kursy za 1 EUR,
+  a USD/PLN liczy aplikacja. Dopóki po aktualizacji z 1.1.14 aplikacja używa zapisanych kursów NBP, jest
+  „przeliczone po kursie NBP (…)”; w 1.2 też był tam napis „EBC”.
+- **Data przy każdym kursie.** Waluta, której EBC przestanie podawać, zachowuje swój ostatni kurs razem
+  z jego datą, a po tygodniu dostaje czerwony napis. W 1.2 stary kurs dostawał nową datę.
+- **Kalendarz „Zakres…” na wykresie:**
+  - nagłówek „Od – Do” w jednym wierszu i równe pola do wpisania dat, w 12 językach;
+  - zamiast „Data jest niedozwolona” są konkretne dni, np. „Możliwe daty: 17.08.2017 – 20.12.2026”;
+  - po wpisaniu dat wykres pokazuje dokładnie te dni, które widać w polach. W 1.2 kalendarz potrafił
+    zgubić datę „Do” po poprawieniu „Od”, a przy błędnej dacie w jednym z pól „OK” rysował inne dni.
+    Przy wpisywaniu potrzebne są teraz obie daty; jeden dzień to dwa razy ta sama data albo jedno
+    dotknięcie w kalendarzu.
+- **Wszystkie okresy wykresu widoczne od razu.** W 1.2 „5 lat” i „Wszystko” trzeba było odsłonić,
+  przesuwając rząd przycisków, ale nic tego nie pokazywało: na Poco rząd kończył się równo na „1 rok”.
+  Teraz przyciski, które się nie mieszczą, są w następnym rzędzie. W pełnym ekranie został jeden
+  przesuwany rząd, żeby nie zmniejszać wykresu. Gdy coś jest w nim schowane, pokazuje to strzałka,
+  a jej dotknięcie przesuwa rząd.
+- **Wykres z CoinGecko, gdy Binance nie odpowiada:** kalendarz pozwala wybrać tylko ostatni rok, bo starszych
+  cen CoinGecko za darmo nie daje. „5 lat” i „Wszystko” mówią „Binance niedostępny – CoinGecko ma ceny tylko
+  z ostatniego roku” zamiast ogólnego „Nie udało się pobrać wykresu”.
+- README: skąd są ceny i kursy, krótkie warunki danych, działanie w krajach, w których Binance blokuje główny
+  adres (np. w USA).
+
 ## 1.2 – wersja testowa, 19.12.2026
 
 `versionName` 1.2, `versionCode` 17. Instaluje się na 1.1.14 bez czyszczenia danych. Decyzje, powody
-i pomiary: [spec-wykres.md](spec-wykres.md).
+i pomiary: [spec-wykres.md](spec-wykres.md). W nocnym teście 19/20.12.2026 na 4 urządzeniach progi, ceny
+i alerty się zgadzały; znalezione błędy poprawia 1.2.1.
 
 - **Kursy EBC zamiast NBP.** Ceny w walutach bez pary na Binance (i w zapasie dla EUR, JPY, MXN, BRL
   i TRY) są przeliczane z ceny w USD po kursach referencyjnych Europejskiego Banku Centralnego, przez

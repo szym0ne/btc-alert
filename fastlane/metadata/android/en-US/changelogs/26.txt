@@ -1,0 +1,6 @@
+• Price chart: from the last 24 hours to the whole history since 2017, or days you pick, with lines at your minimum and maximum and marks where the price touched them
+• Exchange rates from the European Central Bank instead of the National Bank of Poland
+• “Save” removes old alerts from the list
+• Fix (Xiaomi HyperOS): the sound of an alert could be about a minute late
+• Fix: a connection broken halfway could cost a whole price check
+• Fix: no false alerts in ARS when Binance is unavailable

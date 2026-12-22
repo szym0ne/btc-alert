@@ -8,7 +8,8 @@
     <string name="main_source">Джерело: %1$s · %2$s</string>
     <string name="main_next_check">Наступна перевірка близько %1$s</string>
     <string name="main_source_converted">На основі %1$s з %2$s · %3$s</string>
-    <string name="main_fx_converted">перераховано за курсом ЄЦБ (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">обчислено за курсами ЄЦБ (%1$s): %2$s</string>
+    <string name="main_fx_converted_nbp">перераховано за курсом NBP (%1$s): %2$s</string>
     <string name="main_fx_stale">Курс застарів – не вдалося отримати новіший</string>
     <string name="main_fx_loading">Отримання ціни…</string>
     <string name="main_refresh">Оновити зараз</string>
@@ -176,6 +177,9 @@
     <string name="interval_gap_hint">Короткі падіння та зростання між перевірками можуть лишитися непоміченими.</string>
     <string name="chart_open">Графік</string>
     <string name="chart_range">Період…</string>
+    <string name="chart_from">Від</string>
+    <string name="chart_to">До</string>
+    <string name="chart_possible_dates">Можливі дати: %1$s</string>
     <string name="chart_24h">24 год</string>
     <string name="chart_7d">7 днів</string>
     <string name="chart_30d">30 днів</string>
@@ -186,6 +190,8 @@
     <string name="chart_change">%1$s (%2$s) за період</string>
     <string name="chart_lowest">Найнижча за період: %1$s (%2$s)</string>
     <string name="chart_highest">Найвища за період: %1$s (%2$s)</string>
+    <string name="chart_candle_high">макс. свічки: %1$s</string>
+    <string name="chart_candle_low">мін. свічки: %1$s</string>
     <string name="chart_data_since">Дані з %1$s</string>
     <string name="chart_alerts_currency">Сповіщення налаштовано в %1$s – їхні пороги видно на графіку в %1$s</string>
     <string name="chart_interval">%1$s · інтервал %2$s</string>
@@ -196,6 +202,7 @@
     <string name="chart_error">Не вдалося завантажити графік</string>
     <string name="chart_error_offline">Немає інтернету – не вдалося завантажити графік</string>
     <string name="chart_error_unavailable">Графік для %1$s недоступний</string>
+    <string name="chart_error_last_year">Binance недоступний – CoinGecko має ціни лише за останній рік</string>
     <string name="chart_error_wait">Забагато запитів – спробуйте ще раз після %1$s</string>
     <string name="chart_fullscreen">На весь екран</string>
     <string name="chart_fullscreen_exit">Вийти з повноекранного режиму</string>

@@ -3,7 +3,7 @@
 A simple Android app that notifies you when the price of 1 BTC – in the fiat
 currency of your choice – drops to your minimum or rises to your maximum.
 
-All of the code was written by AI: Claude Opus 5.5 by Anthropic.
+All of the code was written by AI: Claude Opus 5.5 and 5.6 by Anthropic.
 I wrote the prompts, tested the app on real phones, and so on ;-)
 
 [Polski](README.pl.md)
@@ -22,7 +22,9 @@ I wrote the prompts, tested the app on real phones, and so on ;-)
 - **Alerts** when the price drops to your minimum or rises to your maximum.
 - **Price chart** from the last 24 hours to all the prices since August 2017, or any days picked
   from a calendar – with lines at your minimum and maximum, the price under your finger and
-  full screen.
+  full screen. One point of the line can stand for a whole week, so where the price got to your
+  minimum or maximum and the line does not show it, a short mark does, with the lowest or
+  highest price under your finger.
 - **14 currencies:** USD, EUR, JPY, GBP, CHF, CNY, CAD, AUD, MXN, BRL, PLN, CZK, TRY, ARS.
   The default one follows your phone's country.
 - **12 languages:** English, Polish, Czech, German, Spanish, French, Italian, Japanese,
@@ -50,6 +52,27 @@ I wrote the prompts, tested the app on real phones, and so on ;-)
 
 Get the APK from the [Releases](../../releases) page. Requires Android 8.0 or newer.
 
+## Prices and exchange rates
+
+- **The price** comes from [Binance](https://www.binance.com), with
+  [CoinGecko](https://www.coingecko.com) as a backup. Where Binance blocks its main address
+  (e.g. in the USA), the app uses its public market data address, then CoinGecko.
+- **USD, EUR, JPY, MXN, BRL, TRY and ARS** have their own pair on Binance (for USD it is BTC/USDT).
+  On the chart, every currency except USD and ARS is calculated as below.
+- **GBP, CHF, CNY, CAD, AUD, PLN and CZK** are calculated from the price in USD and the
+  [reference rates of the European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html).
+  The ECB only publishes rates for 1 euro, so the app works out the dollar rate itself, e.g.
+  USD/PLN = EUR/PLN ÷ EUR/USD. New rates come out on working days at about 16:00 CET, and the app
+  asks for them at the first price check after that.
+- **After an update** from version 1.1.14 or older, the app uses the last saved rates of the
+  [National Bank of Poland](https://nbp.pl/en/) (NBP) until it gets the first ECB rates.
+
+The data may be delayed or inaccurate, and it is not financial advice. The price of Bitcoin is very
+volatile, and you make your decisions at your own risk. The CoinGecko API is the property of
+CoinGecko, which is not liable for this app, its data or your decisions;
+[its terms](https://www.coingecko.com/en/api_terms) apply to the data that comes from it.
+The author of this app, not CoinGecko, is responsible for offering CoinGecko's data in it.
+
 ## Privacy
 
 No account, no ads, no analytics. The app connects only to:
@@ -59,7 +82,9 @@ No account, no ads, no analytics. The app connects only to:
 - **ECB** (European Central Bank) – exchange rates for currencies without a Binance pair and
   for the chart.
 
-Your settings stay on your phone; Android backup is turned off for this app.
+Like any website, these services see your IP address and what the app asks for, such as
+the currency. Your thresholds and settings stay on your phone; Android backup is turned off
+for this app.
 
 ## Permissions
 
@@ -70,10 +95,11 @@ Your settings stay on your phone; Android backup is turned off for this app.
 | Foreground service | Keep the ongoing notification and the real-time mode running |
 | Exact alarms | Check the price on time |
 | Run at startup | Resume monitoring and bring back alerts after a restart |
+| Prevent phone from sleeping | Only during a check, so that the sound of an alert is not late |
 | Ignore battery optimizations | Keep Android from stopping the checks in the background |
 
-On first launch, a short wizard asks for these permissions and points to extra battery
-settings on Xiaomi, Huawei/Honor, Oppo/Realme/OnePlus, Vivo and Samsung phones.
+On first launch, a short wizard asks for those that need your consent and points to extra
+battery settings on Xiaomi, Huawei/Honor, Oppo/Realme/OnePlus, Vivo and Samsung phones.
 
 ## Building
 

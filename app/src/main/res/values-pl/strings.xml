@@ -9,7 +9,8 @@
     <string name="main_source">Źródło: %1$s · %2$s</string>
     <string name="main_next_check">Następne sprawdzenie ok. %1$s</string>
     <string name="main_source_converted">Na podstawie %1$s z %2$s · %3$s</string>
-    <string name="main_fx_converted">przeliczone po kursie EBC (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">wyliczone z kursów EBC (%1$s): %2$s</string>
+    <string name="main_fx_converted_nbp">przeliczone po kursie NBP (%1$s): %2$s</string>
     <string name="main_fx_stale">Kurs nieaktualny – nie udało się pobrać nowszego</string>
     <string name="main_fx_loading">Pobieranie ceny…</string>
     <string name="main_refresh">Odśwież teraz</string>
@@ -184,6 +185,9 @@
     <!-- Wykres. Nazwy okresów to napisy na przyciskach – mają być krótkie. -->
     <string name="chart_open">Wykres</string>
     <string name="chart_range">Zakres…</string>
+    <string name="chart_from">Od</string>
+    <string name="chart_to">Do</string>
+    <string name="chart_possible_dates">Możliwe daty: %1$s</string>
     <string name="chart_24h">24 h</string>
     <string name="chart_7d">7 dni</string>
     <string name="chart_30d">30 dni</string>
@@ -194,6 +198,8 @@
     <string name="chart_change">%1$s (%2$s) w okresie</string>
     <string name="chart_lowest">Najniższa w okresie: %1$s (%2$s)</string>
     <string name="chart_highest">Najwyższa w okresie: %1$s (%2$s)</string>
+    <string name="chart_candle_high">max świecy: %1$s</string>
+    <string name="chart_candle_low">min świecy: %1$s</string>
     <string name="chart_data_since">Dane od %1$s</string>
     <string name="chart_alerts_currency">Alerty są ustawione w %1$s – ich progi widać na wykresie w %1$s</string>
     <string name="chart_interval">%1$s · interwał %2$s</string>
@@ -204,6 +210,7 @@
     <string name="chart_error">Nie udało się pobrać wykresu</string>
     <string name="chart_error_offline">Brak internetu – nie udało się pobrać wykresu</string>
     <string name="chart_error_unavailable">Wykres niedostępny dla %1$s</string>
+    <string name="chart_error_last_year">Binance niedostępny – CoinGecko ma ceny tylko z ostatniego roku</string>
     <string name="chart_error_wait">Za dużo zapytań – spróbuj ponownie po %1$s</string>
     <string name="chart_fullscreen">Pełny ekran</string>
     <string name="chart_fullscreen_exit">Zamknij pełny ekran</string>

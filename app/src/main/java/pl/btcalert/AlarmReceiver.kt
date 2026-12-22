@@ -23,6 +23,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val action = intent.action ?: return
         val side = intent.getStringExtra(EXTRA_SIDE)?.let { name -> AlertSide.entries.firstOrNull { it.name == name } }
         val ctx = AppLanguage.wrap(context.applicationContext)
+        val awake = keepAwake(ctx)
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
@@ -30,15 +31,30 @@ class AlarmReceiver : BroadcastReceiver() {
                 handle(ctx, action, side)
                 // HyperOS plays the alert sound from SystemUI only once the notification view is ready. When the
                 // phone falls asleep right after the check, the sound waits for the next wakeup (at night 1.5–4
-                // minutes late, Poco X6 and Xiaomi Pad, 4.12.2026). Until this broadcast is finished, the alarm
-                // keeps the phone awake – so after an alert with sound, with the screen off, finish a bit later.
-                // The check itself is limited to 25 s, and a background broadcast may take 60 s.
+                // minutes late, Poco X6 and Xiaomi Pad, 4.12.2026). So after an alert with sound, with the screen
+                // off, stay awake a bit longer – and in this broadcast, because HyperOS switches off the wake locks
+                // of an app that does nothing. The check itself is limited to 25 s, and a background broadcast may
+                // take 60 s.
                 if (Notifications.lastSoundAlertAt >= started && !screenOn(ctx)) delay(SOUND_WAKE_MS)
             } finally {
+                awake?.release()
                 pending.finish()
             }
         }
     }
+
+    /**
+     * Keeps the phone awake from now until released. The alarm does that too, but with one wake lock shared by the
+     * alarms of all apps, and HyperOS switches it off when an app it has frozen is among them: in the night of
+     * 19/20.12.2026 a Poco X6 fell asleep 0.2 s after two alerts, and their sounds came 27 and 65 s late.
+     */
+    private fun keepAwake(context: Context): PowerManager.WakeLock? =
+        context.getSystemService(PowerManager::class.java)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "btcalert:check")
+            ?.apply {
+                setReferenceCounted(false) // otherwise releasing it after the time limit is an error on Android 8
+                acquire(AWAKE_MAX_MS)
+            }
 
     private fun screenOn(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java)?.isInteractive ?: false
@@ -169,5 +185,8 @@ class AlarmReceiver : BroadcastReceiver() {
 
         /** After an alert with sound, with the screen off: how long the phone stays awake for the sound (HyperOS). */
         private const val SOUND_WAKE_MS = 5_000L
+
+        /** The wake lock ends by itself after the longest time a background broadcast may take. */
+        private const val AWAKE_MAX_MS = 60_000L
     }
 }

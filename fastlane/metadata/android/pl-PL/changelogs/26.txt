@@ -1,0 +1,6 @@
+• Wykres ceny: od ostatnich 24 godzin po całą historię od 2017 r. albo z wybranych dni, z liniami minimum i maksimum i kreskami tam, gdzie cena do nich doszła
+• Kursy walut z Europejskiego Banku Centralnego zamiast NBP
+• „Zapisz” usuwa stare alerty z listy
+• Poprawka (Xiaomi HyperOS): dźwięk alertu mógł się spóźnić o około minutę
+• Poprawka: przez połączenie zerwane w połowie mogło przepaść całe sprawdzenie ceny
+• Poprawka: bez fałszywych alertów w ARS, gdy Binance nie działa

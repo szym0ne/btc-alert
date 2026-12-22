@@ -7,3 +7,5 @@ gradlew text eol=lf
 # Wzorce odpowiedzi serwerów do testów – bajt w bajt, bez zamiany końców linii
 # (EBC kończy linie CRLF, a testy sprawdzają, że aplikacja to obsługuje).
 app/src/test/resources/** -text
+# Certyfikaty trafiają do APK bajt w bajt – inne końce linii dałyby inny plik APK.
+app/src/main/res/raw/*.pem -text

@@ -3,7 +3,7 @@
 Prosta aplikacja na Androida, która powiadamia, gdy cena 1 BTC – w wybranej walucie –
 spadnie do ustawionego minimum albo wzrośnie do maksimum.
 
-Cały kod napisała sztuczna inteligencja: Claude Opus 5.5 firmy Anthropic.
+Cały kod napisała sztuczna inteligencja: Claude Opus 5.5 i 5.6 firmy Anthropic.
 Moja rola: pisanie poleceń, testy na prawdziwych telefonach i tak dalej ;-)
 
 [English](README.md)
@@ -23,7 +23,9 @@ Zrzuty pokazują aplikację w wersji angielskiej.
 
 - **Alerty** przy spadku ceny do minimum i wzroście do maksimum.
 - **Wykres ceny** od ostatnich 24 godzin po całą historię od sierpnia 2017 albo z dni wybranych
-  w kalendarzu – z liniami minimum i maksimum, ceną pod palcem i pełnym ekranem.
+  w kalendarzu – z liniami minimum i maksimum, ceną pod palcem i pełnym ekranem. Jeden punkt
+  linii może obejmować cały tydzień, więc tam, gdzie cena doszła do minimum albo maksimum,
+  a linia tego nie pokazuje, widać krótką kreskę, a pod palcem także najniższą albo najwyższą cenę.
 - **14 walut:** USD, EUR, JPY, GBP, CHF, CNY, CAD, AUD, MXN, BRL, PLN, CZK, TRY, ARS.
   Domyślna według kraju telefonu.
 - **12 języków:** polski, angielski, czeski, niemiecki, hiszpański, francuski, włoski,
@@ -50,6 +52,27 @@ Zrzuty pokazują aplikację w wersji angielskiej.
 
 Plik APK jest na stronie [Releases](../../releases). Wymaga Androida 8.0 lub nowszego.
 
+## Ceny i kursy walut
+
+- **Cena** pochodzi z [Binance](https://www.binance.com), a w zapasie jest
+  [CoinGecko](https://www.coingecko.com). Gdy Binance blokuje główny adres w danym kraju (np. w USA),
+  aplikacja używa jego publicznego adresu danych rynkowych, a potem CoinGecko.
+- **USD, EUR, JPY, MXN, BRL, TRY i ARS** mają własną parę na Binance (dla USD to BTC/USDT).
+  Na wykresie każda waluta poza USD i ARS jest wyliczana jak niżej.
+- **GBP, CHF, CNY, CAD, AUD, PLN i CZK** aplikacja wylicza z ceny w USD i
+  [kursów referencyjnych Europejskiego Banku Centralnego](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html).
+  EBC podaje tylko kursy za 1 euro, więc kurs dolara liczy sama aplikacja, np.
+  USD/PLN = EUR/PLN ÷ EUR/USD. Nowe kursy są w dni robocze ok. 16:00, a aplikacja pyta o nie
+  przy pierwszym sprawdzeniu ceny po tej godzinie.
+- **Po aktualizacji** z wersji 1.1.14 lub starszej aplikacja używa ostatnich zapisanych kursów
+  [NBP](https://nbp.pl), dopóki nie pobierze pierwszych kursów EBC.
+
+Dane mogą być opóźnione albo niedokładne i nie są poradą finansową. Kurs bitcoina jest bardzo
+zmienny, a decyzje podejmujesz na własne ryzyko. API CoinGecko należy do CoinGecko, który nie
+odpowiada za tę aplikację, jej dane ani Twoje decyzje; danych z CoinGecko dotyczą też
+[jego warunki](https://www.coingecko.com/en/api_terms). Za udostępnianie danych z CoinGecko
+w tej aplikacji odpowiada jej autor, nie CoinGecko.
+
 ## Prywatność
 
 Bez konta, reklam i analityki. Aplikacja łączy się tylko z:
@@ -59,7 +82,8 @@ Bez konta, reklam i analityki. Aplikacja łączy się tylko z:
 - **EBC** (Europejski Bank Centralny) – kursy walut, które nie mają pary na Binance, i kursy
   do wykresu.
 
-Ustawienia zostają na telefonie; kopia zapasowa Androida jest dla tej aplikacji wyłączona.
+Tak jak strony internetowe, te serwery widzą Twój adres IP i to, o co pyta aplikacja, np. walutę.
+Progi i ustawienia zostają na telefonie; kopia zapasowa Androida jest dla tej aplikacji wyłączona.
 
 ## Uprawnienia
 
@@ -70,9 +94,10 @@ Ustawienia zostają na telefonie; kopia zapasowa Androida jest dla tej aplikacji
 | Usługa na pierwszym planie | Stałe powiadomienie i tryb „Na żywo” |
 | Dokładne alarmy | Sprawdzanie ceny o czasie |
 | Uruchamianie przy starcie | Wznowienie monitoringu i przywrócenie alertów po restarcie |
+| Zapobieganie uśpieniu telefonu | Tylko na czas sprawdzenia, żeby dźwięk alertu się nie spóźniał |
 | Ignorowanie optymalizacji baterii | Żeby Android nie wstrzymywał sprawdzeń w tle |
 
-Przy pierwszym uruchomieniu krótki kreator prosi o te uprawnienia i wskazuje dodatkowe
+Przy pierwszym uruchomieniu krótki kreator prosi o te, które wymagają zgody, i wskazuje dodatkowe
 ustawienia baterii w telefonach Xiaomi, Huawei/Honor, Oppo/Realme/OnePlus, Vivo i Samsung.
 
 ## Budowanie

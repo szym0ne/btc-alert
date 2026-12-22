@@ -263,10 +263,12 @@ class Prefs(context: Context) {
                 } else {
                     val rates = JSONObject()
                     v.perEur.forEach { (code, rate) -> rates.put(code, rate) }
+                    val older = JSONObject()
+                    v.older.forEach { (code, date) -> older.put(code, date) }
                     putString(
                         KEY_FX_ECB_JSON,
                         JSONObject().put("base", "EUR").put("date", v.date).put("fetchedAt", v.fetchedAt)
-                            .put("rates", rates).toString(),
+                            .put("rates", rates).put("older", older).toString(),
                     )
                 }
             }.apply()
@@ -279,7 +281,10 @@ class Prefs(context: Context) {
         val perEur = buildMap {
             rates.keys().forEach { code -> rates.getDouble(code).takeIf { it.isFinite() && it > 0 }?.let { put(code, it) } }
         }
-        FxRates.Rates(perEur, all.getString("date"), all.getLong("fetchedAt")).takeIf { "USD" in perEur }
+        val older = buildMap {
+            all.optJSONObject("older")?.let { dates -> dates.keys().forEach { put(it, dates.getString(it)) } } // since 1.2.1
+        }
+        FxRates.Rates(perEur, all.getString("date"), all.getLong("fetchedAt"), older = older).takeIf { "USD" in perEur }
     }.getOrNull()
 
     /** NBP rates saved by version 1.1.14 or older, in the ECB form – read only, see [fxRates]. */

@@ -204,6 +204,19 @@ fun MainScreen(
         }
     }
 
+    /**
+     * "Refresh now": a check of the saved currency. With another one on the card the same check asks for both, because
+     * EUR, JPY, MXN, BRL, TRY and ARS have their own pairs – up to 1.2.6 their price stayed as it was until "Save".
+     * If that fails, the usual check follows: it shows what is wrong and plans the next try.
+     */
+    val refresh: () -> Unit = {
+        val picked = currency
+        if (picked == prefs.currency) MonitorController.refreshNow(context)
+        else scope.launch {
+            if (!PriceProcessor.refreshForDisplay(context, listOf(picked))) MonitorController.refreshNow(context)
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -233,7 +246,7 @@ fun MainScreen(
             locale = locale,
             loading = converting,
             showRefresh = !liveRunning,
-            onRefresh = { MonitorController.refreshNow(context) },
+            onRefresh = refresh,
             onChart = { context.startActivity(ChartActivity.intent(context, currency)) },
         )
 
@@ -323,11 +336,13 @@ fun MainScreen(
                 errorRes = error
                 if (error == null) {
                     PriceState.onCurrencyChanged(currency)
-                    prefs.minPrice = min
-                    prefs.maxPrice = max
-                    prefs.currency = currency
-                    prefs.checkInterval = interval
-                    prefs.resetAlerts() // both alerts active again
+                    // The alerts of the previous thresholds leave the list (since 1.2.5) and both start anew.
+                    AlertChecker.save(context, prefs) {
+                        prefs.minPrice = min
+                        prefs.maxPrice = max
+                        prefs.currency = currency
+                        prefs.checkInterval = interval
+                    }
                     val digits = Currencies.of(currency)?.fractionDigits ?: 2
                     minText = min?.let { AmountInput.toRaw(it, decimalSep, digits) } ?: ""
                     maxText = max?.let { AmountInput.toRaw(it, decimalSep, digits) } ?: ""
@@ -540,7 +555,7 @@ private fun PriceCard(
  * Where the price comes from:
  *  - straight from the exchange: "Source: Binance BTC/USDT (REST) · 14:05:12", "Source: Binance BTC/JPY (WebSocket) · …",
  *  - converted at the ECB rate: "Based on BTC/USDT from Binance WebSocket · 14:05:12"
- *    and the ECB rate with its date (2026-12-18): 1 USD = 4.1464 PLN,
+ *    and the ECB rate with its date (2026-12-18): 1 USD = 4.1464 PLN – calculated, because the ECB quotes only EUR,
  *  - "Powered by CoinGecko" under a price from CoinGecko – required by the CoinGecko API terms.
  */
 @Composable
@@ -558,11 +573,13 @@ private fun SourceLines(shown: DisplayPrice, currency: String, fx: FxRates.Rates
         )
         val rate = FxRates.usdRate(currency, fx)
         if (fx != null && rate != null) {
+            // Never broken inside: when the line is too short, all of it goes to the next one.
+            val value = "1 USD = ${formatRate(rate, locale)} ${currency.uppercase()}".replace(' ', '\u00a0')
             Text(
-                stringResource(R.string.main_fx_converted, fx.date, formatRate(rate, locale), currency.uppercase()),
+                stringResource(if (fx.isNbp) R.string.main_fx_converted_nbp else R.string.main_fx_converted, fx.dateOf(currency), value),
                 style = MaterialTheme.typography.bodySmall,
             )
-            if (FxRates.isStale(fx)) {
+            if (FxRates.isStale(fx, currency)) {
                 Text(
                     stringResource(R.string.main_fx_stale),
                     style = MaterialTheme.typography.bodySmall,

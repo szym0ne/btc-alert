@@ -8,7 +8,8 @@
     <string name="main_source">Fonte: %1$s · %2$s</string>
     <string name="main_next_check">Próxima verificação por volta de %1$s</string>
     <string name="main_source_converted">Com base em %1$s de %2$s · %3$s</string>
-    <string name="main_fx_converted">convertido pela taxa do BCE (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">calculado com taxas do BCE (%1$s): %2$s</string>
+    <string name="main_fx_converted_nbp">convertido pela taxa do NBP (%1$s): %2$s</string>
     <string name="main_fx_stale">Taxa desatualizada – não foi possível obter uma mais recente</string>
     <string name="main_fx_loading">Obtendo o preço…</string>
     <string name="main_refresh">Atualizar agora</string>
@@ -176,6 +177,9 @@
     <string name="interval_gap_hint">Quedas e altas curtas entre as verificações podem passar despercebidas.</string>
     <string name="chart_open">Gráfico</string>
     <string name="chart_range">Período…</string>
+    <string name="chart_from">De</string>
+    <string name="chart_to">Até</string>
+    <string name="chart_possible_dates">Datas possíveis: %1$s</string>
     <string name="chart_24h">24 h</string>
     <string name="chart_7d">7 dias</string>
     <string name="chart_30d">30 dias</string>
@@ -186,6 +190,8 @@
     <string name="chart_change">%1$s (%2$s) no período</string>
     <string name="chart_lowest">Mínima do período: %1$s (%2$s)</string>
     <string name="chart_highest">Máxima do período: %1$s (%2$s)</string>
+    <string name="chart_candle_high">máxima do candle: %1$s</string>
+    <string name="chart_candle_low">mínima do candle: %1$s</string>
     <string name="chart_data_since">Dados desde %1$s</string>
     <string name="chart_alerts_currency">Os alertas estão definidos em %1$s – os limites deles aparecem no gráfico em %1$s</string>
     <string name="chart_interval">%1$s · intervalo %2$s</string>
@@ -196,6 +202,7 @@
     <string name="chart_error">Não foi possível carregar o gráfico</string>
     <string name="chart_error_offline">Sem internet – não foi possível carregar o gráfico</string>
     <string name="chart_error_unavailable">Gráfico indisponível para %1$s</string>
+    <string name="chart_error_last_year">Binance indisponível – CoinGecko só tem preços do último ano</string>
     <string name="chart_error_wait">Muitas solicitações – tente novamente após as %1$s</string>
     <string name="chart_fullscreen">Tela cheia</string>
     <string name="chart_fullscreen_exit">Sair da tela cheia</string>

@@ -202,6 +202,153 @@ class ChartMathTest {
         assertEquals(listOf(LinePlace.ON_CHART, LinePlace.ON_CHART), lines(min = 180_000.0, max = 220_000.0).map { it.place })
     }
 
+    // --- Marks where the line hides a threshold ---
+
+    private val hour = 3_600_000L
+
+    /** A line of [closes] an hour apart. Each candle moves between two closes, unless [lows] or [highs] say it went further. */
+    private fun line(closes: List<Double>, lows: Map<Int, Double> = emptyMap(), highs: Map<Int, Double> = emptyMap()) =
+        closes.mapIndexed { i, close ->
+            val open = closes.getOrElse(i - 1) { close }
+            PricePoint((i + 1) * hour, close, lows[i] ?: minOf(open, close), highs[i] ?: maxOf(open, close), i * hour)
+        }
+
+    /** 201 points at 150 (min 100, max 200): the chart is 200 hours long, so 2% of its width is 4 hours. */
+    private fun flat(closes: Map<Int, Double> = emptyMap(), lows: Map<Int, Double> = emptyMap(), highs: Map<Int, Double> = emptyMap()) =
+        line(List(201) { closes[it] ?: 150.0 }, lows, highs)
+
+    private fun touches(
+        points: List<PricePoint>,
+        min: Double? = 100.0,
+        max: Double? = 200.0,
+        monitoring: Boolean = true,
+        chart: String = "usd",
+        parts: List<IntRange> = listOf(points.indices),
+    ) = ChartMath.touches(points, parts, AlertSettings(monitoring, "usd", min, max), chart)
+
+    private val none = emptyList<Touch>()
+
+    @Test
+    fun markWhereACandleGotPastTheThresholdUnseen() {
+        // The line stays at 150, but within one hour the price fell to 90, and within another it rose to 210.
+        assertEquals(listOf(Touch(50, 90.0, AlertSide.LOW), Touch(120, 210.0, AlertSide.HIGH)), touches(flat(lows = mapOf(50 to 90.0), highs = mapOf(120 to 210.0))))
+        // Exactly at the threshold counts, as for an alert; a cent short does not.
+        assertEquals(listOf(Touch(50, 100.0, AlertSide.LOW)), touches(flat(lows = mapOf(50 to 100.0, 120 to 100.01))))
+        assertEquals(listOf(Touch(120, 200.0, AlertSide.HIGH)), touches(flat(highs = mapOf(50 to 199.99, 120 to 200.0))))
+    }
+
+    @Test
+    fun noMarkWhereTheLineShowsIt() {
+        // The line itself gets to the threshold at the same point or at the one before.
+        assertEquals(none, touches(flat(closes = mapOf(50 to 95.0), lows = mapOf(50 to 90.0))))
+        assertEquals(none, touches(flat(closes = mapOf(49 to 100.0), lows = mapOf(50 to 90.0))))
+        assertEquals(none, touches(flat(closes = mapOf(50 to 205.0), highs = mapOf(50 to 210.0))))
+    }
+
+    @Test
+    fun oneMarkForOnePlace() {
+        // Two hours apart, closer than 2% of the width: only the deeper one.
+        assertEquals(listOf(Touch(52, 80.0, AlertSide.LOW)), touches(flat(lows = mapOf(50 to 90.0, 52 to 80.0))))
+        assertEquals(listOf(Touch(50, 220.0, AlertSide.HIGH)), touches(flat(highs = mapOf(50 to 220.0, 52 to 210.0))))
+        // Twenty hours apart: both.
+        assertEquals(listOf(Touch(50, 90.0, AlertSide.LOW), Touch(70, 80.0, AlertSide.LOW)), touches(flat(lows = mapOf(50 to 90.0, 70 to 80.0))))
+        // A mark at the minimum does not take the place of one at the maximum.
+        assertEquals(listOf(Touch(50, 90.0, AlertSide.LOW), Touch(51, 210.0, AlertSide.HIGH)), touches(flat(lows = mapOf(50 to 90.0), highs = mapOf(51 to 210.0))))
+    }
+
+    @Test
+    fun noMarkNextToWhereTheLineCrossesTheThreshold() {
+        // The line is below the minimum from point 100 to 110: the price going back and forth around it must not smudge the line.
+        val below = (100..110).associateWith { 95.0 }
+        assertEquals(none, touches(flat(closes = below, lows = mapOf(98 to 90.0, 113 to 80.0))))
+        assertEquals(listOf(Touch(80, 90.0, AlertSide.LOW)), touches(flat(closes = below, lows = mapOf(80 to 90.0))))
+    }
+
+    @Test
+    fun noMarkWhereNoLineCrossesTheCandle() {
+        // The first point's candle is before the chart; after a gap in the data the line starts anew.
+        val points = flat(lows = mapOf(0 to 90.0, 100 to 80.0, 150 to 85.0))
+        assertEquals(listOf(Touch(150, 85.0, AlertSide.LOW)), touches(points, parts = listOf(0..99, 100..200)))
+        assertEquals(listOf(Touch(100, 80.0, AlertSide.LOW), Touch(150, 85.0, AlertSide.LOW)), touches(points))
+    }
+
+    @Test
+    fun marksOnlyWithThresholdLines() {
+        val points = flat(lows = mapOf(50 to 90.0), highs = mapOf(120 to 210.0))
+        assertEquals(none, touches(points, chart = "eur"))
+        assertEquals(none, touches(points, monitoring = false))
+        assertEquals(none, touches(points, min = null, max = null))
+        assertEquals(listOf(Touch(120, 210.0, AlertSide.HIGH)), touches(points, min = null))
+    }
+
+    @Test
+    fun yearLineAndTheDropOfDecember() {
+        // Expected marks worked out with a separate script, not with this code.
+        val parts = ChartMath.segments(year, ChartInterval.D1.millis)
+        fun marks(min: Double) = ChartMath.touches(year, parts, AlertSettings(true, "usd", min, null), "usd")
+        // Min 45 000: the line itself goes below it on 5.12 and 15.12; on 4.12 the price fell to 42 000 within the day, right next to that.
+        assertEquals(none, marks(45_000.0))
+        // Min 42 000: the line never gets there. A mark at the lowest price of the year (5.12); 4.12, exactly at 42 000, is too close to it.
+        assertEquals(listOf(Touch(350, 40_832.87, AlertSide.LOW)), marks(42_000.0))
+    }
+
+    @Test
+    fun weeklyLineHidesTheDropOfDecember() {
+        // BTC/ARS in weekly candles, like "All": the closes stay above 80 million, but in two weeks of December the price fell below.
+        val ars = ChartMath.parseKlines(text(ChartFixtures.ALL_ARS), NOW)
+        val parts = ChartMath.segments(ars, ChartInterval.W1.millis)
+        val alerts = AlertSettings(true, "ars", 80_000_000.0, null)
+        // The two drops are two weeks apart, less than 2% of three and a half years: one mark, at the deeper (week from 30.11).
+        assertEquals(listOf(Touch(180, 72_960_939.0, AlertSide.LOW)), ChartMath.touches(ars, parts, alerts, "ars"))
+    }
+
+    @Test
+    fun aWrongTradeDoesNotFlattenTheLine() {
+        // On 7.07.2025 someone bought BTC for 299 299 299 ARS, twice the price at the time.
+        val ars = ChartMath.parseKlines(text(ChartFixtures.ALL_ARS), NOW)
+        val alerts = AlertSettings(true, "ars", null, 200_000_000.0)
+        val touches = ChartMath.touches(ars, ChartMath.segments(ars, ChartInterval.W1.millis), alerts, "ars")
+        assertEquals(listOf(Touch(107, 299_299_299.0, AlertSide.HIGH)), touches)
+        // The axis grows by at most a quarter of the line's span: the mark ends at the top edge, past the threshold line.
+        val axis = ChartMath.priceAxis(ChartMath.axisPrices(ars, touches))
+        val closes = ars.map { it.price }
+        assertTrue(axis.top < 299_299_299.0)
+        assertTrue((closes.max() - closes.min()) / (axis.top - axis.bottom) > 0.7)
+        assertEquals(LinePlace.ON_CHART, ChartMath.thresholdLines(alerts, "ars", axis).single().place)
+    }
+
+    @Test
+    fun axisMakesRoomForMarks() {
+        val ramp = List(201) { 120.0 + 0.25 * it } // from 120 to 170
+        assertEquals(ramp, ChartMath.axisPrices(line(ramp), none))
+        // A mark 10 below the line: the axis reaches it.
+        val near = line(ramp, lows = mapOf(20 to 110.0))
+        val nearMarks = touches(near, min = 115.0, max = null)
+        assertEquals(listOf(Touch(20, 110.0, AlertSide.LOW)), nearMarks)
+        assertEquals(ramp + 110.0, ChartMath.axisPrices(near, nearMarks))
+        // Marks further away than a quarter of the line's span (50): the axis stops there.
+        val far = line(ramp, lows = mapOf(20 to 60.0), highs = mapOf(150 to 240.0))
+        val farMarks = touches(far, min = 115.0, max = 175.0)
+        assertEquals(listOf(Touch(20, 60.0, AlertSide.LOW), Touch(150, 240.0, AlertSide.HIGH)), farMarks)
+        assertEquals(ramp + listOf(107.5, 182.5), ChartMath.axisPrices(far, farMarks))
+    }
+
+    @Test
+    fun fingerOnAMarkShowsHowFarThePriceGot() {
+        // Since 1.2.5 the box under the finger shows the lowest or highest price of a candle with a mark, besides its close.
+        val marks = listOf(Touch(5, 90.0, AlertSide.LOW), Touch(7, 80.0, AlertSide.LOW), Touch(7, 220.0, AlertSide.HIGH), Touch(9, 210.0, AlertSide.HIGH))
+        assertEquals(listOf(0), ChartMath.touchesAt(marks, 5))
+        assertEquals(listOf(3), ChartMath.touchesAt(marks, 9))
+        assertEquals(listOf(2, 1), ChartMath.touchesAt(marks, 7)) // the maximum above the minimum, as on the chart
+        assertEquals(emptyList<Int>(), ChartMath.touchesAt(marks, 6))
+        assertEquals(emptyList<Int>(), ChartMath.touchesAt(none, 0))
+        // One candle past both thresholds: the marks come minimum first, the box shows the maximum first.
+        val both = touches(flat(lows = mapOf(50 to 90.0), highs = mapOf(50 to 210.0)))
+        assertEquals(listOf(Touch(50, 90.0, AlertSide.LOW), Touch(50, 210.0, AlertSide.HIGH)), both)
+        assertEquals(listOf(1, 0), ChartMath.touchesAt(both, 50))
+        assertEquals(listOf(0), ChartMath.touchesAt(touches(flat(lows = mapOf(50 to 90.0)), max = null), 50))
+    }
+
     // --- Time axis ---
 
     private fun ticks(from: String, to: String, zone: ZoneId = WARSAW) = ChartMath.timeTicks(at(from), at(to), zone)
@@ -357,5 +504,113 @@ class ChartMathTest {
         assertEquals(1, ChartMath.nearest(year, year[0].time + day / 2 + 1))
         assertEquals(200, ChartMath.nearest(year, year[200].time))
         assertEquals(364, ChartMath.nearest(year, NOW + day))
+    }
+
+    // --- Threshold labels where they hide the least ---
+
+    // A plot 300 × 100 px, labels 60 × 10 px; "max" at y = 40, "min" at y = 70. Usually "max" above its line, "min" below.
+    private val high = ThresholdLine(AlertSide.HIGH, 0.0, LinePlace.ON_CHART)
+    private val low = ThresholdLine(AlertSide.LOW, 0.0, LinePlace.ON_CHART)
+    private val nothing = ChartMath.drawn(300, emptyList(), FloatArray(0), 0f, emptyList(), 0f)
+    private fun drawnLine(vararg xy: Float) = ChartMath.drawn(300, listOf(xy), FloatArray(0), 0f, emptyList(), 1f)
+    private fun boxes(lines: List<ThresholdLine>, ys: List<Float>, drawn: Drawn = nothing, width: Float = 300f, height: Float = 100f) =
+        ChartMath.labelBoxes(lines, ys, lines.map { 60f }, lines.map { 10f }, width, height, drawn, pad = 3f, gap = 6f, clear = 2f)
+
+    @Test
+    fun labelsStayWhereTheyWereWhenTheyHideNothing() {
+        assertEquals(listOf(LabelBox(0f, 73f), LabelBox(0f, 27f)), boxes(listOf(low, high), listOf(70f, 40f)))
+        // A line far from both changes nothing.
+        assertEquals(listOf(LabelBox(0f, 73f), LabelBox(0f, 27f)), boxes(listOf(low, high), listOf(70f, 40f), drawnLine(0f, 5f, 300f, 5f)))
+        // Right at the edges, as before.
+        assertEquals(listOf(LabelBox(0f, 0f)), boxes(listOf(high), listOf(13f)))
+        assertEquals(listOf(LabelBox(0f, 90f)), boxes(listOf(low), listOf(87f)))
+    }
+
+    @Test
+    fun labelMovesAlongItsLineAwayFromThePrice() {
+        // The price ran right where "max" stands, up to x = 100: the label goes just past it, 2 px clear of the line.
+        assertEquals(listOf(LabelBox(0f, 73f), LabelBox(103f, 27f)), boxes(listOf(low, high), listOf(70f, 40f), drawnLine(0f, 32f, 100f, 32f)))
+        // Of two free places the leftmost.
+        val twice = ChartMath.drawn(300, listOf(floatArrayOf(0f, 32f, 50f, 32f), floatArrayOf(150f, 32f, 200f, 32f)), FloatArray(0), 0f, emptyList(), 1f)
+        assertEquals(listOf(LabelBox(53f, 27f)), boxes(listOf(high), listOf(40f), twice))
+        // 2 px clear of the line above and below the label too.
+        assertEquals(listOf(LabelBox(103f, 27f)), boxes(listOf(high), listOf(40f), drawnLine(0f, 25f, 100f, 25f)))
+        assertEquals(listOf(LabelBox(103f, 27f)), boxes(listOf(high), listOf(40f), drawnLine(0f, 39f, 100f, 39f)))
+        // Up to the right edge when only there is room.
+        assertEquals(listOf(LabelBox(240f, 27f)), boxes(listOf(high), listOf(40f), drawnLine(0f, 32f, 237f, 32f)))
+        // A gap one pixel too narrow for the label with 2 px on both sides: where it hides the least.
+        val narrowGap = ChartMath.drawn(300, listOf(floatArrayOf(0f, 32f, 10f, 32f), floatArrayOf(74f, 32f, 300f, 32f)), FloatArray(0), 0f, emptyList(), 1f)
+        assertEquals(listOf(LabelBox(0f, 53f), LabelBox(12f, 27f)), boxes(listOf(low, high), listOf(50f, 40f), narrowGap))
+    }
+
+    @Test
+    fun labelGoesToTheOtherSideOfItsLineOnlyWhenThatHidesLess() {
+        // The price all along just above "max": below its line nothing is hidden.
+        assertEquals(LabelBox(0f, 43f), boxes(listOf(low, high), listOf(70f, 40f), drawnLine(0f, 32f, 300f, 32f))[1])
+        // The same with "min" close below: there the label would reach the other line, so it stays, at the left.
+        assertEquals(listOf(LabelBox(0f, 53f), LabelBox(0f, 27f)), boxes(listOf(low, high), listOf(50f, 40f), drawnLine(0f, 32f, 300f, 32f)))
+        // "min" the same way: above its own line.
+        assertEquals(LabelBox(0f, 57f), boxes(listOf(low, high), listOf(70f, 40f), drawnLine(0f, 78f, 300f, 78f))[0])
+        // At least 3 px from the other threshold's line: "max" below its own with "min" at 56, but not at 55…
+        assertEquals(listOf(LabelBox(0f, 59f), LabelBox(0f, 43f)), boxes(listOf(low, high), listOf(56f, 40f), drawnLine(0f, 32f, 300f, 32f)))
+        assertEquals(listOf(LabelBox(0f, 58f), LabelBox(0f, 27f)), boxes(listOf(low, high), listOf(55f, 40f), drawnLine(0f, 32f, 300f, 32f)))
+        // … and "min" above its own with "max" at 54, but not at 55.
+        assertEquals(LabelBox(0f, 57f), boxes(listOf(low, high), listOf(70f, 54f), drawnLine(0f, 78f, 300f, 78f))[0])
+        assertEquals(LabelBox(0f, 73f), boxes(listOf(low, high), listOf(70f, 55f), drawnLine(0f, 78f, 300f, 78f))[0])
+        // Never beyond the plot.
+        assertEquals(listOf(LabelBox(0f, 79f)), boxes(listOf(high), listOf(92f), drawnLine(0f, 84f, 300f, 84f)))
+        assertEquals(listOf(LabelBox(0f, 11f)), boxes(listOf(low), listOf(8f), drawnLine(0f, 16f, 300f, 16f)))
+        // A threshold beyond the axis has no line on the chart, so it does not keep "max" above its own.
+        val beyond = ThresholdLine(AlertSide.LOW, 0.0, LinePlace.BELOW)
+        assertEquals(LabelBox(66f, 88f), boxes(listOf(beyond, high), listOf(100.5f, 85f), drawnLine(0f, 77f, 300f, 77f))[1])
+    }
+
+    @Test
+    fun labelsDoNotMeet() {
+        // No room under "min" at the bottom edge, so it is above its line, where "max" would be: "max" goes next to it, as before.
+        assertEquals(listOf(LabelBox(0f, 82f), LabelBox(66f, 77f)), boxes(listOf(low, high), listOf(95f, 90f)))
+    }
+
+    @Test
+    fun marksAndLonePointsAreNotHiddenEither() {
+        val mark = ChartMath.drawn(300, emptyList(), FloatArray(0), 0f, listOf(floatArrayOf(10f, 20f, 14f, 45f)), 1f)
+        assertEquals(listOf(LabelBox(16f, 27f)), boxes(listOf(high), listOf(40f), mark))
+        val dot = ChartMath.drawn(300, emptyList(), floatArrayOf(30f, 32f), 2f, emptyList(), 1f)
+        assertEquals(listOf(LabelBox(35f, 27f)), boxes(listOf(high), listOf(40f), dot))
+    }
+
+    @Test
+    fun labelOfAThresholdBeyondTheAxisMovesAlongTheEdge() {
+        val above = ThresholdLine(AlertSide.HIGH, 0.0, LinePlace.ABOVE)
+        val below = ThresholdLine(AlertSide.LOW, 0.0, LinePlace.BELOW)
+        assertEquals(listOf(LabelBox(0f, 90f), LabelBox(43f, 0f)), boxes(listOf(below, above), listOf(0f, 0f), drawnLine(0f, 5f, 40f, 5f)))
+    }
+
+    @Test
+    fun withoutRoomLabelsStayAsBeforeAndNothingFails() {
+        // A plot narrower than the label.
+        val narrow = ChartMath.drawn(40, listOf(floatArrayOf(0f, 32f, 40f, 32f)), FloatArray(0), 0f, emptyList(), 1f)
+        assertEquals(listOf(LabelBox(0f, 73f), LabelBox(0f, 27f)), boxes(listOf(low, high), listOf(70f, 40f), narrow, width = 40f))
+        assertEquals(listOf(LabelBox(0f, 82f), LabelBox(66f, 77f)), boxes(listOf(low, high), listOf(95f, 90f), narrow, width = 40f))
+        // A window so low that the plot has no height, or no width at all.
+        boxes(listOf(low, high), listOf(-8f, -8f), drawnLine(0f, -8f, 300f, -8f), height = -8f)
+        boxes(listOf(low, high), listOf(70f, 40f), ChartMath.drawn(-5, listOf(floatArrayOf(0f, 32f, 9f, 32f)), floatArrayOf(1f, 1f), 2f, listOf(floatArrayOf(0f, 0f, 3f, 9f)), 1f), width = -5f)
+    }
+
+    @Test
+    fun drawnFollowsTheLineColumnByColumn() {
+        val d = ChartMath.drawn(4, listOf(floatArrayOf(0.5f, 10f, 2.5f, 30f)), FloatArray(0), 0f, emptyList(), 1f)
+        assertEquals(listOf(9f, 14f, 24f), d.top.take(3))
+        assertEquals(listOf(16f, 26f, 31f), d.bottom.take(3))
+        assertTrue(d.top[3] > d.bottom[3]) // nothing in the last column
+        assertEquals(6f, d.inBand(1, 20f, 30f)) // column 1 holds y 14–26
+        assertEquals(6f, d.inBand(1, 10f, 20f))
+        assertEquals(0f, d.inBand(3, 0f, 100f))
+        assertEquals(0f, d.inBand(-1, 0f, 100f))
+        assertEquals(0f, d.inBand(4, 0f, 100f))
+        // A vertical piece of the line: its column from end to end.
+        val vertical = ChartMath.drawn(4, listOf(floatArrayOf(1.5f, 10f, 1.5f, 30f)), FloatArray(0), 0f, emptyList(), 1f)
+        assertEquals(9f, vertical.top[1])
+        assertEquals(31f, vertical.bottom[1])
     }
 }

@@ -243,6 +243,18 @@ object AlertChecker {
         }
     }
 
+    /**
+     * "Save": the alerts of the previous thresholds leave the list (since 1.2.5), [apply] writes the new thresholds and
+     * settings, and both alerts start anew. Under the lock of [check]: a check in between could post an alert for the
+     * old thresholds that nothing would remove, or the removal could take away its fresh alert for the new ones.
+     */
+    @Synchronized
+    fun save(context: Context, prefs: Prefs, apply: () -> Unit) {
+        for (side in AlertSide.entries) Notifications.cancelAlert(context, side)
+        apply()
+        prefs.resetAlerts()
+    }
+
     /** The "Stop monitoring" button removed the alert. */
     @Synchronized
     fun onCancelled(side: AlertSide) {

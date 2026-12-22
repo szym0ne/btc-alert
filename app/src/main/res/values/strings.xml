@@ -25,7 +25,8 @@
     <string name="main_source">Source: %1$s · %2$s</string>
     <string name="main_next_check">Next check around %1$s</string>
     <string name="main_source_converted">Based on %1$s from %2$s · %3$s</string>
-    <string name="main_fx_converted">converted at the ECB rate (%1$s): 1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">calculated from ECB rates (%1$s): %2$s</string>
+    <string name="main_fx_converted_nbp">converted at the NBP rate (%1$s): %2$s</string>
     <string name="main_fx_stale">Outdated rate – couldn\'t fetch a newer one</string>
     <string name="main_powered_by_coingecko" translatable="false">Powered by CoinGecko</string>
     <string name="main_fx_loading">Fetching the price…</string>
@@ -201,6 +202,10 @@
     <!-- Chart. The period names are button labels – keep them short. -->
     <string name="chart_open">Chart</string>
     <string name="chart_range">Range…</string>
+    <!-- Days for the chart: the two dates stand side by side, so keep both short -->
+    <string name="chart_from">From</string>
+    <string name="chart_to">To</string>
+    <string name="chart_possible_dates">Possible dates: %1$s</string>
     <string name="chart_24h">24 h</string>
     <string name="chart_7d">7 days</string>
     <string name="chart_30d">30 days</string>
@@ -211,6 +216,8 @@
     <string name="chart_change">%1$s (%2$s) in this period</string>
     <string name="chart_lowest">Lowest in this period: %1$s (%2$s)</string>
     <string name="chart_highest">Highest in this period: %1$s (%2$s)</string>
+    <string name="chart_candle_high">candle high: %1$s</string>
+    <string name="chart_candle_low">candle low: %1$s</string>
     <string name="chart_data_since">Data since %1$s</string>
     <string name="chart_alerts_currency">Alerts are set in %1$s – their thresholds are shown on the chart in %1$s</string>
     <string name="chart_interval">%1$s · interval %2$s</string>
@@ -221,6 +228,7 @@
     <string name="chart_error">Couldn\'t load the chart</string>
     <string name="chart_error_offline">No internet – couldn\'t load the chart</string>
     <string name="chart_error_unavailable">Chart not available for %1$s</string>
+    <string name="chart_error_last_year">Binance unavailable – CoinGecko only has prices from the past year</string>
     <string name="chart_error_wait">Too many requests – try again after %1$s</string>
     <string name="chart_fullscreen">Full screen</string>
     <string name="chart_fullscreen_exit">Exit full screen</string>

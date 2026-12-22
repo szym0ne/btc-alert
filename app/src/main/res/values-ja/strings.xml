@@ -8,7 +8,8 @@
     <string name="main_source">ソース：%1$s · %2$s</string>
     <string name="main_next_check">次回チェック：%1$s 頃</string>
     <string name="main_source_converted">%2$s の %1$s に基づく · %3$s</string>
-    <string name="main_fx_converted">ECBレート（%1$s）で換算：1 USD = %2$s %3$s</string>
+    <string name="main_fx_converted">ECBレート（%1$s）で算出：%2$s</string>
+    <string name="main_fx_converted_nbp">NBPレート（%1$s）で換算：%2$s</string>
     <string name="main_fx_stale">レートが古くなっています – 新しいレートを取得できませんでした</string>
     <string name="main_fx_loading">価格を取得中…</string>
     <string name="main_refresh">今すぐ更新</string>
@@ -176,6 +177,9 @@
     <string name="interval_gap_hint">確認の間の短い値動きは検出されないことがあります。</string>
     <string name="chart_open">チャート</string>
     <string name="chart_range">期間…</string>
+    <string name="chart_from">開始日</string>
+    <string name="chart_to">終了日</string>
+    <string name="chart_possible_dates">選択できる期間：%1$s</string>
     <string name="chart_24h">24時間</string>
     <string name="chart_7d">7日</string>
     <string name="chart_30d">30日</string>
@@ -186,6 +190,8 @@
     <string name="chart_change">期間中 %1$s（%2$s）</string>
     <string name="chart_lowest">期間中の最安値：%1$s（%2$s）</string>
     <string name="chart_highest">期間中の最高値：%1$s（%2$s）</string>
+    <string name="chart_candle_high">ローソク足の高値：%1$s</string>
+    <string name="chart_candle_low">ローソク足の安値：%1$s</string>
     <string name="chart_data_since">データは %1$s から</string>
     <string name="chart_alerts_currency">アラートは %1$s で設定されています – しきい値は %1$s のチャートに表示されます</string>
     <string name="chart_interval">%1$s · 間隔 %2$s</string>
@@ -196,6 +202,7 @@
     <string name="chart_error">チャートを読み込めませんでした</string>
     <string name="chart_error_offline">インターネット接続なし – チャートを読み込めませんでした</string>
     <string name="chart_error_unavailable">%1$s のチャートは利用できません</string>
+    <string name="chart_error_last_year">Binanceは利用できません – CoinGeckoの価格は過去1年分のみです</string>
     <string name="chart_error_wait">リクエストが多すぎます – %1$s 以降にもう一度お試しください</string>
     <string name="chart_fullscreen">全画面表示</string>
     <string name="chart_fullscreen_exit">全画面表示を終了</string>

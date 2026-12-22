@@ -12,7 +12,9 @@ import pl.btcalert.RatesFixtures.DATE
 import pl.btcalert.RatesFixtures.ECB_PER_EUR
 import pl.btcalert.RatesFixtures.PRICES_1_1_14
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.TimeZone
 
 /**
  * ECB rates instead of NBP (version 1.2, docs/pl/spec-wykres.md, part 1), written before the new code
@@ -22,7 +24,9 @@ import java.time.ZoneId
  *     (the real `Http.get` call is checked by EcbLiveTest),
  *  2. reading the file – a wrong answer must not pass for new rates,
  *  3. direction of the formula – ECB rates are units per 1 EUR, NBP rates were PLN per 1 unit,
- *  4. moving the rates saved by 1.1.14 (and 1.0) to the new form.
+ *  4. moving the rates saved by 1.1.14 (and 1.0) to the new form,
+ *  5. when the ECB is asked (since 1.2.6) – once a working day after 16:00 Frankfurt time, and again only while
+ *     that day's rates have not come.
  * The 5th mistake – an older version reading ECB rates as NBP ones – is prevented in Prefs:
  * the new rates get a new key, and the old NBP record is read-only (no setter).
  */
@@ -82,6 +86,8 @@ class EcbRatesTest {
             val rates = FxRates.parseLatest("<Envelope><Cube>$days</Cube></Envelope>", fetchedAt = now)
             assertEquals(ECB_PER_EUR + ("CZK" to 24.495), rates.perEur)
             assertEquals(DATE, rates.date)
+            assertEquals("2026-12-17", rates.dateOf("czk"))
+            for (currency in listOf("pln", "eur", "usd")) assertEquals(currency, DATE, rates.dateOf(currency))
         }
     }
 
@@ -112,6 +118,33 @@ class EcbRatesTest {
         assertEquals(DATE, merged.date)
         assertEquals(2L, merged.fetchedAt)
         assertEquals(fresh, FxRates.merge(null, fresh))
+    }
+
+    @Test
+    fun rateKeptFromBeforeKeepsItsDate() {
+        // The ECB sometimes stops quoting a currency (the rouble in 2022). Version 1.2 went on showing the last rate
+        // with the date of the newest ones, so it would never have become outdated.
+        fun answer(day: String, vararg rates: Pair<String, Double>) = FxRates.Rates(mapOf(*rates), day, fetchedAt = noon(day))
+        var rates = answer("2026-12-17", "USD" to 1.05, "PLN" to 4.30, "CZK" to 25.0)
+        for (day in listOf("2026-12-18", "2026-12-21", "2026-12-28")) {
+            rates = FxRates.merge(rates, answer(day, "USD" to 1.0704, "PLN" to 4.4383))
+            assertEquals("2026-12-17", rates.dateOf("czk"))
+            assertEquals(day, rates.dateOf("pln"))
+            assertFalse(FxRates.isStale(rates, "pln"))
+            assertEquals(day, day == "2026-12-28", FxRates.isStale(rates, "czk")) // after more than a week
+        }
+        rates = FxRates.merge(rates, answer("2026-12-29", "USD" to 1.0704, "PLN" to 4.4383, "CZK" to 24.5))
+        assertEquals("2026-12-29", rates.dateOf("czk"))
+        assertFalse(FxRates.isStale(rates, "czk"))
+    }
+
+    @Test
+    fun rateFromBeforeTheUpdateIsNotCalledAnEcbRate() {
+        val moved = FxRates.fromNbp(RatesFixtures.NBP_MIDS, DATE)!!
+        assertTrue(moved.isNbp)
+        assertTrue(moved.copy(triedAt = noon("2026-12-20")).isNbp) // the ECB did not answer (on Android 8–14 it never did)
+        assertFalse(ecb().isNbp)
+        assertFalse(FxRates.merge(moved, ecb()).isNbp)
     }
 
     // --- 3. Direction of the formula ---
@@ -182,7 +215,7 @@ class EcbRatesTest {
     fun rateOlderThanAWeekIsOutdated() {
         // Last attempt to refresh on the day [tried]; the newest rate the app has is still that of [date].
         fun stale(date: String, tried: String) =
-            FxRates.isStale(FxRates.Rates(ECB_PER_EUR, date, fetchedAt = noon(DATE), triedAt = noon(tried)))
+            FxRates.isStale(FxRates.Rates(ECB_PER_EUR, date, fetchedAt = noon(DATE), triedAt = noon(tried)), "pln")
         // The longest normal breaks of the ECB, 5 days: Easter 2027 (Thursday's rate until Tuesday 16:00)
         // and Christmas on a Monday (2028: Friday's rate until Wednesday 16:00).
         assertFalse(stale("2027-03-25", "2027-03-30"))
@@ -199,15 +232,112 @@ class EcbRatesTest {
         // The app was not used for a month. Until the ECB answers it shows the rate from then – without
         // "couldn't fetch a newer one", because it has not tried yet.
         val saved = FxRates.Rates(ECB_PER_EUR, DATE, fetchedAt = noon(DATE))
-        assertFalse(FxRates.isStale(saved))
-        assertFalse(FxRates.isStale(FxRates.fromNbp(RatesFixtures.NBP_MIDS, DATE)!!)) // the same after the update from 1.1.14
+        assertFalse(FxRates.isStale(saved, "pln"))
+        assertFalse(FxRates.isStale(FxRates.fromNbp(RatesFixtures.NBP_MIDS, DATE)!!, "pln")) // the same after the update from 1.1.14
 
         val failed = saved.copy(triedAt = noon("2027-01-18"))
-        assertTrue(FxRates.isStale(failed))
+        assertTrue(FxRates.isStale(failed, "pln"))
         // The ECB answers, but still with the old rates.
-        assertTrue(FxRates.isStale(FxRates.Rates(ECB_PER_EUR, DATE, fetchedAt = noon("2027-01-18"))))
+        assertTrue(FxRates.isStale(FxRates.Rates(ECB_PER_EUR, DATE, fetchedAt = noon("2027-01-18")), "pln"))
         // New rates after a failed attempt.
         val fresh = FxRates.Rates(ECB_PER_EUR, "2027-01-18", fetchedAt = noon("2027-01-18"))
-        assertFalse(FxRates.isStale(FxRates.merge(failed, fresh)))
+        assertFalse(FxRates.isStale(FxRates.merge(failed, fresh), "pln"))
+    }
+
+    // --- 5. When the ECB is asked (since 1.2.6) ---
+
+    /** A moment in Frankfurt time (CET, in summer CEST) – the ECB publishes its rates at about 16:00 of it. */
+    private fun frankfurt(time: String): Long =
+        LocalDateTime.parse(time).atZone(ZoneId.of("Europe/Berlin")).toInstant().toEpochMilli()
+
+    /** The newest rates are of [date], fetched at [fetched], the last attempt at [tried]. Is a question due at [at]? */
+    private fun due(date: String, fetched: String, at: String, tried: String = fetched) =
+        FxRates.isDue(FxRates.Rates(ECB_PER_EUR, date, fetchedAt = frankfurt(fetched), triedAt = frankfurt(tried)), frankfurt(at))
+
+    @Test
+    fun oneQuestionAWorkingDayAfterFour() {
+        // Friday 18.12.2026: the day's rates came at 16:05. Up to 1.2.5 the app asked again every hour, though the ECB
+        // publishes nothing new until Monday about 16:00.
+        assertFalse(due("2026-12-18", fetched = "2026-12-18T16:05", at = "2026-12-18T17:05"))
+        assertFalse(due("2026-12-18", fetched = "2026-12-18T16:05", at = "2026-12-19T12:00")) // Saturday
+        assertFalse(due("2026-12-18", fetched = "2026-12-18T16:05", at = "2026-12-20T20:00")) // Sunday
+        assertFalse(due("2026-12-18", fetched = "2026-12-18T16:05", at = "2026-12-21T15:59:59"))
+        assertTrue(due("2026-12-18", fetched = "2026-12-18T16:05", at = "2026-12-21T16:00")) // Monday, the first check after 16:00
+        // Monday's rates at 16:00: nothing more until Tuesday 16:00.
+        assertFalse(due("2026-12-21", fetched = "2026-12-21T16:00", at = "2026-12-21T17:00"))
+        assertFalse(due("2026-12-21", fetched = "2026-12-21T16:00", at = "2026-12-22T10:00"))
+        assertTrue(due("2026-12-21", fetched = "2026-12-21T16:00", at = "2026-12-22T16:00"))
+    }
+
+    @Test
+    fun atTheFirstCheckAfterFourAlsoWhenThePhoneWasOff() {
+        // Asked at 15:30 (Friday's rates were the newest), then the phone was off: the first check after 16:00 asks,
+        // also the next morning.
+        assertTrue(due("2026-12-18", fetched = "2026-12-21T15:30", at = "2026-12-21T22:00"))
+        assertTrue(due("2026-12-18", fetched = "2026-12-21T15:30", at = "2026-12-22T09:00"))
+        // Off from Friday 15:00 to Saturday: Friday's rates came meanwhile.
+        assertTrue(due("2026-12-17", fetched = "2026-12-18T15:00", at = "2026-12-19T10:00"))
+        // Rates moved from the NBP record of 1.1.14 (fetchedAt 0): asked at once.
+        assertTrue(FxRates.isDue(FxRates.fromNbp(RatesFixtures.NBP_MIDS, DATE)!!, frankfurt("2026-12-21T10:00")))
+    }
+
+    @Test
+    fun withoutTheDaysRatesEveryFiveMinutesUntilFiveThenEveryHourUntilMidnight() {
+        // Monday: at 16:00 the ECB still has Friday's rates (late) – asked again every 5 minutes until 17:00.
+        assertFalse(due("2026-12-18", fetched = "2026-12-21T16:00", at = "2026-12-21T16:04:59"))
+        assertTrue(due("2026-12-18", fetched = "2026-12-21T16:00", at = "2026-12-21T16:05"))
+        // From 17:00 every hour.
+        assertFalse(due("2026-12-18", fetched = "2026-12-21T16:55", at = "2026-12-21T17:00"))
+        assertFalse(due("2026-12-18", fetched = "2026-12-21T16:57", at = "2026-12-21T17:03"))
+        assertFalse(due("2026-12-18", fetched = "2026-12-21T16:57", at = "2026-12-21T17:56:59"))
+        assertTrue(due("2026-12-18", fetched = "2026-12-21T16:57", at = "2026-12-21T17:57"))
+        // Also after a failed question: counted from the question, not from the last answer.
+        assertFalse(due("2026-12-18", fetched = "2026-12-21T17:57", tried = "2026-12-21T18:57", at = "2026-12-21T19:02"))
+        assertTrue(due("2026-12-18", fetched = "2026-12-21T17:57", tried = "2026-12-21T18:57", at = "2026-12-21T19:57"))
+        // Until midnight: on a TARGET holiday (Friday 25.12) no rates come at all – not asked over the whole weekend.
+        assertTrue(due("2026-12-24", fetched = "2026-12-25T22:40", at = "2026-12-25T23:40"))
+        assertFalse(due("2026-12-24", fetched = "2026-12-25T23:40", at = "2026-12-26T00:40"))
+        assertFalse(due("2026-12-24", fetched = "2026-12-25T23:40", at = "2026-12-28T15:59"))
+        assertTrue(due("2026-12-24", fetched = "2026-12-25T23:40", at = "2026-12-28T16:00"))
+    }
+
+    @Test
+    fun noAnswerAtAllAgainEveryFiveMinutesAlsoAfterMidnight() {
+        // The last answer at 15:30, before the day's rates; since 16:00 the ECB has not answered (e.g. no internet).
+        assertFalse(due("2026-12-18", fetched = "2026-12-21T15:30", tried = "2026-12-21T16:03", at = "2026-12-21T16:07:59"))
+        assertTrue(due("2026-12-18", fetched = "2026-12-21T15:30", tried = "2026-12-21T16:03", at = "2026-12-21T16:08"))
+        assertTrue(due("2026-12-18", fetched = "2026-12-21T15:30", tried = "2026-12-21T20:00", at = "2026-12-21T20:05")) // not hourly
+        assertFalse(due("2026-12-18", fetched = "2026-12-21T15:30", tried = "2026-12-21T23:58", at = "2026-12-22T00:02"))
+        assertTrue(due("2026-12-18", fetched = "2026-12-21T15:30", tried = "2026-12-21T23:58", at = "2026-12-22T00:03"))
+    }
+
+    @Test
+    fun frankfurtTimeInSummerAndOnAPhoneElsewhere() {
+        // Summer time (CEST): 16:00 in Frankfurt is 14:00 UTC. Thursday 15.07.2027, Wednesday's rates.
+        assertFalse(due("2027-07-14", fetched = "2027-07-14T16:05", at = "2027-07-15T15:59"))
+        assertTrue(due("2027-07-14", fetched = "2027-07-14T16:05", at = "2027-07-15T16:00"))
+        assertFalse(due("2027-07-14", fetched = "2027-07-15T16:58", at = "2027-07-15T17:03")) // the ECB late: hourly from 17:00
+        // A phone in New York (10:00 then) or Tokyo (already Tuesday 00:00): still 16:00 in Frankfurt.
+        val zone = TimeZone.getDefault()
+        try {
+            for (id in listOf("America/New_York", "Asia/Tokyo")) {
+                TimeZone.setDefault(TimeZone.getTimeZone(id))
+                assertFalse(id, due("2026-12-18", fetched = "2026-12-18T16:05", at = "2026-12-21T15:59"))
+                assertTrue(id, due("2026-12-18", fetched = "2026-12-18T16:05", at = "2026-12-21T16:00"))
+                assertTrue(id, due("2026-12-18", fetched = "2026-12-21T22:40", at = "2026-12-21T23:40")) // until midnight in Frankfurt
+                assertFalse(id, due("2026-12-18", fetched = "2026-12-21T23:40", at = "2026-12-22T00:40"))
+                assertFalse(id, due("2026-12-18", fetched = "2026-12-18T16:05", at = "2026-12-19T16:40")) // Saturday in Frankfurt
+            }
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+    }
+
+    @Test
+    fun aStrangeDateWaitsForTheNextWorkingDay() {
+        assertFalse(due("not a date", fetched = "2026-12-21T16:05", at = "2026-12-21T17:30"))
+        assertTrue(due("not a date", fetched = "2026-12-21T16:05", at = "2026-12-22T16:00"))
+        // The phone's clock set back: rates of a day still to come.
+        assertFalse(due("2026-12-22", fetched = "2026-12-21T16:05", at = "2026-12-21T17:30"))
     }
 }

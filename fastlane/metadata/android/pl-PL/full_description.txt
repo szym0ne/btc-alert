@@ -11,4 +11,4 @@ Prosta aplikacja, która powiadamia, gdy cena 1 BTC – w wybranej walucie – s
 
 Bez konta, reklam i analityki. Aplikacja łączy się tylko z Binance (cena BTC i jej historia), CoinGecko (zapasowe źródło ceny) i Europejskim Bankiem Centralnym (kursy walut).
 
-Cały kod napisała sztuczna inteligencja: Claude Opus 5.5 firmy Anthropic.
+Cały kod napisała sztuczna inteligencja: Claude Opus 5.5 i 5.6 firmy Anthropic.

@@ -15,14 +15,16 @@ wydana osobno – jej zmiany są w 1.1.14. Wcześniej: **1.1.12** (6.12.2026, ta
 wersje testowe 1.1.10 i 1.1.11), **1.1.9** (30.11.2026, tag `v1.1.9`) i **1.0** (26.11.2026, tag
 `v1.0`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
-W testach od 19.12.2026: **1.2** – wykres ceny, kursy EBC zamiast NBP i dwie poprawki w pobieraniu ceny.
+W testach od 22.12.2026: **1.2.9** – wykres ceny, kursy EBC zamiast NBP (nowe kilka minut po publikacji),
+poprawki w pobieraniu ceny, dźwięk alertu bez opóźnienia na HyperOS i „Zapisz” usuwające stare alerty.
+Zastępuje wersje testowe 1.2–1.2.8.
 
 - Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`, `v1.1.12`, `v1.1.14`.
   Podgląd wersji: `git checkout v1.1.14`. Poprawki do niej na osobnej gałęzi:
   `git switch -c poprawki-1.1.14 v1.1.14`.
 - Pliki APK wydanych wersji (od 1.1.9) są na stronie Releases na GitHubie.
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (1.2 ma 17 i 1.2), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  (1.2.9 ma 26 i 1.2.9), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
 - Wersja dostaje tag i wydanie na GitHubie dopiero po potwierdzeniu, że działa stabilnie.
@@ -52,7 +54,9 @@ Użytkownik wybiera częstotliwość w ustawieniu „Sprawdzanie ceny”:
   zamieniają się na „co tydzień”.
 - Każde sprawdzenie liczy następne od chwili, w której się odbyło (np. 13:45 + 2 h = 15:45):
   z harmonogramu, po odblokowaniu, przyciskiem „Odśwież teraz” i przy wyborze innej waluty na
-  ekranie. Inaczej otwarcie aplikacji: sprawdza cenę, ale nie przesuwa następnego sprawdzenia.
+  ekranie. Od 1.2.7 „Odśwież teraz” przy wybranej, ale niezapisanej walucie pyta o nią razem
+  z zapisaną; alerty liczą się zawsze w zapisanej.
+  Inaczej otwarcie aplikacji: sprawdza cenę, ale nie przesuwa następnego sprawdzenia.
   Wyjątek: gdy do zaplanowanego zostało mniej niż 5 minut, otwarcie je zastępuje i następne liczy
   się od otwarcia (np. otwarcie 13:30, zaplanowane 13:32 → następne 15:30, a nie 13:32). Nie
   dotyczy to interwałów 1 i 5 minut. Gdy sprawdzenie się nie uda (np. brak internetu), kolejna
@@ -229,7 +233,8 @@ Powiadomienie można wyłączyć przełącznikiem „Stałe powiadomienie” na 
 2. **Binance REST** (tryby okresowe, odświeżanie i zapas, gdy WebSocket jest rozłączony): jedno
    zapytanie o potrzebne pary, np. `GET /api/v3/ticker/price?symbols=["BTCUSDT","BTCJPY"]`.
    Po błędzie aplikacja próbuje serwera `data-api.binance.vision`, który udostępnia tylko dane
-   rynkowe, a potem samej pary BTC/USDT.
+   rynkowe, a potem samej pary BTC/USDT. Dzięki temu działa też tam, gdzie Binance blokuje główny
+   adres, np. w USA (19.12.2026: `api.binance.com` odpowiadał HTTP 451, drugi adres normalnie).
 3. **CoinGecko** (ostatnia deska ratunku): cena w USD i w walutach z parą na Binance, poza ARS. Pod ceną
    z CoinGecko jest dopisek „Powered by CoinGecko”, którego wymaga regulamin API CoinGecko (od 1.2).
 
@@ -300,8 +305,12 @@ Pod ceną w karcie widać, skąd pochodzi:
 
 ```
 Na podstawie BTC/USDT z Binance WebSocket · 14:05:12
-przeliczone po kursie EBC (2026-12-18): 1 USD = 4,1464 PLN
+wyliczone z kursów EBC (2026-12-18): 1 USD = 4,1464 PLN
 ```
+
+„Wyliczone”, bo EBC podaje tylko kursy za 1 EUR, a kurs dolara liczy z nich aplikacja (od 1.2.1).
+Po aktualizacji z 1.1.14 lub starszej, dopóki nie przyjdą pierwsze kursy EBC, jest tam „przeliczone po
+kursie NBP (…)”.
 
 ### Przeliczanie po kursie EBC
 
@@ -323,10 +332,23 @@ Przykład z 18.12.2026: 45 589,64 USD ÷ 1,0704 × 4,4383 ≈ 189 033 PLN.
 - EBC publikuje kursy **w dni robocze TARGET, ok. 16:00** czasu środkowoeuropejskiego (bez 1.01,
   Wielkiego Piątku, Poniedziałku Wielkanocnego, 1.05, 25 i 26.12). Przed 16:00, w weekendy i święta
   najnowszy jest kurs z poprzedniego dnia roboczego.
-- Aplikacja pobiera kursy **najwyżej raz na godzinę** i zapamiętuje je. Gdy EBC jest chwilowo
+- Aplikacja pyta EBC o kursy **raz na dzień roboczy**: przy **pierwszym sprawdzeniu ceny po 16:00** czasu
+  we Frankfurcie (także przy otwarciu aplikacji), a gdy telefon był wtedy wyłączony albo bez internetu – przy
+  pierwszym sprawdzeniu później, także następnego ranka. Gdy EBC odpowie, ale bez kursu z tego dnia (spóźnienie
+  albo święto TARGET), pyta znowu co 5 minut do 17:00, potem co godzinę, do północy. Gdy EBC nie odpowiada wcale,
+  pyta co 5 minut, także po północy, aż odpowie. Poza tym nic do 16:00 następnego dnia roboczego – zwykle jedno
+  pytanie dziennie (plik ma ok. 1,5 KB). W trybie „Na żywo” aplikacja sprawdza to co 15 minut. Liczy się czas
+  we Frankfurcie, także na telefonie w innej strefie czasowej. Tak jest od 1.2.6; wcześniej aplikacja pytała
+  raz na godzinę, więc nowy kurs przychodził dopiero do ok. 17:00 (21.12.2026 EBC zmienił plik o 15:56,
+  a aplikacja o 16:15 pokazywała jeszcze kurs z 18.12).
+- Aplikacja zapamiętuje ostatnie kursy. Gdy EBC jest chwilowo
   niedostępny albo odpowie czymś innym niż plik z kursami, aplikacja używa ostatnich zapamiętanych kursów,
   a błąd trafia do logu (znacznik `FxRates`, widoczny przez adb). Waluta, której zabraknie
-  w odpowiedzi, zachowuje poprzedni kurs.
+  w odpowiedzi, zachowuje poprzedni kurs razem z jego datą.
+- **Android 8–14** (od 1.2.1): certyfikat strony EBC wystawia „Sectigo Public Server Authentication
+  Root E46”, którego Android zna dopiero od wersji 15. Dlatego aplikacja ma certyfikaty tego wystawcy
+  (E46 i R46) w `res/raw` i ufa im tylko dla `ecb.europa.eu` (`res/xml/network_security_config.xml`).
+  Bez nich starszy telefon nie łączy się z EBC, jak Redmi 7 z Androidem 14 w wersji testowej 1.2.
 - Gdy najnowszy znany kurs jest **starszy niż tydzień** mimo próby odświeżenia, pod linią z kursem
   pojawia się czerwony napis „Kurs nieaktualny – nie udało się pobrać nowszego”. Ceny i alerty działają
   dalej na tym kursie, a powiadomienia się nie zmieniają. Najdłuższa zwykła przerwa EBC (Wielkanoc,
@@ -356,16 +378,45 @@ Przycisk „Wykres” na karcie ceny otwiera wykres ceny BTC w walucie z tej kar
   z dzisiejszym kursem. W EUR, JPY, MXN, BRL i TRY koniec wykresu może się różnić od ceny na karcie o ułamek
   procenta, bo karta bierze cenę prosto z pary na Binance.
 - **Kursy:** plik EBC z całą historią, `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip`. Zaczyna się
-  od najnowszego dnia, więc aplikacja czyta tylko jego początek (24 KB dla roku) i przerywa pobieranie.
+  od najnowszego dnia, więc aplikacja czyta tylko jego początek (24 KB dla roku) i przerywa pobieranie. Pobrany
+  plik trzyma w pamięci według tej samej zasady co kursy alertów (od 1.2.6; wcześniej przez godzinę): po 16:00
+  wykres pobiera go od nowa i liczy po nowym kursie, a potem nie pobiera go do następnej publikacji.
 - **Zapas:** CoinGecko, gdy Binance nie odpowiada – do roku wstecz i nie dla ARS, gdzie jego cena różni się o 7%.
-  Dłuższe okresy pokazują wtedy błąd, a nie skrócony wykres, bo starsze dane CoinGecko są płatne.
+  Starsze dane CoinGecko są płatne, więc „5 lat” i „Wszystko” pokazują wtedy „Binance niedostępny – CoinGecko
+  ma ceny tylko z ostatniego roku”, a nie skrócony wykres. Dopóki na ekranie są dane z CoinGecko, kalendarz
+  też pozwala wybrać tylko ostatni rok.
+- **Kalendarz „Zakres…”:** dni dotknięte w kalendarzu albo wpisane w pola „Od” i „Do”, od pierwszej świecy
+  Binance do dzisiaj. Przy innej dacie widać, które są możliwe, np. „Możliwe daty: 17.08.2017 – 20.12.2026”.
+- **Pełny ekran:** poziomo, bez pasków systemowych. W jednym wierszu nad wykresem stoi cena, „Zakres…” (od 1.2.2)
+  i okresy; strzałka pokazuje, że część okresów się nie zmieściła.
 - **Progi alertów** to linie min i max na wykresie w zapisanej walucie, gdy monitorowanie jest włączone.
   Próg poza wykresem ma etykietę przy krawędzi ze strzałką.
+- **Kreski przy progach (od 1.2.3):** punkt linii to cena na końcu świecy, a świeca obejmuje do tygodnia. Gdy
+  w środku świecy cena doszła do progu, a linia na obu końcach tej świecy jest po drugiej stronie, od linii
+  do najniższej (najwyższej) ceny świecy biegnie jaśniejsza kreska. W jednym miejscu najwyżej jedna, najgłębsza:
+  następna dopiero o 2% szerokości wykresu dalej, a tak blisko miejsca, gdzie linia sama przecina próg, żadna.
+  Dlatego cena krążąca wokół progu nie robi plam. Dla kreski oś rozszerza się najwyżej o ćwierć rozpiętości
+  linii, a dłuższa kończy się na krawędzi, jak przy pomyłkowej transakcji BTC/ARS po 299 299 299 z 7.07.2025.
+- **Etykiety progów (od 1.2.4):** „max” stoi nad swoją linią, „min” pod swoją, przy lewej krawędzi. Etykieta,
+  która zasłoniłaby tam linię ceny, punkt albo kreskę, przesuwa się wzdłuż swojej linii tam, gdzie zasłania
+  najmniej (przy remisie najbardziej w lewo). Na drugą stronę linii przechodzi tylko wtedy, gdy tam zasłania mniej
+  i nie sięga drugiego progu. Etykiety nie nachodzą na siebie.
 - **Dotyk:** dotknięcie pokazuje cenę i datę na 3 sekundy, przytrzymanie i przesuwanie – pod palcem.
   Data to koniec świecy; przy okresie „1 rok” to północ UTC, czyli w Polsce 01:00 (latem 02:00).
-- **Odświeżanie:** przy otwarciu i po powrocie na ekran wykresu, jeśli dane mają ponad minutę. W trakcie oglądania
-  wykres się nie zmienia, a godzina ostatniej ceny stoi w linii źródła.
+  Cena pod palcem to cena na końcu świecy, jak na linii. Na świecy z kreską (od 1.2.5) stoi pod nią też
+  „max świecy” albo „min świecy” – najwyższa albo najniższa cena tej świecy, czyli koniec kreski; przy obu
+  kreskach najpierw max. Od 1.2.8 tak samo na przygaszonym wykresie bez internetu, z dymkiem w pełnym kolorze;
+  podczas ładowania wykres nie reaguje.
+- **Odświeżanie:** przy otwarciu, po powrocie na ekran wykresu i przy zmianie okresu, jeśli dane mają 5 minut
+  (do 1.2.8: minutę), cena na karcie jest od nich nowsza (od 1.2.7) albo inny okres pokazał już cenę nowszą o ponad
+  minutę (od 1.2.9). W innym razie wykres jest z pamięci, bez pobierania. Na żywo karta ma nową cenę co sekundę, więc
+  każde otwarcie pobiera wykres od nowa. Po powrocie z wykresu na ekran główny karta odświeża się sama, jeśli ostatnie
+  sprawdzenie było ponad minutę temu, więc wtedy następne otwarcie też go pobierze. W trakcie oglądania wykres się
+  nie zmienia, a godzina ostatniej ceny stoi w linii źródła. Wykres z CoinGecko pobiera się od nowa po minucie.
 - **Błędy** mają krótki komunikat i „Spróbuj ponownie”; szczegóły są w logu (znacznik `Chart`, widoczny przez adb).
+  Od 1.2.7, gdy nowego wykresu nie da się pobrać (np. bez internetu), pod komunikatem zostaje przygaszony ostatni wykres
+  w tej walucie i z tego okresu, najwyżej sprzed 24 godzin. Jest tylko w pamięci aplikacji, więc znika, gdy system ją zamknie.
+  Źródło i godzina ostatniej ceny są wtedy w pełnym kolorze: pod wykresem, a na pełnym ekranie pod komunikatem.
 
 Powody tych decyzji i szczegóły: [spec-wykres.md](spec-wykres.md).
 
@@ -428,7 +479,8 @@ nie zbierają się kolejne. Bez nowych ustawień (od 1.1.4), bez marginesów (od
   alert z nocy pokazywał rano np. „13 godz.”, jakby aplikacja przez ten czas nic nie robiła.
   Odświeżenie nie ma dźwięku i nie zmienia zasad z tabeli. Na żywo alert dostaje cenę najwyżej
   raz na minutę. Alertu wysłanego w tym samym sprawdzeniu aplikacja nie odświeża, bo HyperOS gra
-  dźwięk dopiero po przygotowaniu widoku powiadomienia. Alert sprzed „Zapisz” zostaje bez zmian.
+  dźwięk dopiero po przygotowaniu widoku powiadomienia. Alertu sprzed „Zapisz” od 1.2.5 nie ma
+  (do 1.2.4 zostawał bez zmian).
 - **Usunięcie** to przesunięcie, „Wyczyść wszystko” albo dotknięcie alertu. Dopóki alert jest
   na liście, kolejnego nie ma. Aplikacja nie wie, czy alert został przeczytany – wie tylko, czy
   jest na liście.
@@ -447,10 +499,15 @@ nie zbierają się kolejne. Bez nowych ustawień (od 1.1.4), bez marginesów (od
 - **HyperOS (Xiaomi, Poco) w nocy** (od 1.1.11). HyperOS gra dźwięk alertu dopiero wtedy, gdy
   przygotuje widok powiadomienia. Jeśli telefon zaśnie zaraz po sprawdzeniu, dźwięk czeka do
   następnego wybudzenia – w nocy 3/4.12.2026 na Poco X6 i Xiaomi Pad 1,5–4 minuty. Dlatego po
-  alercie z dźwiękiem przy zgaszonym ekranie aplikacja kończy pracę 5 s później, a budzik systemu
-  przez ten czas nie pozwala telefonowi zasnąć.
-- **„Zapisz”** zaczyna oba alerty od nowa, bez limitów. Jeśli cena jest wtedy poza zakresem,
-  od razu przychodzi nowy alert i zastępuje stary.
+  alercie z dźwiękiem przy zgaszonym ekranie aplikacja kończy pracę 5 s później, a telefon przez ten
+  czas nie zasypia. Do 1.2 pilnowała tego tylko wspólna blokada uśpienia, którą Android trzyma dla
+  budzików wszystkich aplikacji. HyperOS wyłącza ją, gdy czeka wśród nich budzik zamrożonej aplikacji:
+  w nocy 19/20.12.2026 dźwięk dwóch alertów na Poco spóźnił się o 65 s i 27 s. Od 1.2.1 aplikacja
+  bierze na czas sprawdzenia własną blokadę (uprawnienie `WAKE_LOCK`, nadawane bez pytania).
+- **„Zapisz”** zaczyna oba alerty od nowa, bez limitów. Od 1.2.5 najpierw usuwa z listy stare alerty,
+  potem zapisuje progi. Jeśli cena jest wtedy poza nowym zakresem, od razu przychodzi nowy alert
+  z dźwiękiem. Do 1.2.4 stary alert zostawał na liście, dopóki nie zastąpił go nowy, nawet gdy jego
+  progu już nie było (Redmi, noc 20/21.12.2026: alert o minimum sprzed „Zapisz” do 04:02).
 - Aplikacja widzi cenę tylko w chwili sprawdzenia. Przy rzadkim sprawdzaniu powrót do zakresu
   i ponowny spadek między dwoma sprawdzeniami są niewidoczne – wtedy to dalej ten sam alert.
 - Po otwarciu aplikacji pola min i max służą tylko do podglądu. Kursor i klawiatura
@@ -581,15 +638,18 @@ $env:JAVA_HOME = "<folder z JDK 17>"
 ```
 
 APK trafi do `app\build\outputs\apk\debug\app-debug.apk`. Kontrola jakości: `.\gradlew.bat lintDebug`,
-testy (pola z kwotą, pobieranie i wybór ceny, waluty i przeliczanie kursami EBC, alerty, wykres): `.\gradlew.bat testDebugUnitTest`.
+testy (pola z kwotą, pobieranie i wybór ceny, waluty i przeliczanie kursami EBC, certyfikaty serwerów, alerty,
+wykres, tłumaczenia): `.\gradlew.bat testDebugUnitTest`.
 
 Testy kursów i wykresu korzystają z prawdziwych odpowiedzi serwerów, zapisanych bajt w bajt
 w `app\src\test\resources` (`.gitattributes`: `-text`, żeby Git nie zmieniał w nich końców linii).
 Testy na prawdziwych serwerach (EBC, Binance, CoinGecko) wymagają internetu, więc uruchamia się je osobno,
-przed każdą kompilacją testową (`--rerun`, bo inaczej Gradle może uznać testy za aktualne i nic nie uruchomić):
+przed każdą kompilacją testową (`--rerun`, bo inaczej Gradle może uznać testy za aktualne i nic nie uruchomić).
+`CertificatesTest` łączy się z każdym serwerem aplikacji z listą certyfikatów Androida 8, więc wykryje
+wystawcę, którego starsze telefony nie znają:
 
 ```powershell
-$env:BTC_ALERT_LIVE = "1"; .\gradlew.bat testDebugUnitTest --tests pl.btcalert.EcbLiveTest --tests pl.btcalert.ChartLiveTest --rerun
+$env:BTC_ALERT_LIVE = "1"; .\gradlew.bat testDebugUnitTest --tests pl.btcalert.EcbLiveTest --tests pl.btcalert.ChartLiveTest --tests pl.btcalert.CertificatesTest --rerun
 ```
 
 ### Wersja release
@@ -644,9 +704,11 @@ $env:BTC_ALERT_LIVE = "1"; .\gradlew.bat testDebugUnitTest --tests pl.btcalert.E
 | `Prefs.kt` | Zapis ustawień |
 | `BootReceiver.kt` | Wznowienie po restarcie telefonu / aktualizacji aplikacji |
 | `Http.kt`, `Format.kt`, `CheckInterval.kt` | Klient HTTP, formatowanie liczb i dat, lista interwałów |
+| `res/raw/ecb_root_*.pem`, `res/xml/network_security_config.xml` | Certyfikaty wystawcy strony EBC dla Androida 8–14 |
 
 ## Dokumentacja zewnętrzna
 
 - [Binance – WebSocket Streams](https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams)
 - [EBC – kursy referencyjne i pliki z nimi](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html)
-- [CoinGecko – API](https://www.coingecko.com/en/api)
+- [EBC – zasady korzystania z danych](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html)
+- [CoinGecko – API](https://www.coingecko.com/en/api) i [warunki](https://www.coingecko.com/en/api_terms)
