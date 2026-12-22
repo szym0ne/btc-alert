@@ -1,10 +1,13 @@
 # Historia wersji
 
-## 1.2.9 – wersja testowa, 22.12.2026
+## 1.2.9 – 22.12.2026
 
-`versionName` 1.2.9, `versionCode` 26. Zmienia się to, kiedy wykres pobiera się od nowa, za zgodą użytkownika z 22.12.
-Sprawdzanie ceny w tle, przeliczanie, kursy EBC i alerty mają ten sam kod co w 1.2.6, która przeszła noc 21/22.12
-bez błędów.
+`versionName` 1.2.9, `versionCode` 26. Wydanie na GitHubie (tag `v1.2.9`). Zawiera wszystko z wersji testowych 1.2–1.2.8,
+które nie były wydane osobno: wykres ceny, kursy EBC zamiast NBP i poprawki. Alerty sprawdzone przez trzy noce na
+4 urządzeniach: 19/20 (1.2), 20/21 (1.2.4) i 21/22.12 (1.2.6).
+
+W samej 1.2.9 zmienia się to, kiedy wykres pobiera się od nowa, za zgodą użytkownika z 22.12. Sprawdzanie ceny w tle,
+przeliczanie, kursy EBC i alerty mają ten sam kod co w 1.2.6, która przeszła noc 21/22.12 bez błędów.
 
 - **Wykres pobiera się od nowa po 5 minutach zamiast po minucie.** Minuta pochodziła z czasu, gdy tylko ona pilnowała,
   żeby wykres nie był stary. Od 1.2.7 pilnuje tego cena na karcie: gdy jest nowsza, wykres i tak pobiera się od nowa.

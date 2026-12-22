@@ -10,11 +10,15 @@ I wrote the prompts, tested the app on real phones, and so on ;-)
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="270" alt="Main screen: current price, currency, minimum and maximum, price checks">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="270" alt="Settings: ongoing notification, hiding the price, appearance and language">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="270" alt="Price chart of the last 24 hours: lines at your minimum and maximum, the price under your finger">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="270" alt="Settings: ongoing notification, hiding the price, appearance and language">
 </p>
 <p>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="420" alt="Alert: BTC dropped to your minimum, with the ongoing notification below">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="420" alt="The same alert after the price returns: BTC is back above your minimum">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="818" alt="Price chart of the last year in full screen">
+</p>
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="407" alt="Alert: BTC dropped to your minimum, with the ongoing notification below">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="407" alt="The same alert after the price returns: BTC is back above your minimum">
 </p>
 
 ## Features

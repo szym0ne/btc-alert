@@ -10,11 +10,15 @@ Moja rola: pisanie poleceń, testy na prawdziwych telefonach i tak dalej ;-)
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="270" alt="Ekran główny: aktualna cena, waluta, minimum i maksimum, sprawdzanie ceny">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="270" alt="Ustawienia: stałe powiadomienie, ukrywanie ceny, wygląd i język">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="270" alt="Wykres ceny z ostatnich 24 godzin: linie minimum i maksimum, cena pod palcem">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="270" alt="Ustawienia: stałe powiadomienie, ukrywanie ceny, wygląd i język">
 </p>
 <p>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="420" alt="Alert: BTC spadł do minimum, a pod nim stałe powiadomienie">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="420" alt="Ten sam alert po powrocie ceny: BTC wrócił powyżej minimum">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="818" alt="Wykres ceny z ostatniego roku na pełnym ekranie">
+</p>
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="407" alt="Alert: BTC spadł do minimum, a pod nim stałe powiadomienie">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="407" alt="Ten sam alert po powrocie ceny: BTC wrócił powyżej minimum">
 </p>
 
 Zrzuty pokazują aplikację w wersji angielskiej.

@@ -10,18 +10,17 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.1.14** (7.12.2026, tag `v1.1.14`). Wersja testowa 1.1.13 nie była
-wydana osobno – jej zmiany są w 1.1.14. Wcześniej: **1.1.12** (6.12.2026, tag `v1.1.12`; zawiera
-wersje testowe 1.1.10 i 1.1.11), **1.1.9** (30.11.2026, tag `v1.1.9`) i **1.0** (26.11.2026, tag
-`v1.0`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
+Ostatnia stabilna wersja: **1.2.9** (22.12.2026, tag `v1.2.9`) – wykres ceny, kursy EBC zamiast NBP (nowe
+kilka minut po publikacji), poprawki w pobieraniu ceny, dźwięk alertu bez opóźnienia na HyperOS i „Zapisz”
+usuwające stare alerty. Wersje testowe 1.2–1.2.8 nie były wydane osobno – ich zmiany są w 1.2.9.
 
-W testach od 22.12.2026: **1.2.9** – wykres ceny, kursy EBC zamiast NBP (nowe kilka minut po publikacji),
-poprawki w pobieraniu ceny, dźwięk alertu bez opóźnienia na HyperOS i „Zapisz” usuwające stare alerty.
-Zastępuje wersje testowe 1.2–1.2.8.
+Wcześniej: **1.1.14** (7.12.2026, tag `v1.1.14`; zawiera wersję testową 1.1.13), **1.1.12** (6.12.2026, tag
+`v1.1.12`; zawiera wersje testowe 1.1.10 i 1.1.11), **1.1.9** (30.11.2026, tag `v1.1.9`) i **1.0**
+(26.11.2026, tag `v1.0`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
 
-- Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`, `v1.1.12`, `v1.1.14`.
-  Podgląd wersji: `git checkout v1.1.14`. Poprawki do niej na osobnej gałęzi:
-  `git switch -c poprawki-1.1.14 v1.1.14`.
+- Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`, `v1.1.12`, `v1.1.14`, `v1.2.9`.
+  Podgląd wersji: `git checkout v1.2.9`. Poprawki do niej na osobnej gałęzi:
+  `git switch -c poprawki-1.2.9 v1.2.9`.
 - Pliki APK wydanych wersji (od 1.1.9) są na stronie Releases na GitHubie.
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
   (1.2.9 ma 26 i 1.2.9), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
