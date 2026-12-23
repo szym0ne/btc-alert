@@ -2,9 +2,9 @@
 
 Detailed notes for every test build (in Polish): [docs/pl/CHANGELOG.md](docs/pl/CHANGELOG.md).
 
-## 1.2.11 – in testing
+## 1.2.11 – 2026-12-23
 
-Changes since 1.2.9:
+Changes since 1.2.9, made in test builds 1.2.10 and 1.2.11:
 
 - Chart: the days picked from the calendar stay for an hour after you leave the chart. Opened again
   within that time, it shows them at once, with the dates at the top instead of “Range…”; tap the

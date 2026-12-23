@@ -1,6 +1,6 @@
 # BTC Alert – kursy EBC i ekran wykresu (specyfikacja)
 
-Stan na 23.12.2026: wydanie 1.2.9, razem z poprawkami z wersji testowych 1.2.1–1.2.9, i wersje testowe 1.2.10 (dni z kalendarza zostają przez godzinę, data w telefonie cofnięta po pomyłce) i 1.2.11 (przycisk „Zakres…” na szarym tle, z ikoną kalendarza). Poprawiona wersja szkicu z czatu, po sprawdzeniu z kodem 1.1.14 i z API na żywo. Makieta: [makieta-wykresu.png](makieta-wykresu.png); czym różni się od tego tekstu, opisuje sekcja „Makieta”.
+Stan na 23.12.2026: wydanie 1.2.11, razem z poprawkami z wersji testowych 1.2.1–1.2.11. Poprawiona wersja szkicu z czatu, po sprawdzeniu z kodem 1.1.14 i z API na żywo. Makieta: [makieta-wykresu.png](makieta-wykresu.png); czym różni się od tego tekstu, opisuje sekcja „Makieta”.
 
 ## Cel i zasady
 

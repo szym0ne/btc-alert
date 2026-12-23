@@ -10,20 +10,22 @@ ustawionego minimum lub wzrośnie do maksimum. 14 walut, 12 języków.
 
 ## Wersje
 
-Ostatnia stabilna wersja: **1.2.9** (22.12.2026, tag `v1.2.9`) – wykres ceny, kursy EBC zamiast NBP (nowe
-kilka minut po publikacji), poprawki w pobieraniu ceny, dźwięk alertu bez opóźnienia na HyperOS i „Zapisz”
-usuwające stare alerty. Wersje testowe 1.2–1.2.8 nie były wydane osobno – ich zmiany są w 1.2.9.
+Ostatnia stabilna wersja: **1.2.11** (23.12.2026, tag `v1.2.11`) – na wykresie dni wybrane z kalendarza zostają
+przez godzinę, a „Zakres…” ma szare tło i ikonę kalendarza; do tego poprawki po cofnięciu błędnej daty
+w telefonie. Wersja testowa 1.2.10 nie była wydana osobno – jej zmiany są w 1.2.11.
 
-Wcześniej: **1.1.14** (7.12.2026, tag `v1.1.14`; zawiera wersję testową 1.1.13), **1.1.12** (6.12.2026, tag
-`v1.1.12`; zawiera wersje testowe 1.1.10 i 1.1.11), **1.1.9** (30.11.2026, tag `v1.1.9`) i **1.0**
-(26.11.2026, tag `v1.0`). Historia zmian: [CHANGELOG.md](CHANGELOG.md).
+Wcześniej: **1.2.9** (22.12.2026, tag `v1.2.9`; wykres ceny, kursy EBC zamiast NBP, dźwięk alertu bez
+opóźnienia na HyperOS; zawiera wersje testowe 1.2–1.2.8), **1.1.14** (7.12.2026, tag `v1.1.14`; zawiera
+wersję testową 1.1.13), **1.1.12** (6.12.2026, tag `v1.1.12`; zawiera wersje testowe 1.1.10 i 1.1.11),
+**1.1.9** (30.11.2026, tag `v1.1.9`) i **1.0** (26.11.2026, tag `v1.0`). Historia zmian:
+[CHANGELOG.md](CHANGELOG.md).
 
-- Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`, `v1.1.12`, `v1.1.14`, `v1.2.9`.
-  Podgląd wersji: `git checkout v1.2.9`. Poprawki do niej na osobnej gałęzi:
-  `git switch -c poprawki-1.2.9 v1.2.9`.
+- Kod każdej wydanej wersji jest oznaczony w Git tagiem: `v1.0`, `v1.1.9`, `v1.1.12`, `v1.1.14`, `v1.2.9`,
+  `v1.2.11`. Podgląd wersji: `git checkout v1.2.11`. Poprawki do niej na osobnej gałęzi:
+  `git switch -c poprawki-1.2.11 v1.2.11`.
 - Pliki APK wydanych wersji (od 1.1.9) są na stronie Releases na GitHubie.
 - Każda kolejna wersja dostaje wyższy `versionCode` i `versionName` w `app/build.gradle.kts`
-  (1.2.9 ma 26 i 1.2.9), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
+  (1.2.11 ma 28 i 1.2.11), także każda nowa wersja testowa: 1.1 → 1.1.1 → 1.1.2… Zainstalowaną
   wersję widać na dole ekranu głównego aplikacji (od 1.1.1) i w Ustawieniach telefonu →
   Aplikacje → BTC Alert.
 - Wersja dostaje tag i wydanie na GitHubie dopiero po potwierdzeniu, że działa stabilnie.

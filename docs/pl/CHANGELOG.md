@@ -1,9 +1,14 @@
 # Historia wersji
 
-## 1.2.11 – wersja testowa, 23.12.2026
+## 1.2.11 – 23.12.2026
 
-`versionName` 1.2.11, `versionCode` 28. Zmienia się tylko wygląd przycisku „Zakres…” na wykresie, za zgodą użytkownika
-z 23.12. Cała reszta jest taka sama jak w 1.2.10, sprawdzonej tego dnia na telefonie.
+`versionName` 1.2.11, `versionCode` 28. Wydanie na GitHubie (tag `v1.2.11`). Zawiera też zmiany z wersji testowej 1.2.10,
+która nie była wydana osobno: dni z kalendarza zostają przez godzinę, a do tego poprawki wpisywania dat w kalendarzu oraz
+kursów i harmonogramu po cofnięciu daty w telefonie. Bez nowego testu nocnego: sprawdzanie ceny w tle, przeliczanie
+i alerty mają ten sam kod co w 1.2.6, która przeszła noc 21/22.12 bez błędów.
+
+W samej 1.2.11 zmienia się tylko wygląd przycisku „Zakres…” na wykresie, za zgodą użytkownika z 23.12. Cała reszta jest
+taka sama jak w 1.2.10, sprawdzonej tego dnia na telefonie.
 
 - **„Zakres…” na szarym tle, z ikoną kalendarza.** Osoba, która szukała na wykresie wyboru dat, nie zauważyła przycisku,
   bo był to sam pomarańczowy napis w rogu ekranu. Teraz ma tło w kolorze karty ceny z ekranu głównego i małą ikonę
