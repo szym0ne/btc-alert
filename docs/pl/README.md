@@ -339,7 +339,8 @@ Przykład z 18.12.2026: 45 589,64 USD ÷ 1,0704 × 4,4383 ≈ 189 033 PLN.
   pytanie dziennie (plik ma ok. 1,5 KB). W trybie „Na żywo” aplikacja sprawdza to co 15 minut. Liczy się czas
   we Frankfurcie, także na telefonie w innej strefie czasowej. Tak jest od 1.2.6; wcześniej aplikacja pytała
   raz na godzinę, więc nowy kurs przychodził dopiero do ok. 17:00 (21.12.2026 EBC zmienił plik o 15:56,
-  a aplikacja o 16:15 pokazywała jeszcze kurs z 18.12).
+  a aplikacja o 16:15 pokazywała jeszcze kurs z 18.12). Kursy pobrane, gdy data w telefonie była przez pomyłkę
+  ustawiona do przodu, po jej cofnięciu się nie liczą (od 1.2.10).
 - Aplikacja zapamiętuje ostatnie kursy. Gdy EBC jest chwilowo
   niedostępny albo odpowie czymś innym niż plik z kursami, aplikacja używa ostatnich zapamiętanych kursów,
   a błąd trafia do logu (znacznik `FxRates`, widoczny przez adb). Waluta, której zabraknie
@@ -371,7 +372,8 @@ Przycisk „Wykres” na karcie ceny otwiera wykres ceny BTC w walucie z tej kar
 (`ChartActivity`) z własnym kodem sieciowym: ustawienia alertów tylko czyta i nie wpływa na sprawdzanie ceny.
 
 - **Okresy:** 24 h, 7 dni (domyślnie), 30 dni, 90 dni, 1 rok, 5 lat, wszystko (od 17.08.2017) albo dni
-  z kalendarza („Zakres…”). Ostatni wybrany przycisk jest zapamiętywany.
+  z kalendarza („Zakres…”). Ostatni wybrany przycisk jest zapamiętywany, a dni z kalendarza zostają przez godzinę
+  od wyjścia z wykresu (od 1.2.10): wykres otwiera się wtedy na nich, a po wybraniu przycisku ma je jeszcze kalendarz.
 - **Ceny:** świece BTC/USDT z Binance, a dla ARS BTC/ARS (od 21.06.2023). W pozostałych 12 walutach każdy
   punkt jest przeliczony kursem EBC z jego chwili, więc stary wykres w PLN nie zmienia się razem
   z dzisiejszym kursem. W EUR, JPY, MXN, BRL i TRY koniec wykresu może się różnić od ceny na karcie o ułamek
@@ -384,8 +386,10 @@ Przycisk „Wykres” na karcie ceny otwiera wykres ceny BTC w walucie z tej kar
   Starsze dane CoinGecko są płatne, więc „5 lat” i „Wszystko” pokazują wtedy „Binance niedostępny – CoinGecko
   ma ceny tylko z ostatniego roku”, a nie skrócony wykres. Dopóki na ekranie są dane z CoinGecko, kalendarz
   też pozwala wybrać tylko ostatni rok.
-- **Kalendarz „Zakres…”:** dni dotknięte w kalendarzu albo wpisane w pola „Od” i „Do”, od pierwszej świecy
-  Binance do dzisiaj. Przy innej dacie widać, które są możliwe, np. „Możliwe daty: 17.08.2017 – 20.12.2026”.
+- **Kalendarz „Zakres…”** (przycisk u góry po prawej, od 1.2.11 na szarym tle i z ikoną kalendarza):
+  dni dotknięte w kalendarzu albo wpisane w pola „Od” i „Do”, od pierwszej świecy Binance do dzisiaj. Przy innej
+  dacie widać, które są możliwe, np. „Możliwe daty: 17.08.2017 – 20.12.2026”, a gdy „Od” jest późniejsze niż
+  „Do” – „Nieprawidłowy zakres dat”.
 - **Pełny ekran:** poziomo, bez pasków systemowych. W jednym wierszu nad wykresem stoi cena, „Zakres…” (od 1.2.2)
   i okresy; strzałka pokazuje, że część okresów się nie zmieściła.
 - **Progi alertów** to linie min i max na wykresie w zapisanej walucie, gdy monitorowanie jest włączone.

@@ -2,6 +2,7 @@ package pl.btcalert
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -467,6 +468,21 @@ class ChartMathTest {
         val all = ChartPeriod.entries.map { ChartRange.Last(it) } + own
         for (r in all) assertEquals(r, ChartRange.decode(r.encode()))
         for (bad in listOf("", "x", "2025-03-03", "2025-05-17/2025-03-03", "2025-03-03/abc")) assertEquals(bad, null, ChartRange.decode(bad))
+    }
+
+    @Test
+    fun pickedDaysStayForAnHourAfterTheChartWasLeft() {
+        val left = 1_800_000_000_000L
+        val days = ChartRange.Days(LocalDate.of(2023, 6, 21), LocalDate.of(2023, 7, 5))
+        val picked = PickedDays(days, shown = true, leftAt = left)
+        for (ms in listOf(0L, 1L, 1_800_000L, 3_599_999L)) assertTrue("$ms", picked.keptAt(left + ms))
+        // Later the price at the end of these days could pass for the current one; "ahead" – the clock set back since.
+        for (ms in listOf(3_600_000L, 86_400_000L, -1L, -86_400_000L)) assertFalse("$ms", picked.keptAt(left + ms))
+        // The chart opens on them only if they were on screen and the currency had prices then (ARS since 21.06.2023).
+        assertEquals(days, picked.toOpen(LocalDate.of(2017, 8, 17)))
+        assertEquals(days, picked.toOpen(days.first))
+        assertNull(picked.toOpen(days.first.plusDays(1)))
+        assertNull(picked.copy(shown = false).toOpen(LocalDate.of(2017, 8, 17)))
     }
 
     // --- Line ---

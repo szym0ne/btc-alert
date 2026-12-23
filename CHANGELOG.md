@@ -2,6 +2,25 @@
 
 Detailed notes for every test build (in Polish): [docs/pl/CHANGELOG.md](docs/pl/CHANGELOG.md).
 
+## 1.2.11 – in testing
+
+Changes since 1.2.9:
+
+- Chart: the days picked from the calendar stay for an hour after you leave the chart. Opened again
+  within that time, it shows them at once, with the dates at the top instead of “Range…”; tap the
+  dates to change them. After a tap on a period, such as “24 h”, the calendar still has the days.
+  Later the chart opens on the period last picked, as before.
+- Chart: “Range…” is easier to notice. It now has the grey background of the price card and a small
+  calendar icon instead of being a plain text in the corner; the picked dates have the same
+  background. With a large font, long dates go below the title instead of breaking inside a number.
+- Fix: two new dates typed in the calendar could leave “OK” inactive although both were right. When
+  the new start was later than the old end, the start stayed marked as wrong also after the end was
+  changed.
+- Fix for a phone with its date set ahead by mistake. Exchange rates downloaded then stayed in use
+  after the date was corrected, until that day (the same in 1.1.14 and older). And if the planned
+  price check was lost after the correction, for example by “Force stop”, opening the app checked
+  the price once, but did not plan the next checks.
+
 ## 1.2.9 – 2026-12-22
 
 Changes since 1.1.14, made in test builds 1.2–1.2.9:

@@ -32,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -53,9 +54,14 @@ class ChartActivity : ComponentActivity() {
         PriceState.restore(this)
         val prefs = Prefs(this)
         val currency = intent.getStringExtra(EXTRA_CURRENCY)?.takeIf { Currencies.of(it) != null } ?: prefs.currency
+        val picked = prefs.chartDays?.takeIf { it.keptAt(System.currentTimeMillis()) }
         // The model survives rotation. The saved range is for the case when Android closed the app in the background.
-        val range = savedInstanceState?.getString(STATE_RANGE)?.let(ChartRange::decode) ?: ChartRange.Last(prefs.chartPeriod)
-        model = ViewModelProvider(this, viewModelFactory { initializer { ChartModel(currency, range) } })[ChartModel::class.java]
+        val range = savedInstanceState?.getString(STATE_RANGE)?.let(ChartRange::decode)
+            ?: picked?.toOpen(HistorySources.firstDate(currency, onlyLastYear = false, LocalDate.now()))
+            ?: ChartRange.Last(prefs.chartPeriod)
+        model = ViewModelProvider(this, viewModelFactory {
+            initializer { ChartModel(currency, range, days = picked?.days) }
+        })[ChartModel::class.java]
         setContent {
             var fullScreen by rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(fullScreen) { applyFullScreen(fullScreen) }
@@ -78,6 +84,7 @@ class ChartActivity : ComponentActivity() {
                         },
                         onRetry = model::retry,
                         onBack = ::finish,
+                        days = model.days,
                     )
                 }
             }
@@ -87,6 +94,12 @@ class ChartActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         model.onShown(PriceState.state.value)
+    }
+
+    override fun onPause() {
+        // Not in onStop: that may come only after the chart has been opened again.
+        model.days?.let { Prefs(this).chartDays = PickedDays(it, model.state.range is ChartRange.Days, System.currentTimeMillis()) }
+        super.onPause()
     }
 
     override fun onStop() {
@@ -137,9 +150,14 @@ class ChartModel(
     private val currency: String,
     range: ChartRange,
     private val sources: HistorySources = HistorySources.shared,
+    days: ChartRange.Days? = null,
 ) : ViewModel() {
 
     var state by mutableStateOf(ChartState(range))
+        private set
+
+    /** The days last picked, also with a period from a button on screen – the calendar opens with them. */
+    var days by mutableStateOf(range as? ChartRange.Days ?: days)
         private set
 
     private var job: Job? = null
@@ -165,6 +183,7 @@ class ChartModel(
     }
 
     fun show(range: ChartRange) {
+        if (range is ChartRange.Days) days = range
         if (range == state.range && (job?.isActive == true || upToDate())) return
         state = state.copy(range = range, error = null)
         load()

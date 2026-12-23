@@ -1,0 +1,4 @@
+• Price chart: “Range…” is easier to notice – a grey background and a calendar icon
+• Price chart: days picked from the calendar stay for an hour after you leave the chart
+• Fix: two new dates typed in the calendar could leave “OK” inactive
+• Fix: after a wrong date on the phone was corrected, exchange rates could stay old, and a lost price check was not planned again

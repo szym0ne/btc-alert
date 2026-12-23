@@ -110,6 +110,8 @@ object FxRates {
      *     5 minutes until 17:00, then every hour, until midnight (not over a whole weekend after a holiday),
      *  3. otherwise nothing until 16:00 of the next working day – usually one question a day.
      * An unreadable date, or one still to come (the phone's clock set back), waits for the next working day as well.
+     * An answer or an attempt still to come does not count (since 1.2.10): the rates fetched while the phone's date was
+     * ahead by mistake stopped all the questions until that day.
      */
     fun isDue(rates: Rates, now: Long): Boolean = isDue(rates.date, rates.fetchedAt, now, rates.triedAt)
 
@@ -119,8 +121,8 @@ object FxRates {
      */
     fun isDue(date: String, fetchedAt: Long, now: Long, triedAt: Long = fetchedAt): Boolean {
         val published = lastPublication(now)
-        val sinceTried = now - triedAt
-        if (fetchedAt < published.toInstant().toEpochMilli()) return sinceTried >= SOON_MS
+        val sinceTried = if (triedAt > now) Long.MAX_VALUE else now - triedAt
+        if (fetchedAt !in published.toInstant().toEpochMilli()..now) return sinceTried >= SOON_MS
         val day = runCatching { LocalDate.parse(date) }.getOrNull() ?: return false
         if (day >= published.toLocalDate()) return false
         val frankfurt = Instant.ofEpochMilli(now).atZone(FRANKFURT)

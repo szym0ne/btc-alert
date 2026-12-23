@@ -1,6 +1,6 @@
 # BTC Alert – kursy EBC i ekran wykresu (specyfikacja)
 
-Stan na 22.12.2026: wydanie 1.2.9, razem z poprawkami z wersji testowych 1.2.1–1.2.9. Poprawiona wersja szkicu z czatu, po sprawdzeniu z kodem 1.1.14 i z API na żywo. Makieta: [makieta-wykresu.png](makieta-wykresu.png); czym różni się od tego tekstu, opisuje sekcja „Makieta”.
+Stan na 23.12.2026: wydanie 1.2.9, razem z poprawkami z wersji testowych 1.2.1–1.2.9, i wersje testowe 1.2.10 (dni z kalendarza zostają przez godzinę, data w telefonie cofnięta po pomyłce) i 1.2.11 (przycisk „Zakres…” na szarym tle, z ikoną kalendarza). Poprawiona wersja szkicu z czatu, po sprawdzeniu z kodem 1.1.14 i z API na żywo. Makieta: [makieta-wykresu.png](makieta-wykresu.png); czym różni się od tego tekstu, opisuje sekcja „Makieta”.
 
 ## Cel i zasady
 
@@ -145,6 +145,10 @@ Ostatni wykres po błędzie i „Odśwież teraz” przy niezapisanej walucie (t
 
 **Celowe błędy w 1.2.9 (22.12.2026).** 42 sztuki. Zwykłe testy (`HistorySourcesTest`) 30: minuta albo 10 minut zamiast pięciu, 5 minut dla CoinGecko, limity zamienione, granice o milisekundę i doba bez równości, dni z przeszłości starzejące się jak inne, bez usuwania starych; bez wyjątku dla okresów, bez minuty różnicy albo z dwiema, najstarszy albo ostatni wykres zamiast najnowszego, liczone dni z przeszłości, CoinGecko albo inna waluta, bez ceny z karty albo wcześniejsza z dwóch chwil zamiast późniejszej; wykres z przyszłości uznany za nowy albo za najnowszy; ekran bez wieku, bez nowszej ceny albo bez innych okresów; brak internetu nazwany brakiem kursów EBC i odwrotnie. Symulacja 12: `RenderModelTest`, `RenderAgainTest` i `RenderOldChartTest` (całe ekrany: „Odśwież teraz” → wykres → po 2 i 4 minutach ten sam wykres, 24 h → 7 dni → 24 h bez cofania ceny, 24 h → 1 rok → brak internetu) – wykres zawsze albo nigdy aktualny, także po błędzie albo dla innego okresu, model albo pobieranie bez ceny z karty, chwila karty zmieniana przy zmianie okresu, drugie pobieranie w trakcie pierwszego, minuta, bez wyjątku, starszy okres usuwany z pamięci; `RenderOldLookTest` – godzina przy dniach z przeszłości. Trzech testy na początku nie widziały, więc doszły dwa przypadki: cofnięty zegar przy kilku okresach i EBC bez odpowiedzi tuż po 16:00, gdy ceny są jeszcze świeże. Jeden nic nie zmienia: ekran sprawdza okres wykresu, choć bez błędu i bez pobierania zawsze jest właściwy.
 
+**Celowe błędy w 1.2.10 (22.12.2026).** 40 sztuk, wszystkie wykryte. Zwykłe testy 18: `EcbRatesTest` i `HistorySourcesTest` 8 (cofnięta data: próba albo pobranie z przyszłości liczone jak do 1.2.9, próba z tej samej chwili jako przyszła, ponowienie wcale, co godzinę albo bez przerwy, liczona tylko przyszłość, plik wykresu bez sprawdzania), `ChartMathTest` 6 (krótsza godzina, godzina włącznie, chwila z przyszłości, wykres otwarty na dniach mimo wybranego przycisku, dopiero od drugiego dnia z cenami albo mimo braku cen), `RefreshOnOpenTest` 4 (harmonogram jak dawniej, bez zapasu 2 minut z jednej albo drugiej strony, odwrotnie). Symulacja 22: `RenderKeptDaysTest` 12 (całe ekrany: dni niezapisane, zapisane dopiero w `onStop`, bez chwili wyjścia albo zawsze jako pokazane, bez godziny, otwarte w walucie bez cen, kalendarz pusty po powrocie, po przycisku albo po zamknięciu aplikacji przez system), `RenderDaysCasesTest` 8 (dni innej waluty w kalendarzu, jeden dzień jako błąd, kolejność niesprawdzana, sprawdzana przez bibliotekę jak do 1.2.9, bez komunikatu, z działającym „OK” albo rysowana w kalendarzu) i `RenderScheduleTest` 2 (start jak dawniej, nowy harmonogram przy każdym otwarciu).
+
+**Celowe błędy w 1.2.11 (23.12.2026).** 21 sztuk, wszystkie w symulowanym Androidzie i wszystkie wykryte. `RenderRangeButtonTest` 20: przycisk bez tła albo z innym tłem niż karta ceny, wyższy niż okresy, z cyframi za zaokrąglonym rogiem; ikona szara, bez odstępu, także przy datach albo wcale; przycisk zaraz za tytułem zamiast po prawej, stykający się z tytułem albo za prawą krawędzią wykresu, nieschodzący pod tytuł, na innej wysokości niż tytuł (z obu stron), drugi wiersz dat nie na środku; na pełnym ekranie margines w środku 8 albo 12 dp zamiast 6, przycisk stykający się z ceną albo z okresami i 8 dp od ceny zamiast 4. `RenderRangeWordsTest` 1 (12 języków): data łamana w środku. Jednego z nich (przycisk wyżej niż tytuł) test na początku nie widział, bo przy czcionkach do ×2 przycisk nigdy nie jest niższy od tytułu; doszedł przypadek z ×2,5.
+
 
 ## Część 2: ekran wykresu
 
@@ -219,15 +223,18 @@ Przyciski `FilterChip`; domyślnie 7 dni, ostatni wybrany okres zapamiętany w `
 
 **Własny zakres:** przycisk „Zakres…” w górnym pasku, po prawej, a w pełnym ekranie (od 1.2.2, uwaga użytkownika z 20.12.2026) przed „24 h”. Po wyborze pokazuje zakres, np. „03.03–17.05.2025”, a żaden przycisk okresu nie jest zaznaczony.
 
+- od 1.2.11 przycisk ma tło karty ceny (`CardDefaults`), a przed „Zakres…” ikonę kalendarza (`ic_calendar`; przy datach jej nie ma). Do 1.2.10 był to sam pomarańczowy napis i osoba szukająca wyboru dat go nie zauważyła (uwaga i wybór użytkownika z 23.12.2026). Wysokość 32 dp, jak przyciski okresów, prawa krawędź tam, gdzie kończy się wykres,
+- od 1.2.11 górny pasek to `FlowRow`: gdy daty nie mieszczą się obok tytułu, przycisk stoi pod nim, a wiersz może się skończyć tylko po kresce między datami (`\u200B`). Wcześniej przy 360 dp i czcionce ×1,3 daty z dwóch lat łamały się w środku liczby,
 - `DateRangePicker` z Material3 (w BOM 2024.12.01 wymaga `@OptIn(ExperimentalMaterial3Api::class)`); jeden dotknięty dzień to wykres tego dnia, a przy wpisywaniu potrzebne są oba pola,
 - daty od–do włącznie, od 00:00 pierwszego dnia do 23:59:59 ostatniego (albo do teraz), w strefie telefonu,
 - przyszłe daty zablokowane; najwcześniejsza data to 17.08.2017, a dla ARS 21.06.2023 – pierwszy dzień BTC/ARS. Gdy wykres na ekranie pochodzi z CoinGecko albo stoi na nim komunikat o ostatnim roku, najwcześniejsza jest dziś − 364 dni (`firstDate`, od 1.2.1),
 - od 1.2.1 własny nagłówek „Od – Do” w jednym wierszu i krótkie „Od” i „Do” w polach, bo długie napisy biblioteki łamały się litera po literze, a pola miały różną wysokość. Przy niedozwolonej dacie stoi „Możliwe daty: 17.08.2017 – 20.12.2026” (`CalendarTexts`),
 - od 1.2.1 ekran sam pamięta obie daty. Stan biblioteki nie przyjmuje „Do” bez „Od”, więc po poprawieniu wpisanego „Od” gubił „Do”, a przy błędnej dacie zostawiał poprzednią i „OK” rysował inne dni niż w polach,
+- od 1.2.10 kolejność dat sprawdza ekran, dla obu naraz (`reversed` w `DaysDialog`), a „Nieprawidłowy zakres dat” stoi zamiast dat nad polami. Biblioteka sprawdza ją tylko w polu, w którym się pisze, więc gdy nowe „Od” było późniejsze niż stare „Do”, błąd zostawał także po poprawieniu „Do” i „OK” było nieaktywne. Odrzucała też „Od” równe „Do”, jeśli było wpisane jako drugie. Jej własny komunikat o kolejności jest teraz pusty (`CalendarTexts`), a pusty oznacza dla niej brak błędu. Po przejściu z pól do kalendarza przy złej kolejności zostaje samo „Od”,
 - od 1.2.2 na ekranie niższym niż 480 dp, czyli na telefonie trzymanym poziomo, kalendarz nie ma napisu „Wybierz daty” i ma mniejszy margines u góry. Mieści się o tydzień więcej: 3 tygodnie na Poco (355 dp między paskami) i 2 na Redmi (ok. 312 dp),
 - od 1.2.2 kalendarz jest najwyżej tak wysoki jak miejsce między paskami systemowymi (`heightBetweenBars`), bo przy nim paski są widoczne także nad pełnym ekranem. Biblioteka daje mu całe `screenHeightDp`, a od Androida 15 (`targetSdk 35`) ta wartość obejmuje paski. Na telefonie trzymanym poziomo okno było więc o 52 dp za wysokie i „Anuluj” i „OK” wypadały poza jego krawędź. Sprawdzone w symulacji, w której miejsce okna liczy prawdziwy kod Androida 15 (`WindowLayout`): okno 28–383 dp, przyciski do 395 dp, a po poprawce do 343 dp,
 - interwał = najmniejszy z `5m, 15m, 30m, 1h, 2h, 4h, 6h, 12h, 1d, 3d, 1w`, przy którym świec jest najwyżej 1000 (`pickInterval`),
-- zakres nie jest zapamiętywany po zamknięciu wykresu.
+- od 1.2.10 dni zostają przez godzinę od wyjścia z wykresu (uwaga użytkownika z 22.12.2026; `PickedDays`, w ustawieniach `chart_days`, `chart_days_shown` i `chart_left_at`, więc także po zamknięciu aplikacji przez system). Wykres otwiera się wtedy na nich, a po wybraniu okresu z przycisku ma je jeszcze kalendarz. Daty stoją na przycisku tylko wtedy, gdy wykres je pokazuje; po „24 h” wraca „Zakres…” (decyzja użytkownika z 22.12.2026, bez szarych dat, które wyglądałyby jak opis innego wykresu). Nie na stałe, bo duża cena nad wykresem to przy dniach z przeszłości cena z ostatniego z nich, a nie bieżąca. Po godzinie jak dotąd: ostatni wybrany przycisk i pusty kalendarz. Zapis w `onPause`, bo `onStop` może przyjść dopiero po ponownym otwarciu wykresu. Pomijane: dni sprzed pierwszej ceny w walucie wykresu (ARS) i chwila wyjścia „z przyszłości” (data w telefonie cofnięta).
 
 ### Przeliczanie kursami EBC
 
@@ -294,7 +301,7 @@ Dlaczego interpolacja, a nie kurs z danego dnia: przy kursie stałym przez dobę
 
 Od góry:
 
-1. Górny pasek: ←, „BTC/{WALUTA}”, po prawej „Zakres…”.
+1. Górny pasek: ←, „BTC/{WALUTA}”, po prawej „Zakres…” na tle w kolorze karty ceny.
 2. Nagłówek: cena z ostatniego punktu wykresu (nie z karty) i zmiana względem pierwszego punktu, kwotowo i w %, ze znakiem. Kolor: zielony przy wzroście, `colorScheme.error` przy spadku. Przy dotyku nagłówek pokazuje wskazany punkt i nie zmienia wysokości, żeby wykres nie skakał pod palcem.
 3. Rząd okresów.
 4. Wykres na pełną szerokość. Obszar danych ma proporcję 2:1 (etykiety osi poza nim), więc ten sam ruch ceny wygląda tak samo na telefonach o różnej szerokości; najwyżej 60% wysokości ekranu, gdy telefon leży poziomo. Przycisk „Pełny ekran” (rysowana ikona, nie ma jej w `material-icons-core`) stoi w rogu między osiami, gdzie nie zasłania ani linii, ani etykiet.
@@ -315,6 +322,7 @@ Od góry:
 
 - przycisk na wykresie ustawia `requestedOrientation = SCREEN_ORIENTATION_SENSOR_LANDSCAPE` i ukrywa paski systemowe (`WindowInsetsControllerCompat`, pokazywanie gestem); nagłówek, „Zakres…” i okresy stoją w jednym wierszu nad wykresem, który zajmuje resztę ekranu,
 - od 1.2.2 nagłówek ma szerokość swojego tekstu, ale najwyżej jedną trzecią wiersza, i nie zwęża się (`upToThird`), bo na wąskim telefonie każda cena pod palcem przesuwałaby przyciski. Zmiana ceny nie ma tu słów „w okresie”. Daty zajmują najwyżej połowę reszty wiersza (`upToHalf`), żeby przy dużej czcionce zostało miejsce na okresy,
+- od 1.2.11 przycisk z tłem ma tu 6 dp marginesu w środku z każdej strony, 4 dp odstępu od ceny i 8 dp od okresów (na zwykłym ekranie w środku 12 dp). Razem to 24 dp, tyle samo co przy zwykłym napisie do 1.2.10, bo na Poco (868 dp) przy datach z jednego roku i cenie w PLN wszystkie okresy mieszczą się z zapasem tylko 3 dp. Pierwsza wersja miała 32 dp i „Wszystko” chowało się pod strzałką; testy sprawdzały ceny w USD, krótsze o jedną cyfrę, więc doszły przypadki w PLN. Przy „Zakres…” ikona zajmuje 24 dp więcej: na Poco, Pixelu i Padzie mieszczą się wszystkie okresy, a na węższych telefonach strzałka zasłania więcej, np. na Redmi 7 (726 dp) z „5 lat” widać 20 dp zamiast 44,
 - kalendarz otwiera się nad pełnym ekranem, a paski systemowe wracają na ten czas. Przy wpisywaniu dat klawiatura ściska wykres pod spodem nawet do zera; rysowanie sprawdzone przy każdej wysokości,
 - wyjście przyciskiem lub „wstecz” przywraca `SCREEN_ORIENTATION_UNSPECIFIED` i paski,
 - przy wejściu na ekran wykresu orientacja nie jest wymuszana,
@@ -371,7 +379,7 @@ Od góry:
 | CoinGecko także dla ARS | bez zapasu dla ARS, bo cena różni się o 7% |
 | linie progów zawsze w zapisanej walucie | tylko gdy monitorowanie jest włączone |
 | klient z `Http.client.newBuilder()` | osobny, żeby nie dzielić kolejki zapytań z alertami |
-| okres i pełny ekran w `rememberSaveable` | okres i dane w `ViewModel`, który przeżywa obrót; w `rememberSaveable` został pełny ekran i otwarty kalendarz |
+| okres i pełny ekran w `rememberSaveable` | okres i dane w `ViewModel`, który przeżywa obrót; w `rememberSaveable` został pełny ekran i otwarty kalendarz; od 1.2.10 dni z kalendarza także w ustawieniach, na godzinę |
 | przycisk pełnego ekranu na wykresie, nagłówek nałożony na wykres | przycisk w rogu między osiami, nagłówek nad wykresem – nic nie zasłania linii |
 | etykiety osi zawsze skrócone | skrócone tylko wtedy, gdy oszczędzają miejsce |
 | obie etykiety progów nad linią | min pod swoją linią |
@@ -420,7 +428,7 @@ Były już w 1.1.14, a wyszły na jaw 19.12.2026 przy pracy nad wykresem. Popraw
 | `res/values*/strings.xml` | nowe i zmienione teksty w 12 językach |
 | `.gitattributes` | wzorce testów (`app/src/test/resources`) i certyfikaty (`res/raw`) bez zamiany końców linii |
 
-Reszta to nowe pliki: `ChartActivity.kt` (aktywność i `ChartModel`), `ChartScreen.kt`, `ChartFormat.kt` (kwoty i daty na wykresie), `ChartMath.kt`, `HistorySources.kt`, cztery ikony (`ic_back`, `ic_fullscreen`, `ic_fullscreen_exit`, od 1.2.1 `ic_chevron`) i testy. Każda inna zmiana w istniejących plikach wymaga uzasadnienia.
+Reszta to nowe pliki: `ChartActivity.kt` (aktywność i `ChartModel`), `ChartScreen.kt`, `ChartFormat.kt` (kwoty i daty na wykresie), `ChartMath.kt`, `HistorySources.kt`, pięć ikon (`ic_back`, `ic_fullscreen`, `ic_fullscreen_exit`, od 1.2.1 `ic_chevron`, od 1.2.11 `ic_calendar`) i testy. Każda inna zmiana w istniejących plikach wymaga uzasadnienia.
 
 Doszło w 1.2.1, za zgodą użytkownika z 19 i 20.12.2026:
 
@@ -451,6 +459,14 @@ W 1.2.8 (zgoda użytkownika z 22.12.2026) tylko `ChartScreen.kt` i numer wersji:
 
 W 1.2.9 (zgoda użytkownika z 22.12.2026) tylko pliki wykresu i numer wersji. W `HistorySources.kt` 5 minut zamiast minuty, `PriceHistory` z chwilą pobrania (`downloadedAt`) zamiast końca ważności, nowe `seenAt` (najnowsza cena widziana na karcie albo na innym okresie) i `isUpToDate`. Z tego ostatniego korzysta też `ChartModel` w `ChartActivity.kt`, więc wykres na ekranie i wykres z pamięci mają jedną zasadę i jeden zegar. Powód: po ponad minucie na ekranie głównym wykres pobierał się od nowa, choć karta miała tę samą cenę (pytanie użytkownika z 22.12). Przy okazji dwie rzeczy, które przy dłuższym czasie byłyby widoczne częściej: komunikat o braku internetu, gdy z pamięci są ceny, a brakuje kursów EBC, i cofnięty zegar telefonu.
 
+W 1.2.10 (zgoda użytkownika z 22.12.2026) trzy zmiany:
+
+- Dni z kalendarza przez godzinę – `ChartActivity.kt`, `ChartMath.kt` (`PickedDays`), `ChartScreen.kt`, `Prefs.kt`. Przy testach wyszła jeszcze kolejność dat wpisywanych w kalendarzu. Obie opisuje „Własny zakres”.
+- Kurs EBC po cofnięciu daty w telefonie – `FxRates.isDue`, a przez nie także plik z historią w `HistorySources.kt`: pobranie albo próba „z przyszłości” się nie liczy. Data ustawiona przez pomyłkę miesiąc do przodu i pobrany wtedy kurs zatrzymywały wszystkie pytania do EBC aż do tamtego dnia (tak samo było z NBP w 1.1.14).
+- Harmonogram po cofnięciu daty – `MonitorController.scheduleLost`: przy otwarciu aplikacji następne sprawdzenie dalsze niż interwał, z zapasem 2 minut, liczy się jak zgubione. Do 1.2.9 liczyło się tylko przeszłe. Gdy po cofnięciu daty przepadł też budzik, np. po „Wymuś zatrzymanie”, sprawdzanie stało aż do „Odśwież teraz”, „Zapisz”, ponownego uruchomienia telefonu albo tamtego dnia. Same budziki liczą czas od włączenia telefonu, więc zmiana daty ich nie przesuwa.
+
+W 1.2.11 (zgoda użytkownika z 23.12.2026) tylko `ChartScreen.kt`, nowa ikona `ic_calendar.xml` i numer wersji: wygląd przycisku „Zakres…”. Opisuje go „Własny zakres”.
+
 Blokada uśpienia nie ma związku z wykresem ani kursami. Nocny test 1.2 na Poco pokazał, że HyperOS wyłącza wspólną blokadę budzików, gdy czeka wśród nich budzik zamrożonej aplikacji, i dźwięk alertu spóźnia się nawet o minutę. Opis: [README.md](README.md), „HyperOS (Xiaomi, Poco) w nocy”.
 
 ## Tłumaczenia
@@ -463,7 +479,7 @@ Każdy nowy tekst jako zasób w `values/strings.xml` (angielski) i w 11 pozosta�
 
 **Testy jednostkowe** (JUnit, przy każdej kompilacji; prawdziwe odpowiedzi serwerów zapisane bajt w bajt w `app/src/test/resources`):
 
-- `NbpBaselineTest` i `EcbRatesTest` – opisane w części 1 („Zabezpieczenia przed kodem”); od 1.2.6 `EcbRatesTest` sprawdza też, kiedy pytać EBC: jedno pytanie na dzień roboczy, telefon wyłączony o 16:00, spóźnione EBC (co 5 minut do 17:00, potem co godzinę, do północy), brak odpowiedzi (co 5 minut także po północy), weekend, święto, czas letni, telefon w Nowym Jorku i Tokio, dziwna data,
+- `NbpBaselineTest` i `EcbRatesTest` – opisane w części 1 („Zabezpieczenia przed kodem”); od 1.2.6 `EcbRatesTest` sprawdza też, kiedy pytać EBC: jedno pytanie na dzień roboczy, telefon wyłączony o 16:00, spóźnione EBC (co 5 minut do 17:00, potem co godzinę, do północy), brak odpowiedzi (co 5 minut także po północy), weekend, święto, czas letni, telefon w Nowym Jorku i Tokio, dziwna data, a od 1.2.10 data w telefonie cofnięta po pomyłce,
 - `HttpTest` – kod sieciowy alertów i kursów, z serwerem na tym samym komputerze: treść i kod odpowiedzi, połączenie zerwane w połowie, anulowanie, limity czasu,
 - `PriceSourcesTest` – o co i w jakiej kolejności pyta sprawdzanie ceny w każdej walucie, ARS nigdy z CoinGecko; jaki błąd widać, gdy zawiodą wszystkie serwery,
 - `KlinesParseTest` – indeksy świecy, ostatni punkt to teraz, zegar telefonu spóźniony lub spieszący o godzinę, brak świec, odpowiedź ucięta albo inna niż świece; punkty z CoinGecko,
@@ -475,6 +491,7 @@ Każdy nowy tekst jako zasób w `values/strings.xml` (angielski) i w 11 pozosta�
   - kreski przy progach (od 1.2.3): cena za progiem w środku świecy, równość, linia sama pokazująca próg, jedna kreska na miejsce, brak kreski przy przecięciu, pierwszy punkt i luka, tylko razem z liniami progów, oś najwyżej o ćwierć rozpiętości dalej; na prawdziwych cenach rok w USD i tygodnie BTC/ARS z pomyłkową transakcją (oczekiwane wyniki policzone osobnym skryptem),
   - etykiety progów (od 1.2.4): bez zmian, gdy nic nie zasłaniają; przesunięcie wzdłuż linii i najbardziej w lewo przy remisie; druga strona linii tylko, gdy zasłania tam mniej i nie sięga drugiego progu; etykiety nie nachodzą na siebie; kreski i pojedyncze punkty; etykiety przy krawędzi; wykres węższy od etykiety i bez wysokości,
   - kreski pod palcem (od 1.2.5): strona progu przy każdej kresce, które kreski ma wskazany punkt, max przed min przy obu na jednej świecy, punkt obok kreski bez dopisku,
+  - dni z kalendarza (od 1.2.10): godzina od wyjścia co do milisekundy, chwila z przyszłości, dni sprzed pierwszej ceny w walucie, wykres opuszczony na przycisku,
   - etykiety czasu, także w dniu zmiany czasu; `pickInterval` – zawsze najwyżej 1000 świec; luki; najbliższy punkt,
 - `HistorySourcesTest` – udawany internet: o co wykres pyta dla każdego okresu i waluty, drugi serwer Binance, HTTP 429 i `Retry-After`, CoinGecko, para zawieszona i wycofana, brak internetu, brak kursów EBC, co i jak długo jest w pamięci (od 1.2.6 plik EBC według zasady kursów alertów: do publikacji nowych kursów, wykres otwarty przed 16:00 z nowym kursem po 16:00, spóźnione EBC, cofnięty zegar; od 1.2.7 wykres starszy niż cena na karcie pobierany od nowa, poza CoinGecko, i ostatni wykres po błędzie: dobę od pobrania co do milisekundy, z Binance i CoinGecko, najnowszy, osobno dla waluty, okresu i strefy, z kursami ze swojej chwili; od 1.2.9 pięć minut co do milisekundy i minuta dla CoinGecko, okres starszy od innego o ponad minutę, dwa okresy bez internetu, jeden zegar dla ekranu i pamięci, brak internetu przy cenach z pamięci), zmiana okresu w trakcie pobierania, połączenie zerwane w połowie odpowiedzi.
 
@@ -548,6 +565,9 @@ Część 2:
 - [ ] Obrót i pełny ekran nie gubią okresu i nie pobierają danych ponownie; pełny ekran działa przy wyłączonym autoobracaniu.
 - [ ] Tryb samolotowy daje czytelny komunikat i działające „Spróbuj ponownie”.
 - [ ] W kalendarzu „Od” i „Do” są równe i czytelne w każdym języku, a przy dacie spoza zakresu widać możliwe dni.
+- [ ] Po wyjściu z wykresu i powrocie w ciągu godziny są te same dni, z datami u góry; po wybraniu przycisku ma je jeszcze kalendarz (od 1.2.10).
+- [ ] W kalendarzu można wpisać dwie nowe daty w dowolnej kolejności, a „OK” działa, gdy obie są dobre (od 1.2.10).
+- [ ] „Zakres…” i wybrane daty mają tło w kolorze karty ceny, w jasnym i ciemnym wyglądzie, także na pełnym ekranie (od 1.2.11).
 - [ ] Dotknięcie powiadomienia podczas oglądania wykresu wraca do ekranu głównego bez drugiej kopii.
 - [ ] Wykres ma te same proporcje na telefonach o różnej szerokości; dzień z wahaniem poniżej 1% nie wypełnia całej wysokości.
 - [ ] Wykres w ARS zaczyna się od pierwszej świecy BTC/ARS, z dopiskiem „Dane od…”.

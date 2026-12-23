@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,12 +34,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DateRangePickerDefaults
@@ -138,6 +143,7 @@ private val ARROW_WIDTH = 44.dp
  * The price chart: price and change, buttons with periods and the calendar, the chart, the lowest and highest price,
  * the source. In full screen only the first three, with the chart as big as possible.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChartScreen(
     state: ChartState,
@@ -148,6 +154,8 @@ fun ChartScreen(
     onRange: (ChartRange) -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    /** The calendar opens with these days: also after a period from a button the ones picked before. */
+    days: ChartRange.Days? = state.range as? ChartRange.Days,
 ) {
     val locale = LocalContext.current.appLocale()
     val format = remember(locale, state.history) { ChartFormat(locale) }
@@ -162,10 +170,24 @@ fun ChartScreen(
         is ChartRange.Days -> format.range(range)
     }
 
-    // "Range…", and after the choice the days, which the same button changes.
+    // "Range…", and after the choice the days, which the same button changes. On the background of the price card, like
+    // the buttons there: as a plain text in the corner it was overlooked (until 1.2.10).
     val daysButton: @Composable (Modifier) -> Unit = { modifier ->
-        TextButton(onClick = { pickingDays = true }, modifier) {
-            Text(if (state.range is ChartRange.Days) rangeText else stringResource(R.string.chart_range), textAlign = TextAlign.End)
+        TextButton(
+            onClick = { pickingDays = true },
+            modifier = modifier.heightIn(min = 32.dp), // as high as the buttons of the periods
+            shape = MaterialTheme.shapes.large, // round ends, but with two lines no text outside of them
+            colors = ButtonDefaults.textButtonColors(containerColor = CardDefaults.cardColors().containerColor),
+            contentPadding = PaddingValues(horizontal = if (fullScreen) 6.dp else 12.dp, vertical = 6.dp),
+        ) {
+            if (state.range is ChartRange.Days) {
+                // The line may end after the dash, never inside a date.
+                Text(rangeText.replace("–", "–\u200B"), textAlign = TextAlign.Center)
+            } else {
+                Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.chart_range))
+            }
         }
     }
     val header: @Composable (Modifier) -> Unit = { modifier ->
@@ -203,7 +225,9 @@ fun ChartScreen(
                 header(Modifier.upToThird())
                 // At the right edge: where all the periods fit, nothing to the left of them moves them.
                 Row(Modifier.weight(1f), Arrangement.End, Alignment.CenterVertically) {
-                    daysButton(Modifier.upToHalf())
+                    // Inside and outside 24 dp together, as much as the plain text had until 1.2.10: beside the dates
+                    // all the periods just fit on a phone 868 dp wide.
+                    daysButton(Modifier.upToHalf().padding(start = 4.dp, end = 8.dp))
                     PeriodRow(state.range, onRange, Modifier.weight(1f, fill = false))
                 }
             }
@@ -211,10 +235,13 @@ fun ChartScreen(
         }
     } else {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.chart_back)) }
-                Text("BTC/${currency.uppercase(Locale.ROOT)}", style = MaterialTheme.typography.titleLarge)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { daysButton(Modifier) }
+            // With a large font long dates go below the title, like the buttons of the price card.
+            FlowRow(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.chart_back)) }
+                    Text("BTC/${currency.uppercase(Locale.ROOT)}", style = MaterialTheme.typography.titleLarge)
+                }
+                daysButton(Modifier.padding(start = 12.dp).align(Alignment.CenterVertically))
             }
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
@@ -234,7 +261,7 @@ fun ChartScreen(
         DaysDialog(
             currency = currency,
             onlyLastYear = state.onlyLastYear,
-            current = state.range as? ChartRange.Days,
+            picked = days,
             format = format,
             onDismiss = { pickingDays = false },
             onSelect = {
@@ -800,13 +827,14 @@ private fun Modifier.pointAtPrice(points: List<PricePoint>, rightMargin: Int, on
 private fun DaysDialog(
     currency: String,
     onlyLastYear: Boolean,
-    current: ChartRange.Days?,
+    picked: ChartRange.Days?,
     format: ChartFormat,
     onDismiss: () -> Unit,
     onSelect: (ChartRange.Days) -> Unit,
 ) {
     val today = remember { LocalDate.now() }
     val first = remember { HistorySources.firstDate(currency, onlyLastYear, today) }
+    val current = remember { picked?.takeIf { it.last >= first } } // e.g. picked for another currency, which had prices then
     // The calendar counts in milliseconds of midnight UTC.
     fun millis(date: LocalDate) = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     fun date(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
@@ -826,10 +854,18 @@ private fun DaysDialog(
     // the field showed a wrong one – so "OK" drew other days than those on screen.
     var start by rememberSaveable { mutableStateOf(current?.let { initial(it.first) }) }
     var end by rememberSaveable { mutableStateOf(current?.let { initial(it.last) }) }
+    // Typed the wrong way round, e.g. a new start later than the end picked before – until that end is changed too.
+    fun reversed() = start?.let { s -> end?.let { e -> s > e } } ?: false
     val days = remember(calendar) {
         object : DateRangePickerState by calendar {
             override val selectedStartDateMillis get() = start
             override val selectedEndDateMillis get() = end
+            override var displayMode
+                get() = calendar.displayMode
+                set(mode) {
+                    if (reversed()) end = null // the calendar cannot draw such days: only the start is chosen in it
+                    calendar.displayMode = mode
+                }
             override fun setSelection(startDateMillis: Long?, endDateMillis: Long?) {
                 start = startDateMillis
                 end = endDateMillis
@@ -837,6 +873,7 @@ private fun DaysDialog(
         }
     }
     val height = heightBetweenBars()
+    val wrongOrder = wrongOrderText()
     DatePickerDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.heightIn(max = height),
@@ -844,7 +881,7 @@ private fun DaysDialog(
             TextButton(
                 // Only one day tapped in the calendar – the chart of that day. When typing, a missing end may also
                 // be a wrong one, so both are needed.
-                enabled = start != null && (end != null || days.displayMode == DisplayMode.Picker),
+                enabled = start != null && !reversed() && (end != null || days.displayMode == DisplayMode.Picker),
                 onClick = { start?.let { onSelect(ChartRange.Days(date(it), date(end ?: it))) } },
             ) { Text(stringResource(R.string.ok)) }
         },
@@ -869,10 +906,12 @@ private fun DaysDialog(
                 // The library puts the two dates side by side, and the second one gets only what the first one left:
                 // "End date" was broken after every letter. One text wraps as usual.
                 headline = {
-                    Text(
-                        "${start?.let { text(date(it)) } ?: from} – ${end?.let { text(date(it)) } ?: to}",
-                        Modifier.padding(start = 64.dp, end = 12.dp, bottom = 12.dp),
-                    )
+                    val margins = Modifier.padding(start = 64.dp, end = 12.dp, bottom = 12.dp)
+                    if (reversed()) {
+                        Text(wrongOrder, margins, MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge)
+                    } else {
+                        Text("${start?.let { text(date(it)) } ?: from} – ${end?.let { text(date(it)) } ?: to}", margins)
+                    }
                 },
             )
         }
@@ -896,6 +935,9 @@ private fun heightBetweenBars(): Dp {
  * Gives the calendar our own texts where the library has no parameters for them: short labels of the two date fields
  * (with "Start date" and "End date" one field was higher than the other), and the dates that can be chosen instead
  * of just "Date not allowed". The library reads its texts from the resources of [LocalContext].
+ *
+ * The error about the order of the dates is empty (since 1.2.10), and to the library that means there is none: it checked
+ * only the field being typed in, so one date stayed wrong also after the other was changed. [DaysDialog] checks both.
  */
 @SuppressLint("PrivateResource") // only as the names of the texts to replace
 @Composable
@@ -909,11 +951,16 @@ private fun CalendarTexts(from: String, to: String, possibleDates: String, conte
                 MaterialR.string.m3c_date_range_picker_end_headline to to,
                 MaterialR.string.m3c_date_input_invalid_not_allowed to possibleDates,
                 MaterialR.string.m3c_date_input_invalid_year_range to possibleDates,
+                MaterialR.string.m3c_date_range_input_invalid_range_input to "",
             ),
         )
     }
     CompositionLocalProvider(LocalContext provides own, content = content)
 }
+
+@SuppressLint("PrivateResource") // the library's own words, in all its languages
+@Composable
+private fun wrongOrderText() = stringResource(MaterialR.string.m3c_date_range_input_invalid_range_input)
 
 private class ContextWithTexts(base: Context, texts: Map<Int, String>) : ContextWrapper(base) {
     @Suppress("DEPRECATION") // AppCompat wraps resources the same way; there is no newer one that replaces a text

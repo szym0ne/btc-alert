@@ -61,6 +61,26 @@ sealed interface ChartRange {
 }
 
 /**
+ * The days last picked in the calendar. [shown] – they were on screen when the chart was left, at [leftAt]; otherwise a
+ * period from a button was, and only the calendar still has them.
+ */
+data class PickedDays(val days: ChartRange.Days, val shown: Boolean, val leftAt: Long) {
+    /**
+     * They stay for an hour after the chart was left (since 1.2.10). Not for good, like the last button: the price above
+     * the chart is the one at the end of these days, so on another day it could pass for the current one. A time still
+     * to come means that the phone's clock has been set back.
+     */
+    fun keptAt(now: Long): Boolean = now - leftAt in 0 until KEPT_MS
+
+    /** The days on which to open a chart with prices since [first]; null – the last button instead. */
+    fun toOpen(first: LocalDate): ChartRange.Days? = days.takeIf { shown && it.first >= first }
+
+    private companion object {
+        const val KEPT_MS = 60 * 60_000L
+    }
+}
+
+/**
  * One point of the line: the [price] at the moment [time]. Since [since] (the candle's opening) the price
  * moved between [low] and [high]. CoinGecko has no candles: there all the prices and both times are the same.
  */

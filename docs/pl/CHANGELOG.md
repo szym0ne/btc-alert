@@ -1,5 +1,47 @@
 # Historia wersji
 
+## 1.2.11 – wersja testowa, 23.12.2026
+
+`versionName` 1.2.11, `versionCode` 28. Zmienia się tylko wygląd przycisku „Zakres…” na wykresie, za zgodą użytkownika
+z 23.12. Cała reszta jest taka sama jak w 1.2.10, sprawdzonej tego dnia na telefonie.
+
+- **„Zakres…” na szarym tle, z ikoną kalendarza.** Osoba, która szukała na wykresie wyboru dat, nie zauważyła przycisku,
+  bo był to sam pomarańczowy napis w rogu ekranu. Teraz ma tło w kolorze karty ceny z ekranu głównego i małą ikonę
+  kalendarza przed napisem. Miejsce i działanie bez zmian.
+  - Wybrane daty mają takie samo tło, już bez ikony.
+  - Tak samo na pełnym ekranie. Marginesy przycisku są tam węższe, więc daty zajmują tyle samo miejsca co dotąd i na
+    Poco nadal mieszczą się obok nich wszystkie okresy. Ikona przy „Zakres…” zajmuje 24 dp więcej: na węższych
+    telefonach, np. na Redmi 7, strzałka zasłania więcej okresów, ale tak jak dotąd wystarcza jedno dotknięcie strzałki.
+- **Długie daty przy dużej czcionce.** Gdy nie mieszczą się obok „BTC/PLN”, przycisk stoi pod tytułem, tak jak przyciski
+  na karcie ceny. Do 1.2.10 daty łamały się wtedy w środku liczby, np. na bardzo wąskim ekranie „23.11.2017–28.10.202”
+  i „6” w następnym wierszu, a z największą czcionką łamał się nawet sam napis „Zakres…”. Teraz wiersz może się skończyć
+  tylko po kresce między datami.
+
+## 1.2.10 – wersja testowa, 22.12.2026
+
+`versionName` 1.2.10, `versionCode` 27. Trzy zmiany za zgodą użytkownika z 22.12 i jedna poprawka, która wyszła przy
+testach pierwszej z nich. Sprawdzanie ceny w tle, przeliczanie i alerty działają tak samo jak w 1.2.9; w kursach
+i harmonogramie zmienia się tylko to, co się dzieje po cofnięciu daty w telefonie.
+
+- **Dni wybrane z kalendarza zostają przez godzinę od wyjścia z wykresu** (uwaga użytkownika z 22.12). Do 1.2.9 po
+  powrocie na wykres było znowu „Zakres…”, jakby nic nie było wybrane. Teraz wykres otwiera się od razu na tych dniach,
+  z datami u góry, a dotknięcie dat otwiera kalendarz z nimi, więc można je zmienić.
+  - Po wybraniu okresu z przycisku, np. „24 h”, kalendarz nadal ma te dni: wystarczy „Zakres…” i „OK”.
+  - Po godzinie wykres otwiera się jak dotąd, na ostatnio wybranym przycisku. Nie na stałe, bo przy dniach z przeszłości
+    duża cena nad wykresem to cena z ostatniego z nich, a nie bieżąca.
+  - Zostają także wtedy, gdy system w tym czasie zamknie aplikację. W walucie, która nie ma cen z tych dni (ARS przed
+    21.06.2023), wykres otwiera się na przycisku.
+- **Zmiana obu dat przez wpisanie.** Gdy nowe „Od” było późniejsze niż stare „Do”, błąd „Nieprawidłowy zakres dat” zostawał
+  przy „Od” także po poprawieniu „Do”, a „OK” było nieaktywne, choć obie daty były dobre. Biblioteka kalendarza sprawdza
+  kolejność tylko w polu, w którym się pisze. Teraz sprawdza ją aplikacja, dla obu dat naraz, a komunikat stoi nad polami.
+  Można też wpisać „Od” równe „Do”, czyli jeden dzień.
+- **Kurs EBC po cofnięciu daty w telefonie.** Kurs pobrany przy dacie ustawionej przez pomyłkę do przodu zatrzymywał
+  wszystkie pytania do EBC aż do tamtego dnia (tak samo było z NBP w 1.1.14). Teraz pobranie i próba „z przyszłości” się
+  nie liczą, także dla kursów na wykresie.
+- **Harmonogram po cofnięciu daty.** Gdy po cofnięciu daty przepadł też budzik następnego sprawdzenia (np. po „Wymuś
+  zatrzymanie”), otwarcie aplikacji sprawdzało cenę raz, ale nie planowało kolejnych sprawdzeń, bo następne wydawało się
+  zaplanowane. Teraz sprawdzenie dalsze niż interwał (z zapasem 2 minut) liczy się jak zgubione i jest planowane od nowa.
+
 ## 1.2.9 – 22.12.2026
 
 `versionName` 1.2.9, `versionCode` 26. Wydanie na GitHubie (tag `v1.2.9`). Zawiera wszystko z wersji testowych 1.2–1.2.8,

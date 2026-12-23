@@ -242,6 +242,16 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_CHART_PERIOD, null)?.let { name -> ChartPeriod.entries.firstOrNull { it.name == name } } ?: ChartPeriod.WEEK
         set(v) = sp.edit().putString(KEY_CHART_PERIOD, v.name).apply()
 
+    /** The days last picked in the calendar of the chart, if any; [PickedDays.keptAt] – for how long. */
+    var chartDays: PickedDays?
+        get() = (sp.getString(KEY_CHART_DAYS, null)?.let(ChartRange::decode) as? ChartRange.Days)
+            ?.let { PickedDays(it, sp.getBoolean(KEY_CHART_DAYS_SHOWN, false), sp.getLong(KEY_CHART_LEFT_AT, 0L)) }
+        set(v) = sp.edit()
+            .putString(KEY_CHART_DAYS, v?.days?.encode())
+            .putBoolean(KEY_CHART_DAYS_SHOWN, v?.shown ?: false)
+            .putLong(KEY_CHART_LEFT_AT, v?.leftAt ?: 0L)
+            .apply()
+
     /** Planned time of the next check in periodic mode (System.currentTimeMillis), 0 = none. */
     var nextCheckAt: Long
         get() = sp.getLong(KEY_NEXT_CHECK, 0L)
@@ -328,6 +338,9 @@ class Prefs(context: Context) {
         private const val KEY_CHECK_ON_UNLOCK = "check_on_unlock"
         private const val KEY_HIDE_PRICE_IN_RANGE = "hide_price_in_range"
         private const val KEY_CHART_PERIOD = "chart_period"
+        private const val KEY_CHART_DAYS = "chart_days"
+        private const val KEY_CHART_DAYS_SHOWN = "chart_days_shown"
+        private const val KEY_CHART_LEFT_AT = "chart_left_at"
         private const val KEY_LAST_EUR = "last_price_eur"
         private const val KEY_LAST_EUR_AT = "last_eur_at"
         private const val KEY_LAST_EUR_SOURCE = "last_eur_source"

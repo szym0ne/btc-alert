@@ -75,7 +75,7 @@ object MonitorController {
                 Log.w(TAG, "Cannot start live service", e)
             }
         } else {
-            if (prefs.nextCheckAt < System.currentTimeMillis() - STALE_SCHEDULE_MS) {
+            if (scheduleLost(System.currentTimeMillis(), prefs.nextCheckAt, prefs.checkInterval)) {
                 // The scheduled alarm was lost (e.g. the app was force-stopped) – schedule again.
                 AlarmScheduler.schedulePoll(app, prefs.checkInterval.nextDelayMs())
             }
@@ -156,6 +156,14 @@ object MonitorController {
      */
     fun openReplacesScheduled(now: Long, nextCheckAt: Long, interval: CheckInterval): Boolean =
         interval.nextDelayMs() > OPEN_REPLACES_MS && nextCheckAt - now < OPEN_REPLACES_MS
+
+    /**
+     * Whether the alarm for the check planned at [nextCheckAt] is lost: that time has passed. Or it is further away than
+     * the [interval] (since 1.2.10) – planned while the phone's date was ahead by mistake; if that alarm was lost too,
+     * nothing would have been checked until that day.
+     */
+    fun scheduleLost(now: Long, nextCheckAt: Long, interval: CheckInterval): Boolean =
+        nextCheckAt - now !in -STALE_SCHEDULE_MS..interval.nextDelayMs() + STALE_SCHEDULE_MS
 
     /**
      * When (time since boot) the price was last checked on app open

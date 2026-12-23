@@ -1,0 +1,4 @@
+• Wykres ceny: „Zakres…” łatwiej zauważyć – ma szare tło i ikonę kalendarza
+• Wykres ceny: dni wybrane z kalendarza zostają przez godzinę od wyjścia z wykresu
+• Poprawka: po wpisaniu w kalendarzu dwóch nowych dat „OK” mogło zostać nieaktywne
+• Poprawka: po cofnięciu błędnej daty w telefonie kursy walut mogły zostać stare, a zgubione sprawdzenie ceny nie było planowane od nowa

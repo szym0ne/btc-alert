@@ -292,13 +292,12 @@ class HistorySources(
      * Rates for [wanted] from a week earlier: on days off there are none, so the chart may begin with one from
      * before. The ECB publishes new ones once a working day, at about 16:00 Frankfurt time, so they are good by the
      * same rule as the rates of the alerts ([FxRates.isDue]; up to 1.2.5 for an hour) – also for any shorter period.
-     * With the phone's clock set back they are asked for again.
      */
     private suspend fun ecbRates(currency: String, wanted: Wanted): List<FxRates.DayRate> {
         val since = Instant.ofEpochMilli(wanted.start - WEEK_MS).atZone(ChartMath.FRANKFURT).toLocalDate()
         val now = clock()
         ecbRates[currency]?.let {
-            if (it.since <= since && now >= it.fetchedAt && !FxRates.isDue(it.newest, it.fetchedAt, now)) return it.rates
+            if (it.since <= since && !FxRates.isDue(it.newest, it.fetchedAt, now)) return it.rates
         }
         val rates = ecbHistory { ChartMath.readEcbHistory(it, currency, since) }
         ecbRates[currency] = EcbRates(since, rates, now)

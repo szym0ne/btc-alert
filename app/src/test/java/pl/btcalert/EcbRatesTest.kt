@@ -334,6 +334,26 @@ class EcbRatesTest {
     }
 
     @Test
+    fun aClockSetBackDoesNotBlockTheQuestions() {
+        // The rates came while the phone's date was a month ahead (really Tuesday 22.12), then it was set right again.
+        // Up to 1.2.9 nothing was asked until that day in January – the same as with the NBP rates before 1.2.
+        assertTrue(due("2026-12-22", fetched = "2027-01-22T16:05", at = "2026-12-22T17:00")) // at once
+        assertTrue(due("2026-12-22", fetched = "2027-01-22T16:05", at = "2026-12-23T16:05"))
+        assertTrue(due("2026-12-22", fetched = "2027-01-22T16:05", at = "2027-01-15T10:00"))
+        // That question failed: again every 5 minutes, as always without an answer.
+        assertFalse(due("2026-12-22", fetched = "2027-01-22T16:05", tried = "2026-12-22T17:00", at = "2026-12-22T17:04:59"))
+        assertTrue(due("2026-12-22", fetched = "2027-01-22T16:05", tried = "2026-12-22T17:00", at = "2026-12-22T17:05"))
+        // Only a failed question was ahead (e.g. so far that the ECB's certificate seemed out of date).
+        assertTrue(due("2026-12-21", fetched = "2026-12-21T16:05", tried = "2027-03-01T12:00", at = "2026-12-22T16:05"))
+        assertTrue(due("2026-12-21", fetched = "2026-12-22T16:01", tried = "2026-12-22T16:50", at = "2026-12-22T16:02")) // the ECB late
+        assertTrue(due("2026-12-21", fetched = "2026-12-22T17:01", tried = "2026-12-22T19:00", at = "2026-12-22T17:02"))
+        // With the day's rates there is still nothing to ask for.
+        assertFalse(due("2026-12-22", fetched = "2026-12-22T16:05", tried = "2027-03-01T12:00", at = "2026-12-22T17:00"))
+        // The very moment of the last question is not "ahead".
+        assertFalse(due("2026-12-21", fetched = "2026-12-21T16:05", tried = "2026-12-22T16:05", at = "2026-12-22T16:05"))
+    }
+
+    @Test
     fun aStrangeDateWaitsForTheNextWorkingDay() {
         assertFalse(due("not a date", fetched = "2026-12-21T16:05", at = "2026-12-21T17:30"))
         assertTrue(due("not a date", fetched = "2026-12-21T16:05", at = "2026-12-22T16:00"))
